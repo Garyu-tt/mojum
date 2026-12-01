@@ -15,3 +15,19 @@ changes from 60 to 67 on tick 2. The loader also rejects a descriptor with
 API major 2 even when its digest matches. The checkpoint case reports a skip
 while this Core executor lacks both public checkpoint methods. It exercises
 the serialized checkpoint and compares subsequent outputs once both exist.
+
+## Drive a second node with the projected phenotype
+
+From the Core checkout, run:
+
+```sh
+git fetch origin 7aa64e26569c621aac117d3d982ec1fe802a8f07
+PYTHONPATH=src python examples/run_genesis_heartbeat.py
+```
+
+This source example connects the GENESIS phenotype output to a local SDK
+adapter for the existing compatibility heartbeat handler. Each step is 250 ms.
+At tick 2 the acquired rate of 67 bpm gives a phase of 558 thousandths of a
+beat (60 bpm would give 500). At tick 4 the handler reports beat 1 and phase
+116. The calculation uses the compatibility handler's absolute simulated
+time. The five JSON records are synthetic fixture outputs.

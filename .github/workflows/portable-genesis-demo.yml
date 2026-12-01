@@ -25,6 +25,10 @@ jobs:
           [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
           git fetch --no-tags --depth=1 origin "$revision"
           test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$revision"
+      - name: Exercise GENESIS to heartbeat handoff
+        env:
+          PYTHONPATH: src:examples:integration_tests
+        run: python -m unittest -v test_genesis_heartbeat.GenesisHeartbeat
       - name: Build and verify the portable archive
         shell: bash
         run: |
