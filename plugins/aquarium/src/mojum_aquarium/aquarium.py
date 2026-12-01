@@ -21,6 +21,7 @@ from pathlib import Path
 from mojum.genesis import GenomeLedger, GenesisError, sha256 as genome_sha256, validate_seed
 from .body_genetics import (compile_body, compile_body_at_month,
                             validate_human_name)
+from .cli_seed import load_seed_file
 from .cli_sensory_scene import SENSORY_SCENE_CHOICES, resolve_sensory_scene
 from mojum_compat.neural import NATIVE_PULSE_SUM, PulsePredictor
 from .developmental import MotorPlay, SCHEMA as MOTOR_SCHEMA
@@ -1026,11 +1027,11 @@ def main():
     except ValueError as exc:
         parser.error(str(exc))
     try:
-        seed = validate_seed(json.loads(args.genome.read_text(encoding="utf-8")))
+        seed = load_seed_file(args.genome)
     except GenesisError as exc:
         parser.error(f"invalid --genome ({exc})")
-    except (OSError, ValueError, RecursionError):
-        parser.error("--genome requires a readable UTF-8 JSON file")
+    except (OSError, ValueError, RecursionError) as exc:
+        parser.error(f"--genome requires a readable UTF-8 JSON file ({exc})")
     try:
         graph = load_graph(args.graph)
         validate_graph(graph, ports=PORTS)  # Fail before opening a new SQLite journal.

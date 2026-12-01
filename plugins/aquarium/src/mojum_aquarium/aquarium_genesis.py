@@ -10,53 +10,17 @@ from __future__ import annotations
 import argparse
 from importlib.resources import files
 import json
-import os
 from pathlib import Path
 import sqlite3
-import stat
 
 from .aquarium import Aquarium, AquariumError, MOTOR_MODES, load_cli_room
+from .cli_seed import MAX_SEED_BYTES, load_seed_file as _load_seed
 from .cli_sensory_scene import SENSORY_SCENE_CHOICES, resolve_sensory_scene
-from mojum.genesis import ACQUISITION_SCHEMA, GENES, GenomeLedger, validate_seed
+from mojum.genesis import ACQUISITION_SCHEMA, GENES, GenomeLedger
 from mojum_core.graph import load_graph
 
 
 SCHEMA = "mojum.aquarium.genesis-command/1"
-MAX_SEED_BYTES = 64 * 1024
-
-
-def _unique_object(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError("genome JSON contains a duplicate key")
-        result[key] = value
-    return result
-
-
-def _reject_constant(_value):
-    raise ValueError("genome JSON requires finite canonical numbers")
-
-
-def _load_seed(path):
-    # Do not introduce an unbounded or blocking file read in this new CLI.
-    # open() owns cleanup even if fstat or JSON admission raises.
-    def opener(filename, flags):
-        return os.open(filename, flags | getattr(os, "O_NONBLOCK", 0))
-
-    with open(path, "rb", opener=opener) as stream:
-        info = os.fstat(stream.fileno())
-        if not stat.S_ISREG(info.st_mode):
-            raise ValueError("genome must be a regular file")
-        if info.st_size > MAX_SEED_BYTES:
-            raise ValueError("genome exceeds the 64 KiB input limit")
-        payload = stream.read(MAX_SEED_BYTES + 1)
-    if len(payload) > MAX_SEED_BYTES:
-        raise ValueError("genome exceeds the 64 KiB input limit")
-    return validate_seed(json.loads(
-        payload.decode("utf-8"), object_pairs_hook=_unique_object,
-        parse_constant=_reject_constant,
-    ))
 
 
 def _receipt(aquarium, command, *, previous_head=None):

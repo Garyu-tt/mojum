@@ -1,6 +1,7 @@
 """Aquarium CLI rejects invalid input and reports recoverable journal errors."""
 
 from contextlib import closing
+from importlib.resources import files
 import json
 from pathlib import Path
 import sqlite3
@@ -8,6 +9,9 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
+
+from mojum_aquarium.cli_seed import MAX_SEED_BYTES, load_seed_file
 
 
 class AquariumCliPreflightTests(unittest.TestCase):
@@ -86,6 +90,65 @@ class AquariumCliPreflightTests(unittest.TestCase):
         self.assertNotIn("Traceback", result.stderr)
         self.assertEqual(result.stdout, "")
         self.assertEqual(self.db.read_bytes(), before)
+
+    def test_seed_file_admission_is_shared_by_both_startup_clis(self):
+        resource = files("mojum_aquarium").joinpath("data", "genesis_seed.json")
+        seed = json.loads(resource.read_text(encoding="utf-8"))
+        seed["genome_id"] = "fixture-\u661f"
+        encoded = json.dumps(seed, ensure_ascii=False).encode("utf-8")
+        boundary = encoded + b" " * (MAX_SEED_BYTES - len(encoded))
+        self.assertEqual(len(boundary), MAX_SEED_BYTES)
+        genome = self.db.with_name("genome.json")
+
+        for module, options in (("aquarium", ()), ("portable_host", ("--interval-ms", "20"))):
+            with self.subTest(module=module):
+                journal = self.db.with_name(f"{module}.sqlite3")
+
+                def invoke(db, *extra):
+                    return subprocess.run(
+                        [sys.executable, "-I", "-m", f"mojum_aquarium.{module}",
+                         "--db", str(db), "--genome", str(genome), "--ticks", "1",
+                         *options, *extra], cwd=self.db.parent,
+                        capture_output=True, text=True, encoding="utf-8", timeout=30,
+                    )
+
+                genome.write_bytes(boundary)
+                started = invoke(journal)
+                self.assertEqual(started.returncode, 0, started.stderr)
+                receipt = json.loads(started.stdout)
+                self.assertEqual(receipt["agent_id"], seed["genome_id"])
+                saved = journal.read_bytes()
+
+                for data, diagnostic in (
+                    (boundary + b" ", "64 KiB input limit"),
+                    (b'{"schema": "first", "schema": "second"}', "duplicate key"),
+                    (b'{"schema": NaN}', "finite canonical numbers"),
+                ):
+                    with self.subTest(diagnostic=diagnostic):
+                        genome.write_bytes(data)
+                        for db in (self.db, journal):
+                            rejected = invoke(db)
+                            self.assertEqual(rejected.returncode, 2, rejected.stderr)
+                            self.assertIn(diagnostic, rejected.stderr)
+                            self.assertNotIn("Traceback", rejected.stderr)
+                            self.assertEqual(rejected.stdout, "")
+                        self.assertFalse(self.db.exists())
+                        self.assertEqual(journal.read_bytes(), saved)
+
+                genome.write_bytes(boundary)
+                resumed = invoke(journal, "--expected-head", receipt["journal_head"])
+                self.assertEqual(resumed.returncode, 0, resumed.stderr)
+                status = json.loads(resumed.stdout)
+                self.assertEqual(status["tick"] if module == "aquarium" else status["end_tick"], 2)
+
+    def test_seed_loader_accepts_packaged_zip_resource(self):
+        resource = files("mojum_aquarium").joinpath("data", "genesis_seed.json")
+        expected = json.loads(resource.read_text(encoding="utf-8"))
+        archive = self.db.with_name("resources.zip")
+        with zipfile.ZipFile(archive, "w") as bundle:
+            bundle.writestr("genesis_seed.json", resource.read_bytes())
+        with zipfile.ZipFile(archive) as bundle:
+            self.assertEqual(load_seed_file(zipfile.Path(bundle, "genesis_seed.json")), expected)
 
     def test_busy_journal_reports_storage_error_and_can_resume(self):
         first = self.run_cli(1)
