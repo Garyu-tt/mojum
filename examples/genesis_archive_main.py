@@ -1,5 +1,6 @@
 import argparse
 import hashlib
+import io
 import json
 from pathlib import Path
 import sys
@@ -54,12 +55,15 @@ if args.heartbeat:
     registry = load_registry(lock, {plugin["id"]: bundle})
     register_heartbeat(registry, revision)
     stop = HEARTBEAT_TICKS if args.stop_at is None else args.stop_at
-    run_heartbeat(registry, heartbeat_graph(graph), start=start, stop=stop)
+    # Buffer the bounded pause trace until the cursor has been successfully closed.
+    output = io.StringIO() if args.save else sys.stdout
+    run_heartbeat(registry, heartbeat_graph(graph), start=start, stop=stop, output=output)
     if args.save:
         try:
             with args.save.open("xb") as stream:
                 stream.write(cursor_bytes(archive_hash, stop))
         except OSError as exc:
             parser.error(str(exc))
+        sys.stdout.write(output.getvalue())
 else:
     run(lock, bundle, graph)

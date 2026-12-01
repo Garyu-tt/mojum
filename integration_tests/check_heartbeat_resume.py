@@ -5,16 +5,16 @@ import tempfile
 from pathlib import Path
 
 
-def check(archive, directory):
-    def run(app, *options, success=True):
+def check(archive, directory, resume_python):
+    def run(app, *options, success=True, python=sys.executable):
         result = subprocess.run(
-            [sys.executable, "-IS", app, "--heartbeat", *options],
+            [python, "-IS", app, "--heartbeat", *options],
             cwd=directory, env={"PATH": ""}, capture_output=True, timeout=10,
         )
         if success:
             result.check_returncode()
         elif result.returncode == 0 or result.stdout:
-            raise AssertionError("invalid cursor accepted or trace emitted")
+            raise AssertionError(f"expected failure with empty stdout for {options!r}")
         return result.stdout
 
     rows = run(archive).splitlines(keepends=True)
@@ -23,9 +23,15 @@ def check(archive, directory):
     for tick in range(6):
         cursor = directory / f"split-{tick}"
         prefix = run(archive, "--stop-at", str(tick), "--save", cursor)
-        suffix = run(archive, "--resume", cursor)
+        suffix = run(archive, "--resume", cursor, python=resume_python)
         if prefix != b"".join(rows[:tick]) or suffix != b"".join(rows[tick:]):
             raise AssertionError(f"trace diverged at split {tick}")
+
+    saved = cursor.read_bytes()
+    run(archive, "--stop-at", "2", "--save", cursor, success=False)
+    if cursor.read_bytes() != saved:
+        raise AssertionError("failed save changed an existing cursor")
+    run(archive, "--stop-at", "2", "--save", directory / "missing" / "cursor", success=False)
 
     changed = directory / "changed.pyz"
     changed.write_bytes(archive.read_bytes() + b"\n")
@@ -36,4 +42,5 @@ def check(archive, directory):
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as temp:
-        check(Path(sys.argv[1]).resolve(), Path(temp))
+        check(Path(sys.argv[1]).resolve(), Path(temp),
+              sys.argv[2] if len(sys.argv) > 2 else sys.executable)
