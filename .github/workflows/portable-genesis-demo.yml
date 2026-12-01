@@ -25,6 +25,12 @@ jobs:
           [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
           git fetch --no-tags --depth=1 origin "$revision"
           test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$revision"
+      - name: Verify cold rollback to the historical GENESIS candidate
+        env:
+          PYTHONPATH: src:examples:integration_tests
+        run: |
+          git fetch --no-tags --depth=1 origin 5b1ba837969eb8bbafd9714ed46701d23bfec130
+          python -m unittest -v test_genesis_rollback.GenesisRollback
       - name: Exercise GENESIS to heartbeat handoff
         env:
           PYTHONPATH: src:examples:integration_tests
