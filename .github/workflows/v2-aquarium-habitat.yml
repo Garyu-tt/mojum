@@ -78,6 +78,7 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_cli_sensory_scene.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_sensory_export_roundtrip.py" -v
       - name: Verify installed measured toy contact and range guidance
         run: |
           cd "$RUNNER_TEMP"
