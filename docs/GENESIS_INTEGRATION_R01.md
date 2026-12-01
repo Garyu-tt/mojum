@@ -25,9 +25,10 @@ git fetch origin 7aa64e26569c621aac117d3d982ec1fe802a8f07
 PYTHONPATH=src python examples/run_genesis_heartbeat.py
 ```
 
-This source example connects the GENESIS phenotype output to a local SDK
-adapter for the existing compatibility heartbeat handler. Each step is 250 ms.
-At tick 2 the acquired rate of 67 bpm gives a phase of 558 thousandths of a
-beat (60 bpm would give 500). At tick 4 the handler reports beat 1 and phase
-116. The calculation uses the compatibility handler's absolute simulated
-time. The five JSON records are synthetic fixture outputs.
+This source example connects the GENESIS phenotype and acquisition ledger to
+a local SDK heartbeat adapter. An acquisition at tick k sets the rate for
+the interval from k to k+1. Each step lasts 250 ms. At tick 2 the rate rises
+from 60 to 67 bpm at phase 500 (half a beat). At tick 3 the phase is 779.
+At tick 4 the adapter reports one elapsed beat and phase 58. All five records
+are synthetic. The adapter computes phase from integer simulated time and
+the ledger, so it needs no mutable per-executor counter.
