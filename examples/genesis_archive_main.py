@@ -23,9 +23,8 @@ duration = parser.add_mutually_exclusive_group()
 duration.add_argument("--ticks", type=int, metavar="N", help="run up to tick N (exclusive)")
 duration.add_argument("--stop-at", type=int, metavar="N",
                     help="pause before this tick and save a replay cursor")
-cursor = parser.add_mutually_exclusive_group()
-cursor.add_argument("--save", type=Path, help="write the cursor to a new file")
-cursor.add_argument("--resume", type=Path, help="continue from a saved cursor")
+parser.add_argument("--save", type=Path, help="write the cursor to a new file")
+parser.add_argument("--resume", type=Path, help="continue from a saved cursor")
 args = parser.parse_args()
 if (args.stop_at is None) != (args.save is None):
     parser.error("--stop-at and --save must be used together")
@@ -80,7 +79,7 @@ def main():
         if start > MAX_REPLAY_TICKS or data != cursor_bytes(trace_mode, archive_hash, start):
             parser.error(f"invalid {trace_mode} cursor for this archive and ledger")
         if start > end:
-            parser.error("requested end tick precedes cursor; increase --ticks")
+            parser.error("requested end tick precedes the saved cursor")
 
 
     if args.heartbeat or args.episodes:

@@ -27,6 +27,25 @@ def check(archive, directory, resume_python, mode, other_mode):
         if prefix != b"".join(rows[:tick]) or suffix != b"".join(rows[tick:]):
             raise AssertionError(f"trace diverged at split {tick}")
 
+    first = directory / f"{mode}-split-1"
+    second = directory / f"{mode}-next"
+    # Retrying a completed segment must preserve both cursors and emit nothing.
+    middle = run(archive, "--resume", first, "--stop-at", "3", "--save", second,
+                 python=resume_python)
+    if middle != b"".join(rows[1:3]) or run(archive, "--resume", second) != b"".join(rows[3:]):
+        raise AssertionError("chained cursor did not preserve the trace")
+    before = first.read_bytes(), second.read_bytes()
+    for destination in (first, second):
+        run(archive, "--resume", first, "--stop-at", "3", "--save", destination, success=False)
+    if before != (first.read_bytes(), second.read_bytes()):
+        raise AssertionError("failed continuation modified a cursor")
+
+    rejected = directory / f"{mode}-rejected"
+    run(archive, "--resume", second, "--stop-at", "1", "--save", rejected, success=False)
+    run(archive, "--resume", second, "--stop-at", "4", "--save", rejected,
+        trace=other_mode, success=False)
+    if rejected.exists():
+        raise AssertionError("invalid continuation published a cursor")
     run(archive, "--resume", cursor, trace=other_mode, success=False)
     saved = cursor.read_bytes()
     run(archive, "--stop-at", "2", "--save", cursor, success=False)
