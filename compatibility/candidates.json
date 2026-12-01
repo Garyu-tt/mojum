@@ -21,6 +21,12 @@
       "version": "0.1.0",
       "revision": "ebfb2410eda297cecd9805b2a01ed4da0784dd41",
       "state": "atomic-candidate-not-released"
+    },
+    {
+      "id": "genesis-ledger",
+      "version": "0.1.0",
+      "revision": "7aa64e26569c621aac117d3d982ec1fe802a8f07",
+      "state": "ledger-replay-candidate-not-released"
     }
   ],
   "python": [
