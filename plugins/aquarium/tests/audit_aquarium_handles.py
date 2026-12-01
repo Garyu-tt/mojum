@@ -1,16 +1,26 @@
 """Fail the installed Aquarium tests on deferred SQLite handle warnings.
 
 The long epoch-restart case has its own mandatory audit and is excluded
-here to avoid running it twice. Child-process warnings are out of scope.
+here to avoid running it twice. Browser smoke scripts are invoked separately.
+Subprocess warnings are out of scope for this in-process audit.
+With -I -X tracemalloc=1, leak reports include the connection allocation site.
 """
 from __future__ import annotations
 
 import argparse
 import gc
 from pathlib import Path
+import runpy
 import sqlite3
 import unittest
 import warnings
+
+
+# Reuse the repository's journal-audit diagnostic under isolated Python.
+# The path is anchored to this checked-out test runner, not the working directory.
+_leak_diagnostic = runpy.run_path(
+    str(Path(__file__).resolve().parents[3] / "tests" / "audit_journal_handles.py")
+)["_leak_diagnostic"]
 
 
 def capture_sqlite_warnings(run):
@@ -31,11 +41,10 @@ def _run_installed_suite():
     here = Path(__file__).resolve().parent
     loader = unittest.TestLoader()
     suite = unittest.TestSuite()
-    modules = (*here.glob("test_aquarium*.py"), *here.glob("test_portable_host*.py"))
-    for module in sorted(modules):
+    for module in sorted(here.glob("test*.py")):
         if module.name != "test_aquarium_epoch_restart.py":
             suite.addTests(loader.discover(str(here), pattern=module.name))
-    return unittest.TextTestRunner(verbosity=1).run(suite)
+    return unittest.TextTestRunner(verbosity=2).run(suite)
 
 
 def _self_test():
@@ -63,8 +72,7 @@ def main():
           f"skipped={len(result.skipped)} unclosed_databases={len(leaks)}",
           flush=True)
     for leak in leaks:
-        print(warnings.formatwarning(leak.message, leak.category,
-                                     leak.filename, leak.lineno))
+        print("AQUARIUM_HANDLES_AUDIT_FAIL " + _leak_diagnostic(leak))
     no_passing = result.testsRun <= len(result.skipped) + len(result.expectedFailures)
     return int(no_passing or not result.wasSuccessful() or bool(leaks))
 
