@@ -333,6 +333,12 @@ Use the original habitat profile, including `--dt-ns` for a custom clock.
 Scripted and developmental-fixture habitats accept naming events. Local-cell
 habitats support read-only identity status.
 
+Naming, development advancement and GENESIS acquisition can be used on the
+same supported habitat. After each mutation, replace `JOURNAL_HEAD` with
+the new receipt’s `journal_head` before the next mutation or anchored resume.
+These lifecycle events do not advance physics ticks and are replayed together
+with frames when reopening the journal.
+
 ### Transfer a historical local-cell journal
 
 This transfer supports the historical default point-room geometry and frame-only
