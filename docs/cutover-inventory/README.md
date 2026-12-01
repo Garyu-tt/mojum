@@ -2,7 +2,7 @@
 
 Snapshot taken 2026-12-01 against PR #1589 at `099d35c26c5cd8f023c7099175f23df1aa45df33`. Both main and the V1 backup `legacy/v1-cutover-20261201` pointed at `074b14c152c8c5e3291e6e56595255386a751af9`. The GitHub merge preview `d8ea919a9b8219f1decebadb1286e8e300a6aa01` had the same tree as the V2 candidate. Relative to V1 it adds 55 paths, removes 655 and modifies one (rename detection disabled).
 
-[Open PR inventory](v1-cutover-pr-inventory.tsv) records all 373 open PRs returned by the repository search, including 261 targeting main. Each head and tree was independently resolved from Git pull refs. For main-targeted PRs the table also records the merge base with V1 and a comparison of every changed path. The other 112 PRs have head and tree identities only.
+[Open PR inventory](v1-cutover-pr-inventory.tsv) records all 373 open PRs returned by the repository search, including 260 classified as targeting `main` in the pinned table. Each head and tree was independently resolved from Git pull refs. For main-targeted PRs the table also records the merge base with V1 and a comparison of every changed path. The other 113 PRs have head and tree identities only.
 
 | Main-targeted disposition | PRs |
 | --- | ---: |
@@ -16,7 +16,7 @@ Of those 257, **256** have at least one changed path whose end state differs fro
 
 - **GENESIS timeline #1203.** The timeline source, test, workflow and timeline documentation match their V1 backup blobs exactly. The fifth change removes a backup runbook; that path is also absent from V2. Use the archived V1 source and tests as the starting point for a timeline port. The V2 candidate lacks the original timeline source and test paths.
 - **Aquarium #59.** All five changed entries differ from both snapshots. They include the developmental policy, aquarium changes and two test files. Compare these with later Aquarium candidates (#75, #95, #395 and #431) before selecting a port.
-- **Core #1552.** All 56 reported changed entries match V2 at the same path. Its complete tree equals #1589. **GENESIS #1550** has 15 of 18 changed entries differing from both trees. The portable build loads this provider by immutable revision; source-tree identity alone does not establish plugin integration.
+- **Core #1552.** All 56 reported changed entries match V2 at the same path. Its complete tree equals the pinned `099d35c` snapshot of #1589, not subsequent cutover revisions. **GENESIS #1550** has 15 of 18 changed entries differing from both trees. The portable build loads this provider by immutable revision; source-tree identity alone does not establish plugin integration.
 - **#1563 and #1564.** Both complete trees equal the frozen V1 backup. Their current heads add no file changes for extraction. Issue acceptance criteria still need a separate decision.
 
 [Selected path comparisons](v1-cutover-path-audit.tsv) records 215 changed-path entries across the selected PRs. A comparison includes Git mode, object type and object ID. An absent path is compared as an explicit state.
