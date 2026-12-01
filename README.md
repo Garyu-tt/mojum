@@ -213,3 +213,20 @@ Use the receipt's `next_tick` for the next segment when `has_more` is true.
 
 The output contains unencrypted private simulation data. Without a range the
 command exports the entire history, up to 5,000 frames and 24 MiB.
+
+### Name a habitat resident
+
+Read the current identity with the installed Aquarium interpreter. To assign a
+display name once, use the head from the checkpoint or status receipt you
+reviewed. Another journal write invalidates that head.
+
+```sh
+.venv-habitat/bin/python -m mojum_aquarium.aquarium_identity status --db habitat.sqlite
+.venv-habitat/bin/python -m mojum_aquarium.aquarium_identity assign \
+  --db habitat.sqlite --expected-head "$JOURNAL_HEAD" \
+  --display-name "Mira" --actor-id operator
+```
+
+Use the original habitat profile, including `--dt-ns` for a custom clock.
+Scripted and developmental-fixture habitats accept naming events. Local-cell
+habitats support read-only identity status.
