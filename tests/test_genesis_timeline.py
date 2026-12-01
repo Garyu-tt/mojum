@@ -101,9 +101,12 @@ class GenesisTimelineTests(unittest.TestCase):
             with self.assertRaisesRegex(GenesisError, "event limit"):
                 audit_timeline(snap)
 
-    def test_boundary_limit_rejected_before_report(self):
-        with self.assertRaisesRegex(GenesisError, "boundary limit"):
-            audit_timeline(populated().snapshot(), max_boundaries=2)
+    def test_boundary_limit_rejected_before_ledger_replay(self):
+        snap = populated().snapshot()
+        with patch.object(GenomeLedger, "from_snapshot") as replay:
+            with self.assertRaisesRegex(GenesisError, "boundary limit"):
+                audit_timeline(snap, max_boundaries=2)
+            replay.assert_not_called()
 
     def test_max_boundaries_exact_native_integer(self):
         for value in (True, 1.0, "3", 0, 1026):
@@ -115,7 +118,7 @@ class GenesisTimelineTests(unittest.TestCase):
         ledger = GenomeLedger(SEED)
         ledger.append(event("a", 10, 1, 200), ledger.revision)
         ledger.append(event("b", 10, 1, 300), ledger.revision)
-        report = audit_timeline(ledger.snapshot())
+        report = audit_timeline(ledger.snapshot(), max_boundaries=2)
         self.assertEqual([x["tick"] for x in report["boundaries"]], [0, 10])
         self.assertEqual(report["boundaries"][1]["parameters"]["heartbeat_bpm"], 62)
 

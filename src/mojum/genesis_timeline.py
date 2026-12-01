@@ -108,6 +108,16 @@ def audit_timeline(snapshot: Mapping[str, Any], *, max_boundaries: int = MAX_BOU
     if any(type(event) is not dict for event in events_input):
         raise GenesisError("Snapshot events must be an exact built-in list of dicts")
 
+    # With fewer events, even a distinct tick per event fits alongside tick zero.
+    if len(events_input) >= max_boundaries:
+        candidate_ticks = {0}
+        for event in events_input:
+            tick = event.get("valid_from_tick")
+            if type(tick) is int and tick >= 0:
+                candidate_ticks.add(tick)
+                if len(candidate_ticks) > max_boundaries:
+                    raise GenesisError("Developmental timeline boundary limit exceeded")
+
     ledger = GenomeLedger.from_snapshot(snapshot)
     canonical_snapshot = ledger.snapshot()
     events = canonical_snapshot["events"]
