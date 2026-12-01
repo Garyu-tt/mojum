@@ -3,4 +3,19 @@ Baseline: 074b14c152c8c5e3291e6e56595255386a751af9. No product features or legac
 
 The executable wire remains mechanicus.universal-graph/1. The v2 bridge is audit-only; do not conflate Mojum product version 2.0 with IR wire v2. Preserve canonical UTF-8 JSON, five root keys, typed DAG and size limits, exact endpoints, deterministic topological order, and existing rejection behavior. Domain kinds must be supplied as declarative registry data by an external composition layer; the core does not name any provider. This candidate copies the v1 validator with required explicit ports injection; _json_nesting.py is unchanged. Differential tests use the pinned legacy fixture and rejection cases, plus an arbitrary non-domain registry.
 
-Not implemented: executor lifecycle, signed plugin release registry, plugin loading, state/replay migration, manifest compatibility API, or v2 execution. Existing full regression suite remains in legacy. The differential tests here are only a small first slice. Keep legacy sim.py unchanged until effect staging and replay semantics are covered. Registry input is trusted configuration, not a sandbox for executing Python. No claims of runtime isolation or compatibility with all plugins. Independent review and expanded contract tests required before promotion.
+The initial graph extraction described above predates the current executor and plugin loader. The runnable migration example below uses both. Existing full regression suite remains in legacy. The differential tests here are only a small first slice. Keep legacy sim.py unchanged until effect staging and replay semantics are covered. Registry input is trusted configuration, not a sandbox for executing Python. No claims of runtime isolation or compatibility with all plugins. Independent review and expanded contract tests required before promotion.
+
+## Run the Core + GENESIS migration example
+
+From this checkout, fetch the pinned plugin once and run the example:
+
+```sh
+git fetch origin 7aa64e26569c621aac117d3d982ec1fe802a8f07
+PYTHONPATH=src python examples/run_genesis_graph.py
+```
+
+The example loads the plugin through the Core registry using the checked-in
+release lock, then runs the one-node integration graph. Each line of JSON
+reports the tick, synthetic heartbeat and applied event IDs. Ticks 0 and 1
+report 60 bpm. Event `e1` takes effect on tick 2, raising the rate to 67 bpm
+for ticks 2 and 3. Once the pinned Git objects are present, runs are offline.
