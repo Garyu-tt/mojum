@@ -120,6 +120,12 @@ jobs:
           for suite in test_aquarium_trace_export test_trace_segment_export test_trace_export_cli_stdout; do
             "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/$suite.py" -v
           done
+      - name: Verify installed sensory association budgets and V4 sensory epoch replay
+        env:
+          MOJUM_V4_SENSORY_V2_STRESS: '1'
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p 'test_sensory_association*.py' -v
       - name: Verify installed journal inspection and epoch admission
         run: |
           cd "$RUNNER_TEMP"
