@@ -41,3 +41,12 @@ The `mesh-stdlib` matrix runs the archived MeshContractTests with the V2 import
 path. The install matrix also runs those tests against the wheel outside the
 checkout. Callers supply authentication and enrollment decisions before asking
 for the sorted intersection of capabilities.
+
+## Aquarium journal compatibility
+
+The V2 wheel exposes the archived SQLite journal as
+`mojum_compat.noosphere.LocalNoosphere`. The event schema, on-disk format
+and implementation match the frozen V1 baseline. The wheel tests exercise
+reopen, revision checks, rollback, owner isolation and connection cleanup.
+Full habitat restart, neural/world regression and epoch stress remain separate
+Aquarium acceptance criteria.
