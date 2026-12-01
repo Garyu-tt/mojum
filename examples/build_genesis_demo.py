@@ -10,8 +10,11 @@ from run_genesis_heartbeat import checkout_revision
 
 
 
-def build():
-    lock = LOCK.read_bytes()
+ROLLBACK_LOCK = LOCK.with_name("genesis_rollback.lock.json")
+
+
+def build(lock_path=LOCK):
+    lock = lock_path.read_bytes()
     plugin, = json.loads(lock)["plugins"]
     manifest, source = plugin_bundle(plugin["revision"])
     files = {
@@ -45,7 +48,8 @@ def build():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--rollback", action="store_true", help="bundle the pinned previous provider")
     args = parser.parse_args()
-    payload = build()
+    payload = build(ROLLBACK_LOCK if args.rollback else LOCK)
     with args.output.open("xb") as output:
         output.write(payload)

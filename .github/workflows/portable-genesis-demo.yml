@@ -42,6 +42,17 @@ jobs:
           mkdir "$RUNNER_TEMP/genesis-demo"
           output="$RUNNER_TEMP/genesis-demo/mojum-genesis.pyz"
           PYTHONPATH=src python examples/build_genesis_demo.py "$output"
+          rollback="$RUNNER_TEMP/genesis-demo/mojum-genesis-rollback.pyz"
+          PYTHONPATH=src python examples/build_genesis_demo.py --rollback "$rollback"
+          python - "$rollback" <<'PY'
+          import sys, zipfile
+          from pathlib import Path
+          with zipfile.ZipFile(sys.argv[1]) as archive:
+              if archive.read("genesis_demo.lock.json") != Path("examples/genesis_rollback.lock.json").read_bytes():
+                  raise SystemExit("Rollback archive contains the wrong provider lock")
+          PY
+          python integration_tests/check_external_ledger.py "$rollback" examples/slowdown.ledger.json
+          python integration_tests/check_genesis_episodes.py "$rollback"
           PYTHONPATH=src python examples/run_genesis_graph.py > "$RUNNER_TEMP/source.jsonl"
           PYTHONPATH=src python examples/run_genesis_heartbeat.py > "$RUNNER_TEMP/heartbeat-source.jsonl"
           cp examples/slowdown.ledger.json "$RUNNER_TEMP/genesis-demo/"
@@ -68,7 +79,7 @@ jobs:
           if rows != expected:
               raise SystemExit(f"Unexpected GENESIS trace: {rows!r}")
           PY
-          sha256sum mojum-genesis.pyz slowdown.ledger.json > SHA256SUMS
+          sha256sum mojum-genesis.pyz mojum-genesis-rollback.pyz slowdown.ledger.json > SHA256SUMS
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.13'
@@ -79,6 +90,7 @@ jobs:
           archive="$RUNNER_TEMP/genesis-demo/mojum-genesis.pyz"
           "$PYTHON312" integration_tests/check_heartbeat_resume.py "$archive" "$(command -v python)"
           python integration_tests/check_heartbeat_resume.py "$archive" "$PYTHON312"
+          python integration_tests/check_genesis_episodes.py "$RUNNER_TEMP/genesis-demo/mojum-genesis-rollback.pyz"
           python integration_tests/check_genesis_episodes.py "$archive"
           python integration_tests/check_external_ledger.py "$archive" examples/slowdown.ledger.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

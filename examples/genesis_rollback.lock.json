@@ -1,0 +1,12 @@
+{
+  "schema": "mojum.release-lock/1",
+  "plugins": [
+    {
+      "id": "genesis-ledger",
+      "version": "0.1.0",
+      "revision": "5b1ba837969eb8bbafd9714ed46701d23bfec130",
+      "manifest_sha256": "079a717419c69637978b5212d79188e1bf8c235a8f7b3500f00810e65bc090a5",
+      "source_sha256": "fe0d896faf25fbda216bddae239035bd0c5f38b4a09b641cdb79b2e9aab54b38"
+    }
+  ]
+}
