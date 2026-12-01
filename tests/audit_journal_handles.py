@@ -2,7 +2,7 @@
 
 Intended for CI, especially Python 3.13: a passing unittest suite must not
 silently hide ResourceWarning("unclosed database") from a deferred destructor.
-With PYTHONTRACEMALLOC=1 the failure report includes the connection's actual
+With PYTHONTRACEMALLOC=1 (or -I -X tracemalloc=1) the failure report includes the connection's actual
 allocation site, rather than only the unrelated point where GC finalized it.
 No private journals; ordinary disposable synthetic test fixtures only.
 """
@@ -20,7 +20,7 @@ def _leak_diagnostic(warning: warnings.WarningMessage) -> str:
     """Report allocation origin when the interpreter retained warning.source."""
     diagnostic = f"{warning.filename}:{warning.lineno} {warning.message}"
     if not tracemalloc.is_tracing():
-        return f"{diagnostic}\n  SQLite connection allocation unavailable; rerun with PYTHONTRACEMALLOC=1"
+        return f"{diagnostic}\n  SQLite connection allocation unavailable; rerun with PYTHONTRACEMALLOC=1 or python -I -X tracemalloc=1"
     source = getattr(warning, "source", None)
     if source is not None:
         allocation = tracemalloc.get_object_traceback(source)

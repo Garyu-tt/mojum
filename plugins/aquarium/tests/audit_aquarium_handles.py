@@ -2,15 +2,24 @@
 
 The long epoch-restart case has its own mandatory audit and is excluded
 here to avoid running it twice. Child-process warnings are out of scope.
+With -I -X tracemalloc=1, leak reports include the connection allocation site.
 """
 from __future__ import annotations
 
 import argparse
 import gc
 from pathlib import Path
+import runpy
 import sqlite3
 import unittest
 import warnings
+
+
+# Reuse the repository's journal-audit diagnostic under isolated Python.
+# The path is anchored to this checked-out test runner, not the working directory.
+_leak_diagnostic = runpy.run_path(
+    str(Path(__file__).resolve().parents[3] / "tests" / "audit_journal_handles.py")
+)["_leak_diagnostic"]
 
 
 def capture_sqlite_warnings(run):
@@ -63,8 +72,7 @@ def main():
           f"skipped={len(result.skipped)} unclosed_databases={len(leaks)}",
           flush=True)
     for leak in leaks:
-        print(warnings.formatwarning(leak.message, leak.category,
-                                     leak.filename, leak.lineno))
+        print("AQUARIUM_HANDLES_AUDIT_FAIL " + _leak_diagnostic(leak))
     no_passing = result.testsRun <= len(result.skipped) + len(result.expectedFailures)
     return int(no_passing or not result.wasSuccessful() or bool(leaks))
 
