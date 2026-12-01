@@ -110,3 +110,16 @@ python mojum-genesis.pyz --episodes --resume late.cursor --ticks 20 >> late.json
 The accepted range is 0 through 10,000 ticks per run, matching the migration
 replay budget. The default projection still runs four ticks, and the default
 heartbeat and episode traces run five.
+
+To pause more than once, pass the previous cursor to `--resume` and a new
+filename to `--save`. Each output contains only the requested interval.
+For example, to run the external slowdown ledger in three separate processes:
+
+```sh
+python mojum-genesis.pyz --episodes --ledger slowdown.ledger.json --stop-at 12 --save tick12.cursor > part1.jsonl
+python mojum-genesis.pyz --episodes --ledger slowdown.ledger.json --resume tick12.cursor --stop-at 24 --save tick24.cursor > part2.jsonl
+python mojum-genesis.pyz --episodes --ledger slowdown.ledger.json --resume tick24.cursor --ticks 36 > part3.jsonl
+```
+
+After each command succeeds, the three files contain ticks 0–11, 12–23 and
+24–35 respectively. Use fresh output paths for each segment.
