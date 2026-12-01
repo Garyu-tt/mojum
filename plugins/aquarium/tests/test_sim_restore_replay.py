@@ -43,6 +43,46 @@ class SimulationRestoreReplayTests(unittest.TestCase):
         self.sim.restore(self.checkpoint)
         self.assertEqual([self.sim.step() for _ in range(9)], expected)
 
+    def test_checkpoint_hash_uses_pinned_graph_after_caller_mutation(self):
+        expected = copy.deepcopy(GRAPH)
+        caller_graph = copy.deepcopy(expected)
+        sim = LegacySimulation(caller_graph)
+        control = LegacySimulation(expected)
+
+        # Mutate both graph identity and a setting that changes execution.
+        # The admitted graph and its checkpoint identity must stay detached.
+        caller_graph["revision"] = "changed-by-caller-after-admission"
+        genome = next(node for node in caller_graph["nodes"] if node["id"] == "genome")
+        genome["config"]["bpm"] = 120
+        self.assertNotEqual(digest(caller_graph), digest(expected))
+        self.assertEqual(sim.snapshot()["state"]["graph_sha256"], digest(expected))
+
+        expected_frames = [control.step() for _ in range(2)]
+        self.assertEqual([sim.step() for _ in range(2)], expected_frames)
+        checkpoint = sim.snapshot()
+        self.assertEqual(checkpoint, control.snapshot())
+
+        altered = LegacySimulation(caller_graph)
+        self.assertNotEqual([altered.step() for _ in range(2)], expected_frames)
+        unchanged = altered.snapshot()
+        with self.assertRaisesRegex(GraphError, "graph or dt mismatch"):
+            altered.restore(checkpoint)
+        self.assertEqual(altered.snapshot(), unchanged)
+
+        restored = LegacySimulation(expected)
+        restored.restore(checkpoint)
+        self.assertEqual(restored.snapshot(), checkpoint)
+        self.assertEqual(restored.step(), sim.step())
+        self.assertEqual(restored.snapshot(), sim.snapshot())
+
+    def test_graph_subclass_rejected_before_custom_copy(self):
+        class MutatingCallerGraph(dict):
+            def __deepcopy__(self, memo):
+                raise AssertionError("non-native graph must not be copied")
+
+        with self.assertRaisesRegex(GraphError, "native root object"):
+            LegacySimulation(MutatingCallerGraph(copy.deepcopy(GRAPH)))
+
     def test_checksum_rewritten_brain_actuation_is_not_accepted(self):
         forged = self._forge(lambda state: state["episodes"][2]["brain_observation"].update({"action": {"dx": 10}}))
         self._assert_rejected_atomically(forged, "deterministic replay")
@@ -77,7 +117,13 @@ class SimulationRestoreReplayTests(unittest.TestCase):
     def test_graph_without_episode_sink_restores_its_own_clock(self):
         graph = _graph_without_episode_sink()
         original = LegacySimulation(graph)
-        for _ in range(7):
+        original.step()
+        second_frame = original.step()
+        self.assertEqual(original.tick, 2)
+        self.assertEqual(second_frame["room"]["world"]["observed_at_ns"], 10_000_000)
+        self.assertNotIn("episode", second_frame)
+        self.assertEqual(original.episodes, [])
+        for _ in range(5):
             original.step()
         snapshot = original.snapshot()
         self.assertEqual(snapshot["state"]["episodes"], [])
