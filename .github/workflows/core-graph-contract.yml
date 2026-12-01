@@ -1,7 +1,7 @@
 name: Core graph extraction
 on:
   pull_request:
-    branches: [core/v2]
+    branches: [core/v2, main, integration/v2-cutover]
   push:
     branches: [core/v2]
 permissions:
