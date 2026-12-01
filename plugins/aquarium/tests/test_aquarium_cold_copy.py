@@ -44,6 +44,36 @@ class ColdAquariumCopyTests(unittest.TestCase):
         args.update(extra)
         return verify_cold_copy(self.exported, SEED, GRAPH, **args)
 
+    def test_cli_backup_and_resume_preserve_custom_virtual_clock(self):
+        habitat = [sys.executable, "-I", "-m", "mojum_aquarium.aquarium"]
+        copy_cli = [sys.executable, "-I", "-m", "mojum_aquarium.aquarium_cold_copy"]
+        clock = ["--dt-ns", "20000000"]
+        with Aquarium(self.source, SEED, GRAPH, dt_ns=20_000_000) as original:
+            original.step()
+            checkpoint = original.checkpoint()
+
+        export = [*copy_cli, "export", "--db", self.source, "--output", self.exported]
+        refused = subprocess.run(export, capture_output=True, text=True)
+        self.assertEqual(refused.returncode, 2)
+        self.assertFalse(self.exported.exists())
+        receipt = json.loads(subprocess.check_output([*export, *clock]))
+        self.assertEqual(receipt["journal_head"], checkpoint["journal_head"])
+
+        verify = [*copy_cli, "verify", "--db", self.exported,
+                  "--expected-head", receipt["journal_head"], "--expected-tick", "1",
+                  "--expected-sha256", receipt["db_sha256"]]
+        self.assertEqual(subprocess.run(verify, capture_output=True).returncode, 2)
+        verified = json.loads(subprocess.check_output([*verify, *clock]))
+        self.assertEqual(verified["journal_head"], receipt["journal_head"])
+        resumed = json.loads(subprocess.check_output(
+            [*habitat, "--db", self.exported, "--expected-head", receipt["journal_head"],
+             "--ticks", "2", *clock]))
+        with Aquarium(self.source, SEED, GRAPH, dt_ns=20_000_000) as original:
+            original.step()
+            original.step()
+            self.assertEqual(resumed["journal_head"], original.checkpoint()["journal_head"])
+        self.assertEqual((resumed["tick"], resumed["sim_time_ns"]), (3, 60_000_000))
+
     def test_concurrent_growth_does_not_change_the_admitted_backup(self):
         real_connect = sqlite3.connect
         source = self.source.resolve()

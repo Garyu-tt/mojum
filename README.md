@@ -193,3 +193,7 @@ separately so you can check the copied file before resuming it.
 Use the receipt's `journal_head`, `db_sha256` and `tick` for those three
 values. For habitats with custom room, motor or sensory settings, pass the
 original profile options to both commands.
+
+For a custom virtual timestep, pass the same `--dt-ns` value to habitat creation,
+resume, backup export and verification. For example, `--dt-ns 20000000`
+selects 20 ms per tick. The default is 10 ms.
