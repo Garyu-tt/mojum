@@ -50,3 +50,13 @@ and implementation match the frozen V1 baseline. The wheel tests exercise
 reopen, revision checks, rollback, owner isolation and connection cleanup.
 Full habitat restart, neural/world regression and epoch stress remain separate
 Aquarium acceptance criteria.
+
+## World and neural replay
+
+The V2 wheel includes the V1 point-room model and shadow pulse predictor under
+`mojum_compat`. The installed-package matrix starts the pinned V1 Aquarium
+for 120 ticks and reopens its SQLite journal for another 30. At both checkpoints
+V2 verifies the chain, replays the recorded movement and sensory inputs, and
+compares every world observation and learning result plus both final states.
+Running the habitat itself in V2 and reproducing the epoch stress suite remain
+open requirements for the Aquarium gate.
