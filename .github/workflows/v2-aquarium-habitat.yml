@@ -65,6 +65,11 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_cli_sensory_scene.py" -v
+      - name: Verify installed measured toy contact and range guidance
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_toy_contact.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_range_guided.py" -v
       - name: Verify the durable v4 epoch boundary and cold reopen
         run: |
           cd "$RUNNER_TEMP"
@@ -75,6 +80,17 @@ jobs:
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/audit_aquarium_handles.py" --self-test
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/audit_aquarium_handles.py"
+      - name: Exercise the installed offline viewer with real exported frames
+        run: |
+          cd "$RUNNER_TEMP"
+          node --version
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_trace_viewer_package.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_private_trace_integrity.py" -v
+      - name: Replay an exported trace in desktop and mobile Chrome
+        if: matrix.python == '3.12'
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/smoke_real_chromium_viewer.py"
       - name: Verify installed private trace export and frame ranges
         run: |
           cd "$RUNNER_TEMP"
