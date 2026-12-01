@@ -36,9 +36,13 @@ jobs:
           output="$RUNNER_TEMP/genesis-demo/mojum-genesis.pyz"
           PYTHONPATH=src python examples/build_genesis_demo.py "$output"
           PYTHONPATH=src python examples/run_genesis_graph.py > "$RUNNER_TEMP/source.jsonl"
+          PYTHONPATH=src python examples/run_genesis_heartbeat.py > "$RUNNER_TEMP/heartbeat-source.jsonl"
           interpreter=$(command -v python)
           cd "$RUNNER_TEMP/genesis-demo"
           env -i PATH=/nonexistent "$interpreter" -IS mojum-genesis.pyz > "$RUNNER_TEMP/archive.jsonl"
+          env -i PATH=/nonexistent "$interpreter" -IS mojum-genesis.pyz --heartbeat > "$RUNNER_TEMP/heartbeat-archive.jsonl"
+          cmp "$RUNNER_TEMP/heartbeat-source.jsonl" "$RUNNER_TEMP/heartbeat-archive.jsonl"
+          test "$(wc -l < "$RUNNER_TEMP/heartbeat-archive.jsonl")" -eq 5
           cmp "$RUNNER_TEMP/source.jsonl" "$RUNNER_TEMP/archive.jsonl"
           python - "$RUNNER_TEMP/archive.jsonl" <<'PY'
           import json
