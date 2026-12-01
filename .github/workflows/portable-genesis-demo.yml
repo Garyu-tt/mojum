@@ -44,6 +44,7 @@ jobs:
           PYTHONPATH=src python examples/build_genesis_demo.py "$output"
           PYTHONPATH=src python examples/run_genesis_graph.py > "$RUNNER_TEMP/source.jsonl"
           PYTHONPATH=src python examples/run_genesis_heartbeat.py > "$RUNNER_TEMP/heartbeat-source.jsonl"
+          python integration_tests/check_genesis_episodes.py "$output"
           python integration_tests/check_heartbeat_resume.py "$output"
           interpreter=$(command -v python)
           cd "$RUNNER_TEMP/genesis-demo"
@@ -76,6 +77,7 @@ jobs:
           archive="$RUNNER_TEMP/genesis-demo/mojum-genesis.pyz"
           "$PYTHON312" integration_tests/check_heartbeat_resume.py "$archive" "$(command -v python)"
           python integration_tests/check_heartbeat_resume.py "$archive" "$PYTHON312"
+          python integration_tests/check_genesis_episodes.py "$archive"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: mojum-genesis-${{ github.sha }}

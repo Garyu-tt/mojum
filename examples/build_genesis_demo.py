@@ -18,6 +18,7 @@ def build():
         "__main__.py": (ROOT / "examples/genesis_archive_main.py").read_bytes(),
         "run_genesis_graph.py": (ROOT / "examples/run_genesis_graph.py").read_bytes(),
         "run_genesis_heartbeat.py": (ROOT / "examples/run_genesis_heartbeat.py").read_bytes(),
+        "run_genesis_episodes.py": (ROOT / "examples/run_genesis_episodes.py").read_bytes(),
         "core-revision.txt": checkout_revision().encode("ascii"),
         "LICENSE": (ROOT / "LICENSE").read_bytes(),
         "graph.json": GRAPH.read_bytes(),
@@ -27,6 +28,9 @@ def build():
     }
     for module in (ROOT / "src/mojum_core").glob("*.py"):
         files["mojum_core/" + module.name] = module.read_bytes()
+
+    for name in ("__init__.py", "legacy_sim.py"):
+        files["mojum_compat/" + name] = (ROOT / "src/mojum_compat" / name).read_bytes()
 
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:

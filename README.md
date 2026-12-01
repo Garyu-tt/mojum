@@ -56,3 +56,16 @@ Use a new cursor filename. The split can be any tick boundary from 0 to 5.
 The second command verifies the cursor against the exact archive bytes,
 silently replays earlier ticks of the bundled deterministic graph, and emits
 the remaining records. You can copy both files to the target machine.
+
+### Run the first-loop episode trace
+
+```sh
+python mojum-genesis.pyz --episodes > episodes.jsonl
+```
+
+The six-node graph passes the GENESIS heartbeat to the interoception fixture.
+The brain placeholder receives that sensory frame and the static room's light
+level. The memory fixture stages one episode per tick. The command prints those
+five episodes as JSON lines, including the heartbeat change after acquisition
+and the first completed beat at one second. The brain reports
+`UNIMPLEMENTED` with a null action. Redirecting stdout saves the trace locally.
