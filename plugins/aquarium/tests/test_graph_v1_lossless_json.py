@@ -69,6 +69,33 @@ class GraphV1LosslessWireTests(unittest.TestCase):
                     with self.assertRaisesRegex(GraphError, "graph JSON numeric constant|finite float"):
                         load_graph(path)
 
+    def test_both_clis_reject_duplicate_members_before_execution(self):
+        wire = json.dumps(FIXTURE)
+        cases = {
+            "schema": wire.replace('"schema":', '"schema": "mechanicus.universal-graph/2", "schema":', 1),
+            "bpm": wire.replace('"bpm":', '"bpm": 120, "bpm":', 1),
+        }
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            graph = root / "duplicate.json"
+            journal = root / "should-not-exist.sqlite3"
+            for key, ambiguous_json in cases.items():
+                self.assertNotEqual(wire, ambiguous_json)
+                graph.write_text(ambiguous_json, encoding="utf-8")
+                for module in ("mojum_aquarium.aquarium", "mojum_aquarium.portable_host"):
+                    with self.subTest(key=key, module=module):
+                        result = subprocess.run(
+                            [sys.executable, "-I", "-m", module, "--graph", str(graph),
+                             "--db", str(journal), "--ticks", "1"],
+                            cwd=root, capture_output=True, text=True, timeout=20,
+                        )
+                        self.assertEqual(result.returncode, 2, result.stderr)
+                        self.assertIn(f"Duplicate graph JSON key: {key!r}", result.stderr)
+                        self.assertNotIn("Traceback", result.stderr)
+                        self.assertEqual(result.stdout, "")
+                        self.assertFalse(journal.exists())
+                        self.assertEqual(set(root.iterdir()), {graph})
+
     def test_int_over_parser_limit_does_not_create_private_journal(self):
         raw = json.dumps(FIXTURE).replace('"bpm": 60', '"bpm": ' + "1" * 641)
         with tempfile.TemporaryDirectory() as temporary:
