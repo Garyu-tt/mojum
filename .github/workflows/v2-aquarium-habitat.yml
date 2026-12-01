@@ -276,4 +276,4 @@ jobs:
           name: mojum-aquarium-wheels-${{ github.sha }}
           path: downloaded-wheelhouse
       - name: Replay and transfer on Windows using the published wheelhouse
-        run: python -I integration_tests/installed_aquarium_launcher_smoke.py --wheelhouse downloaded-wheelhouse
+        run: python -I integration_tests/installed_aquarium_launcher_smoke.py --wheelhouse downloaded-wheelhouse --real-viewer
