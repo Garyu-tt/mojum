@@ -69,12 +69,24 @@ def heartbeat_graph(graph=None):
 HEARTBEAT_TICKS = 5
 
 
-def run_heartbeat(registry, graph, *, start=0, stop=HEARTBEAT_TICKS, output=None):
-    executor = registry.executor(graph, dt_ns=250_000_000)
+def trace_steps(executor, start, stop, *, direct_resume):
+    # Only the archive host opts in: its pinned fixture handlers derive the
+    # entire response from the ledger, graph and tick. The executor is private
+    # to this trace. Reuse Core's stateless evaluator for the verified suffix.
+    if direct_resume and start:
+        for tick in range(start, stop):
+            yield executor._evaluate(tick)
+        return
     for tick in range(stop):
-        outputs = executor.step()["outputs"]
-        if tick < start:
-            continue
+        result = executor.step()
+        if tick >= start:
+            yield result
+
+
+def run_heartbeat(registry, graph, *, start=0, stop=HEARTBEAT_TICKS, output=None, direct_resume=False):
+    executor = registry.executor(graph, dt_ns=250_000_000)
+    for result in trace_steps(executor, start, stop, direct_resume=direct_resume):
+        outputs = result["outputs"]
         phenotype = outputs["g"]["phenotype"]
         print(json.dumps({
             "tick": phenotype["at_tick"],

@@ -2,10 +2,10 @@
 import json
 
 from mojum_compat.legacy_sim import HANDLERS, PORTS
-from run_genesis_heartbeat import HEARTBEAT_TICKS, heartbeat_graph
+from run_genesis_heartbeat import HEARTBEAT_TICKS, heartbeat_graph, trace_steps
 
 
-def run_episodes(registry, graph, revision, *, start=0, stop=HEARTBEAT_TICKS, output=None):
+def run_episodes(registry, graph, revision, *, start=0, stop=HEARTBEAT_TICKS, output=None, direct_resume=False):
     graph = heartbeat_graph(graph)
     graph["id"] = "genesis-first-loop"
     for node_id, kind, config in (
@@ -37,7 +37,6 @@ def run_episodes(registry, graph, revision, *, start=0, stop=HEARTBEAT_TICKS, ou
         })
 
     executor = registry.executor(graph, dt_ns=250_000_000)
-    for tick in range(stop):
-        episode, = executor.step()["effects"]
-        if tick >= start:
-            print(json.dumps(episode), file=output)
+    for result in trace_steps(executor, start, stop, direct_resume=direct_resume):
+        episode, = result["effects"]
+        print(json.dumps(episode), file=output)
