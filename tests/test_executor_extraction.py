@@ -98,6 +98,37 @@ class ExecutorTests(unittest.TestCase):
         self.assertEqual(ex.step()["effects"],[{"data":"b"}])
         self.assertEqual(ex.tick,1)
 
+    def test_complete_response_at_utf8_limit_and_one_byte_over(self):
+        # Include a multibyte character and an escaped control in the response.
+        def expected(value, tick):
+            return {"outputs": {"a": {"x": value}, "z": {}}, "effects": [{"tick": tick}]}
+
+        def wire_size(response):
+            wire = json.dumps(response, ensure_ascii=False, separators=(",", ":"))
+            return len(wire.encode("utf-8"))
+
+        limit = 256 * 1024
+        prefix = "é\n"
+        at_limit = prefix + "a" * (limit - wire_size(expected(prefix, 1)))
+        self.assertEqual(wire_size(expected(at_limit, 1)), limit)
+
+        value = "warmup"
+        handlers = {
+            "demo.source": lambda inputs, config, tick, ns: ({"x": value}, []),
+            "demo.sink": lambda inputs, config, tick, ns: ({}, [{"tick": tick}]),
+        }
+        executor = Executor(generic(), ports=GENERIC_PORTS, handlers=handlers)
+        self.assertEqual(executor.step(), expected(value, 0))
+        value = at_limit + "!"
+        self.assertEqual(wire_size(expected(value, 1)), limit + 1)
+        with self.assertRaisesRegex(GraphError, "wire budget"):
+            executor.step()
+        self.assertEqual(executor.tick, 1)
+
+        value = at_limit
+        self.assertEqual(executor.step(), expected(value, 1))
+        self.assertEqual(executor.tick, 2)
+
     def test_concurrent_step_rejected(self):
         entered, release = Event(), Event()
         errors=[]
