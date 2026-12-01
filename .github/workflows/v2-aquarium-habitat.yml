@@ -117,6 +117,7 @@ jobs:
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I -m mojum_aquarium.room_designer --output designer.html
           MOJUM_ROOM_HTML="$RUNNER_TEMP/designer.html" node "$GITHUB_WORKSPACE/legacy/tests/room_designer_browser_smoke.cjs"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_room_walk_python_parity.py" -v
       - name: Exercise the installed offline viewer with real exported frames
         run: |
           cd "$RUNNER_TEMP"
@@ -169,6 +170,12 @@ jobs:
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_start_validation.py" -v
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_expected_head.py" -v
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_graph_execution_admission.py" -v
+      - name: Verify installed graph file, size and depth admission
+        run: |
+          cd "$RUNNER_TEMP"
+          for suite in test_graph_file_safety test_graph_byte_limit test_graph_json_depth; do
+            "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/$suite.py" -v
+          done
       - name: Verify installed V3 escape policy and causal chronology
         run: |
           cd "$RUNNER_TEMP"
