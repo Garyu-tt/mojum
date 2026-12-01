@@ -29,6 +29,15 @@ def heartbeat_registry():
     lock = json.loads(LOCK.read_bytes())
     plugin, = lock["plugins"]
     registry = load_registry(lock, {plugin["id"]: plugin_bundle(plugin["revision"])})
+    register_heartbeat(registry, checkout_revision())
+    return registry
+
+
+def checkout_revision():
+    return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+
+
+def register_heartbeat(registry, revision):
     manifest = {
         "schema": "mojum.plugin/1", "id": "demo-body", "version": "0.1.0", "api_major": 1,
         "nodes": {"demo-body.heartbeat": {
@@ -36,14 +45,14 @@ def heartbeat_registry():
             "outputs": {"pulse": "heartbeat/1"},
         }},
     }
-    # This example's adapter ships in the Core checkout.
-    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     registry.register(manifest, {"demo-body.heartbeat": project_pulse}, revision=revision)
-    return registry
 
 
-def heartbeat_graph():
-    graph = json.loads(GRAPH.read_bytes())
+def heartbeat_graph(graph=None):
+    if graph is None:
+        graph = json.loads(GRAPH.read_bytes())
+    else:
+        graph = {**graph, "nodes": list(graph["nodes"]), "edges": list(graph["edges"])}
     graph["id"] = "genesis-heartbeat"
     graph["nodes"].append({
         "id": "body", "kind": "demo-body.heartbeat", "config": {},
@@ -57,8 +66,8 @@ def heartbeat_graph():
     return graph
 
 
-if __name__ == "__main__":
-    executor = heartbeat_registry().executor(heartbeat_graph(), dt_ns=250_000_000)
+def run_heartbeat(registry, graph):
+    executor = registry.executor(graph, dt_ns=250_000_000)
     for _ in range(5):
         outputs = executor.step()["outputs"]
         phenotype = outputs["g"]["phenotype"]
@@ -68,3 +77,7 @@ if __name__ == "__main__":
             "applied_events": phenotype["applied_acquisition_ids"],
             **outputs["body"]["pulse"],
         }))
+
+
+if __name__ == "__main__":
+    run_heartbeat(heartbeat_registry(), heartbeat_graph())

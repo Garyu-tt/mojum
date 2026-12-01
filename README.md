@@ -40,3 +40,7 @@ requests to the compatibility and Core v2 branches and on pushes to the
 compatibility branch. A successful run provides a `mojum-genesis-<commit>`
 artifact for 14 days. Unzip it, run `sha256sum -c SHA256SUMS` from the
 extracted directory, then run `python mojum-genesis.pyz`.
+
+Run `python mojum-genesis.pyz --heartbeat` to route the projected GENESIS
+phenotype and ledger into a second node. It prints five JSON records with
+beat count, phase and pulse. Both archive modes run offline.
