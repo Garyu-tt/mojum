@@ -272,6 +272,8 @@ def check_authored_room(python, host, aquarium, work):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--wheelhouse", type=Path, help="Use an existing hashed artifact without rebuilding")
+    parser.add_argument("--real-viewer", action="store_true",
+                        help="Exercise the installed viewer in desktop Chrome")
     options = parser.parse_args()
     checkout = Path(__file__).resolve().parents[1]
     with tempfile.TemporaryDirectory(prefix="mojum-ci-") as folder:
@@ -316,6 +318,11 @@ def main():
         check_backup_trace(python, launcher, work, journal, resumed)
         check_offline_assets(python, work, checkout, from_artifact=options.wheelhouse is not None)
         check_authored_room(python, host, launcher, work)
+
+        if options.real_viewer:
+            browser_smoke = checkout / "plugins/aquarium/tests/smoke_real_chromium_viewer.py"
+            run(python, "-I", browser_smoke, "--desktop-only", cwd=work)
+            print(f"INSTALLED_AQUARIUM_REAL_VIEWER_OK os={os.name} mode=desktop")
 
 
 if __name__ == "__main__":
