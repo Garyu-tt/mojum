@@ -69,7 +69,7 @@ def heartbeat_graph(graph=None):
 HEARTBEAT_TICKS = 5
 
 
-def run_heartbeat(registry, graph, *, start=0, stop=HEARTBEAT_TICKS):
+def run_heartbeat(registry, graph, *, start=0, stop=HEARTBEAT_TICKS, output=None):
     executor = registry.executor(graph, dt_ns=250_000_000)
     for tick in range(stop):
         outputs = executor.step()["outputs"]
@@ -81,7 +81,7 @@ def run_heartbeat(registry, graph, *, start=0, stop=HEARTBEAT_TICKS):
             "heartbeat_bpm": phenotype["parameters"]["heartbeat_bpm"],
             "applied_events": phenotype["applied_acquisition_ids"],
             **outputs["body"]["pulse"],
-        }))
+        }), file=output)
 
 
 if __name__ == "__main__":
