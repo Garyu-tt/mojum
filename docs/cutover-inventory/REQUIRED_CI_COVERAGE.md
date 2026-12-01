@@ -1,6 +1,7 @@
 # Required CI coverage at the V2 cutover
 
 Evidence for #1589 and #1543, not a release or branch-protection decision.
+
 ## Accepted integration snapshot, 2026-12-01
 
 Frozen V1: `074b14c152c8c5e3291e6e56595255386a751af9`.
@@ -95,7 +96,7 @@ discovered the full V1 test tree (including non-Aquarium modules). On Python
 habitat matrix covers a real supported runtime, but it does not yet establish
 equivalence to that full original gate.
 
-The currently open work includes historical local-cell transfer (#1628),
+Work still open at the pinned evidence snapshot included historical local-cell transfer (#1628),
 sensory-association replay (#1634), body and developmental controller
 regression coverage (#1635), sensory-scene export (#1636), cold CLI continuity
 (#1640) and room walk parity (#1642). Their candidate trees and local results
@@ -144,6 +145,15 @@ not evidence for behavior of the V2 merge candidate.
 4. Make any eventual protection transition a separately reviewed maintainer
    decision. Do not reuse a required V1 job name for a V2-only smoke check.
    Independent approval of the last push remains a separate gate.
+
+5. Before announcing release, verify the installed package and habitat checks
+   on the exact resulting commit in `main` and verify the matching downloadable
+   offline wheelhouse and its recorded SHA-256 hashes. Both workflows currently
+   run on PRs targeting `main`, but their push triggers name only
+   `integration/v2-cutover`. The habitat artifact is keyed to the workflow
+   commit SHA, so a cutover PR preview is not proof of an artifact for the final
+   `main` commit. Establish a reviewed way to run these workflows on that
+   revision independently of any required-check-name decision.
 
 ## Mesh compatibility in V2
 
