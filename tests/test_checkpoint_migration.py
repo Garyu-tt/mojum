@@ -97,7 +97,16 @@ class CheckpointCompatibility(unittest.TestCase):
 
     def test_snapshot_waits_for_complete_step(self):
         sim=LegacySimulation(graph_sinks(1))
-        entered,release,started,finished=Event(),Event(),Event(),Event()
+        entered,release,blocked,finished=Event(),Event(),Event(),Event()
+        state_lock=sim._state_lock
+        class ObservedLock:
+            def __enter__(self):
+                if not state_lock.acquire(blocking=False):
+                    blocked.set()
+                    state_lock.acquire()
+                return self
+            def __exit__(self,*_): state_lock.release()
+        sim._state_lock=ObservedLock()
         original=sim._executor._evaluate
         result=[]
         errors=[]
@@ -110,7 +119,6 @@ class CheckpointCompatibility(unittest.TestCase):
             try: sim.step()
             except Exception as exc: errors.append(exc)
         def capture():
-            started.set()
             try: result.append(sim.snapshot())
             except Exception as exc: errors.append(exc)
             finally: finished.set()
@@ -121,8 +129,8 @@ class CheckpointCompatibility(unittest.TestCase):
             try:
                 self.assertTrue(entered.wait(3))
                 reader.start()
-                self.assertTrue(started.wait(3))
-                self.assertFalse(finished.wait(.05))
+                self.assertTrue(blocked.wait(3))
+                self.assertFalse(finished.is_set())
             finally:
                 release.set()
                 worker.join(4)
