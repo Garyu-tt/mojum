@@ -19,3 +19,18 @@ release lock, then runs the one-node integration graph. Each line of JSON
 reports the tick, synthetic heartbeat and applied event IDs. Ticks 0 and 1
 report 60 bpm. Event `e1` takes effect on tick 2, raising the rate to 67 bpm
 for ticks 2 and 3. Once the pinned Git objects are present, runs are offline.
+
+### Move the example to another machine
+
+After fetching the pinned plugin above, build a single Python archive from
+the same checkout. Choose an unused output filename.
+
+```sh
+PYTHONPATH=src python examples/build_genesis_demo.py mojum-genesis.pyz
+python mojum-genesis.pyz
+```
+
+Copy the archive to the target machine and run the second command there
+with Python 3.12 or 3.13. The archive includes the Core, graph, plugin bundle
+and release lock. The same registry verifies the bundle and runs the four
+ticks locally. The target needs only the Python standard library.
