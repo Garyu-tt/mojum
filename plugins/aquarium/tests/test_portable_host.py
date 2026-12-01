@@ -1,6 +1,6 @@
 """Bounded foreground host tests against the current Aquarium ABI."""
 
-from contextlib import closing, redirect_stdout
+from contextlib import closing, redirect_stderr, redirect_stdout
 from io import StringIO
 import json
 from importlib.resources import files
@@ -264,6 +264,54 @@ class PortableHostTests(unittest.TestCase):
                 run = self.invoke(*opts)
                 self.assertNotEqual(run.returncode, 0)
                 self.assertFalse(self.db.exists(), run.stdout + run.stderr)
+
+    def test_locked_journal_reports_storage_error_and_resumes(self):
+        first = self.invoke("--ticks", "1")
+        self.assertEqual(first.returncode, 0, first.stderr)
+        before = json.loads(first.stdout)
+        anchor = ("--expected-head", before["journal_head"])
+
+        for locking_mode, transaction in (("NORMAL", "IMMEDIATE"), ("EXCLUSIVE", "EXCLUSIVE")):
+            with self.subTest(locking_mode=locking_mode):
+                with closing(sqlite3.connect(self.db)) as writer:
+                    writer.execute(f"PRAGMA locking_mode={locking_mode}")
+                    writer.execute(f"BEGIN {transaction}")
+                    blocked = self.invoke("--ticks", "1", *anchor)
+                self.assertEqual(blocked.returncode, 1, blocked.stderr)
+                self.assertEqual(blocked.stdout, "")
+                self.assertIn("cannot access --db SQLite journal: database is locked", blocked.stderr)
+                self.assertNotIn("Traceback", blocked.stderr)
+                with self.open_aquarium() as reopened:
+                    self.assertEqual((reopened.tick, reopened.store.count()), (1, 2))
+                    self.assertEqual(reopened.checkpoint()["journal_head"], before["journal_head"])
+
+        resumed = self.invoke("--ticks", "1", *anchor)
+        self.assertEqual(resumed.returncode, 0, resumed.stderr)
+        status = json.loads(resumed.stdout)
+        self.assertEqual((status["start_tick"], status["end_tick"], status["journal_events"]), (1, 2, 3))
+
+    def test_storage_failure_during_pacing_preserves_committed_prefix(self):
+        def finish_one_tick_then_fail(aquarium, **_options):
+            aquarium.step()
+            raise sqlite3.OperationalError("database is locked")
+
+        output, errors = StringIO(), StringIO()
+        args = ["--db", str(self.db), "--ticks", "2", "--interval-ms", "20"]
+        with (
+            patch("mojum_aquarium.portable_host.run_paced", side_effect=finish_one_tick_then_fail),
+            redirect_stdout(output), redirect_stderr(errors), self.assertRaises(SystemExit) as failure,
+        ):
+            host_main(args)
+        self.assertEqual(failure.exception.code, 1)
+        self.assertEqual(output.getvalue(), "")
+        self.assertIn("cannot access --db SQLite journal: database is locked", errors.getvalue())
+        with self.open_aquarium() as reopened:
+            self.assertEqual((reopened.tick, reopened.store.count()), (1, 2))
+            prefix = reopened.checkpoint()
+        resumed = self.invoke("--ticks", "1", "--expected-head", prefix["journal_head"])
+        self.assertEqual(resumed.returncode, 0, resumed.stderr)
+        status = json.loads(resumed.stdout)
+        self.assertEqual((status["start_tick"], status["end_tick"], status["journal_events"]), (1, 2, 3))
 
     def test_real_cli_restart_replays_same_journal_and_keeps_private_stdout(self):
         first = self.invoke()
