@@ -13,6 +13,7 @@ class Projection(unittest.TestCase):
         l = GenomeLedger(seed)
         for i,(tick,delta) in enumerate([(5,7),(2,-3),(5,4)]):
             l.append({'schema':'mojum.genesis.acquisition/1','event_id':f'e{i}','genome_id':'test','gene':'heartbeat_bpm','delta':delta,'valid_from_tick':tick,'observed_at_ns':i,'recorded_at_ns':i,'source':'test','evidence':'fixture'},l.revision)
+        self.live = l
         self.snap = l.snapshot()
     def call(self,tick,**extra):
         return handler({},dict(ledger=self.snap,**extra),tick,999)
@@ -50,6 +51,44 @@ class Projection(unittest.TestCase):
             with self.subTest(tick=tick),self.assertRaises(ns['GenesisError']): self.call(tick)
         self.assertEqual(self.snap,before)
         self.assertEqual(self.call(5)[0]['phenotype']['parameters']['heartbeat_bpm'],68)
+    def test_projection_rejects_invalid_history_with_matching_digest(self):
+        for name, error in (
+            ("duplicate", "Duplicate acquisition event ID"),
+            ("reordered", "recorded_at_ns must be monotonic"),
+        ):
+            with self.subTest(history=name):
+                invalid = copy.deepcopy(self.snap)
+                events = invalid["events"]
+                if name == "duplicate":
+                    events[-1]["event_id"] = events[0]["event_id"]
+                else:
+                    events[0], events[1] = events[1], events[0]
+                payload = {"seed": invalid["seed"], "events": events}
+                wire = json.dumps(payload, sort_keys=True, separators=(",", ":"),
+                                  ensure_ascii=False).encode("utf-8")
+                invalid["revision"] = hashlib.sha256(wire).hexdigest()
+                before = copy.deepcopy(invalid)
+                with self.assertRaisesRegex(ns["GenesisError"], error):
+                    handler({}, {"ledger": invalid}, 5, 999)
+                self.assertEqual(invalid, before)
+                self.assertEqual(self.call(5)[0]["ledger"], self.snap)
+
+    def test_resume_append_from_serialized_sdk_output(self):
+        output, _ = self.call(5)
+        restored = GenomeLedger.from_snapshot(json.loads(json.dumps(output["ledger"])))
+        event = dict(self.snap["events"][-1], event_id="e3", delta=6,
+                     valid_from_tick=8, observed_at_ns=3, recorded_at_ns=3)
+        revision = self.live.append(event, self.snap["revision"])
+        self.assertEqual(restored.append(event, self.snap["revision"]), revision)
+        self.assertEqual(restored.snapshot(), self.live.snapshot())
+        for tick, bpm in ((7, 68), (8, 74), (9, 74)):
+            with self.subTest(tick=tick):
+                projected, effects = handler({}, {"ledger": restored.snapshot()}, tick, 999)
+                self.assertEqual(projected["phenotype"], self.live.phenotype(tick))
+                self.assertEqual(projected["phenotype"]["parameters"]["heartbeat_bpm"], bpm)
+                self.assertEqual(projected["ledger"], self.live.snapshot())
+                self.assertEqual(effects, [])
+
     def test_contract_revision(self):
         out,effects=self.call(5,ignored='extra config')
         self.assertEqual(set(out),{'phenotype','ledger'})
