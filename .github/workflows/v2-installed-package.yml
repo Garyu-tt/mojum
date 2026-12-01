@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [integration/v2-cutover, main]
   push:
-    branches: [integration/v2-cutover]
+    branches: [main, integration/v2-cutover]
 permissions:
   contents: read
 jobs:
