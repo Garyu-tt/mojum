@@ -1,3 +1,140 @@
-# Mojum 2.0 core migration lane
+# Core extraction R01 (audit candidate)
+Baseline: 074b14c152c8c5e3291e6e56595255386a751af9. No product features or legacy updates.
 
-Experimental; not the stable main. Audit-first migration under #1543.
+The executable wire remains mechanicus.universal-graph/1. The v2 bridge is audit-only; do not conflate Mojum product version 2.0 with IR wire v2. Preserve canonical UTF-8 JSON, five root keys, typed DAG and size limits, exact endpoints, deterministic topological order, and existing rejection behavior. Domain kinds must be supplied as declarative registry data by an external composition layer; the core does not name any provider. This candidate copies the v1 validator with required explicit ports injection; _json_nesting.py is unchanged. Differential tests use the pinned legacy fixture and rejection cases, plus an arbitrary non-domain registry.
+
+The initial graph extraction described above predates the current executor and plugin loader. The runnable migration example below uses both. Existing full regression suite remains in legacy. The differential tests here are only a small first slice. Keep legacy sim.py unchanged until effect staging and replay semantics are covered. Registry input is trusted configuration, not a sandbox for executing Python. No claims of runtime isolation or compatibility with all plugins. Independent review and expanded contract tests required before promotion.
+
+## Run the Core + GENESIS migration example
+
+From this checkout, fetch the pinned plugin once and run the example:
+
+```sh
+git fetch origin 7aa64e26569c621aac117d3d982ec1fe802a8f07
+PYTHONPATH=src python examples/run_genesis_graph.py
+```
+
+The example loads the plugin through the Core registry using the checked-in
+release lock, then runs the one-node integration graph. Each line of JSON
+reports the tick, synthetic heartbeat and applied event IDs. Ticks 0 and 1
+report 60 bpm. Event `e1` takes effect on tick 2, raising the rate to 67 bpm
+for ticks 2 and 3. Once the pinned Git objects are present, runs are offline.
+
+### Move the example to another machine
+
+After fetching the pinned plugin above, build a single Python archive from
+the same checkout. Choose an unused output filename.
+
+```sh
+PYTHONPATH=src python examples/build_genesis_demo.py mojum-genesis.pyz
+python mojum-genesis.pyz
+```
+
+Copy the archive to the target machine and run the second command there
+with Python 3.12 or 3.13. The archive includes the Core, graph, plugin bundle
+and release lock. The same registry verifies the bundle and runs the four
+ticks locally. The target needs only the Python standard library.
+
+The **Portable GENESIS demo** workflow builds and runs the archive on pull
+requests to the compatibility and Core v2 branches and on pushes to the
+compatibility branch. A successful run provides a `mojum-genesis-<commit>`
+artifact for 14 days. Unzip it, run `sha256sum -c SHA256SUMS` from the
+extracted directory, then run `python mojum-genesis.pyz`.
+
+Run `python mojum-genesis.pyz --heartbeat` to route the projected GENESIS
+phenotype and ledger into a second node. It prints five JSON records with
+beat count, phase and pulse. Both archive modes run offline.
+
+To pause just before the acquisition at tick 2 and continue in a new process:
+
+```sh
+python mojum-genesis.pyz --heartbeat --stop-at 2 --save heartbeat.cursor
+python mojum-genesis.pyz --heartbeat --resume heartbeat.cursor
+```
+
+Use a new cursor filename. The default heartbeat run ends at tick boundary 5.
+The second command verifies the cursor against the exact archive bytes,
+then evaluates the bundled graph directly at each remaining tick. Its pulse
+phase is computed from the ledger and simulated time. You can copy both files to the target machine.
+
+### Run the first-loop episode trace
+
+```sh
+python mojum-genesis.pyz --episodes > episodes.jsonl
+```
+
+The six-node graph passes the GENESIS heartbeat to the interoception fixture.
+The brain placeholder receives that sensory frame and the static room's light
+level. The memory fixture stages one episode per tick. The command prints those
+five episodes as JSON lines, including the heartbeat change after acquisition
+and the first completed beat at one second. The brain reports
+`UNIMPLEMENTED` with a null action. Redirecting stdout saves the trace locally.
+
+To collect the same episode trace in two processes, use a fresh cursor path:
+
+```sh
+python mojum-genesis.pyz --episodes --stop-at 2 --save episodes.cursor > episodes.jsonl &&
+python mojum-genesis.pyz --episodes --resume episodes.cursor >> episodes.jsonl
+```
+
+The second command evaluates and emits only ticks 2 through 4. Each cursor identifies both the archive and its trace mode.
+
+### Run an external ledger
+
+The portable artifact includes `slowdown.ledger.json`, a second valid GENESIS
+snapshot. Its acquisition reduces the heart rate from 60 to 48 bpm at tick 2.
+Run from the extracted directory:
+
+```sh
+python mojum-genesis.pyz --ledger slowdown.ledger.json
+python mojum-genesis.pyz --episodes --ledger slowdown.ledger.json
+```
+
+All three trace modes accept a regular UTF-8 JSON file containing a
+`mojum.genesis.ledger/1` snapshot with its provider-generated revision.
+When resuming a run started with an external ledger, pass that ledger again.
+Whitespace and key order may change between runs. The provider verifies its
+content before any trace or cursor is emitted.
+
+### Observe later acquisitions
+
+Use `--ticks N` to emit ticks 0 through N-1 in any trace mode. On resume,
+N is the absolute end boundary. For example, these commands run a 20-tick
+episode trace across two processes with a pause before tick 12:
+
+```sh
+python mojum-genesis.pyz --episodes --stop-at 12 --save late.cursor > late.jsonl &&
+python mojum-genesis.pyz --episodes --resume late.cursor --ticks 20 >> late.jsonl
+```
+
+The accepted range is 0 through 10,000 ticks per run, matching the migration
+replay budget. The default projection still runs four ticks, and the default
+heartbeat and episode traces run five.
+
+To pause more than once, pass the previous cursor to `--resume` and a new
+filename to `--save`. Each output contains only the requested interval.
+For example, to run the external slowdown ledger in three separate processes:
+
+```sh
+python mojum-genesis.pyz --episodes --ledger slowdown.ledger.json --stop-at 12 --save tick12.cursor > part1.jsonl
+python mojum-genesis.pyz --episodes --ledger slowdown.ledger.json --resume tick12.cursor --stop-at 24 --save tick24.cursor > part2.jsonl
+python mojum-genesis.pyz --episodes --ledger slowdown.ledger.json --resume tick24.cursor --ticks 36 > part3.jsonl
+```
+
+After each command succeeds, the three files contain ticks 0–11, 12–23 and
+24–35 respectively. Use fresh output paths for each segment.
+
+### Roll back the bundled GENESIS provider offline
+
+The downloaded kit includes `mojum-genesis-rollback.pyz`. It packages the
+same Core and CLI with the previous pinned GENESIS provider, commit
+`5b1ba837969eb8bbafd9714ed46701d23bfec130`. To rerun a compatible ledger
+from tick zero with that provider:
+
+```sh
+sha256sum -c SHA256SUMS
+python mojum-genesis-rollback.pyz --episodes --ledger slowdown.ledger.json --ticks 36
+```
+
+Each archive has its own cursors. This cold rollback starts a fresh run and
+leaves the input ledger intact.
