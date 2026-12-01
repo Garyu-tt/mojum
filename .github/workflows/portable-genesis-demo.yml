@@ -44,6 +44,8 @@ jobs:
           PYTHONPATH=src python examples/build_genesis_demo.py "$output"
           PYTHONPATH=src python examples/run_genesis_graph.py > "$RUNNER_TEMP/source.jsonl"
           PYTHONPATH=src python examples/run_genesis_heartbeat.py > "$RUNNER_TEMP/heartbeat-source.jsonl"
+          cp examples/slowdown.ledger.json "$RUNNER_TEMP/genesis-demo/"
+          python integration_tests/check_external_ledger.py "$output" examples/slowdown.ledger.json
           python integration_tests/check_genesis_episodes.py "$output"
           python integration_tests/check_heartbeat_resume.py "$output"
           interpreter=$(command -v python)
@@ -66,7 +68,7 @@ jobs:
           if rows != expected:
               raise SystemExit(f"Unexpected GENESIS trace: {rows!r}")
           PY
-          sha256sum mojum-genesis.pyz > SHA256SUMS
+          sha256sum mojum-genesis.pyz slowdown.ledger.json > SHA256SUMS
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.13'
@@ -78,6 +80,7 @@ jobs:
           "$PYTHON312" integration_tests/check_heartbeat_resume.py "$archive" "$(command -v python)"
           python integration_tests/check_heartbeat_resume.py "$archive" "$PYTHON312"
           python integration_tests/check_genesis_episodes.py "$archive"
+          python integration_tests/check_external_ledger.py "$archive" examples/slowdown.ledger.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: mojum-genesis-${{ github.sha }}

@@ -79,3 +79,20 @@ python mojum-genesis.pyz --episodes --resume episodes.cursor >> episodes.jsonl
 
 The second command replays the first two ticks internally and emits ticks 2
 through 4. Each cursor identifies both the archive and its trace mode.
+
+### Run an external ledger
+
+The portable artifact includes `slowdown.ledger.json`, a second valid GENESIS
+snapshot. Its acquisition reduces the heart rate from 60 to 48 bpm at tick 2.
+Run from the extracted directory:
+
+```sh
+python mojum-genesis.pyz --ledger slowdown.ledger.json
+python mojum-genesis.pyz --episodes --ledger slowdown.ledger.json
+```
+
+All three trace modes accept a regular UTF-8 JSON file containing a
+`mojum.genesis.ledger/1` snapshot with its provider-generated revision.
+When resuming a run started with an external ledger, pass that ledger again.
+Whitespace and key order may change between runs. The provider verifies its
+content before any trace or cursor is emitted.
