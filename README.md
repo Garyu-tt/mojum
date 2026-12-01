@@ -176,6 +176,20 @@ that journal later, pass the same room geometry and runtime profile.
 .venv-habitat/bin/mojum-aquarium --db habitat.sqlite --room-file room.json --ticks 3
 ```
 
+### Run a paced foreground habitat
+
+Use a separate new journal for the developmental fixture profile:
+
+```sh
+.venv-habitat/bin/mojum-host --db paced.sqlite --ticks 5 --interval-ms 20
+.venv-habitat/bin/mojum-host --db paced.sqlite --ticks 5 --interval-ms 20
+```
+
+The host commits each virtual tick to its local journal, reports the validated
+journal head and stops between ticks on SIGTERM. Wall pacing is independent of
+`--dt-ns` (10 ms by default). Keep the same virtual clock and original profile
+on restart; pass `--expected-head` from the last receipt to anchor continuation.
+
 ### Inspect and update the simulated GENESIS ledger
 
 For an existing scripted habitat, read the ledger status with the Aquarium
