@@ -244,6 +244,27 @@ class TransferDestinationSidecarTests(unittest.TestCase):
             self.assertEqual(reopened.checkpoint()["journal_head"], result["destination_head"])
         self.assert_source_unchanged()
 
+    def test_cli_validates_regular_json_inputs_before_conversion(self):
+        target = self.root / "invalid-input.sqlite3"
+        invalid = self.root / "invalid.json"
+        invalid.write_text("{", encoding="utf-8")
+        for module in ("migration_v2a_v2b", "migration_v2b_v3"):
+            for option in ("--genome", "--graph"):
+                with self.subTest(module=module, option=option):
+                    args = [sys.executable, "-I", "-m", "mojum_aquarium." + module,
+                            "--source", str(self.source), "--destination", str(target),
+                            "--genome", str(DATA / "genesis_seed.json"),
+                            "--graph", str(DATA / "first_loop.json"),
+                            "--expected-source-head", self.head, "--create-new-journal"]
+                    args[args.index(option) + 1] = str(invalid)
+                    result = subprocess.run(args, cwd=self.root, capture_output=True,
+                                            text=True, timeout=30)
+                    self.assertEqual(result.returncode, 1, result.stderr)
+                    self.assertEqual(result.stdout, "")
+                    self.assertIn("TRANSFER ABORTED", result.stderr)
+                    self.assertFalse(target.exists())
+                    self.assert_source_unchanged()
+
     def test_cli_refuses_stale_wal_without_a_success_receipt(self):
         target = self.root / "cli.sqlite3"
         saved = self.orphaned_wal(target, include_shm=False)

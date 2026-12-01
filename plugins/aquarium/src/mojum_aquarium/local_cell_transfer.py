@@ -15,6 +15,8 @@ import tempfile
 from .aquarium import (
     Aquarium, AquariumError, MAX_REPLAY_EVENTS, V2A_ARCHIVE_MODE, V2B_MODE, V2B_WIRE_MODE, V3_MODE,
 )
+from .aquarium_genesis import _load_seed
+from mojum_core.graph import load_graph
 from .cell_policy_v2 import SCHEMA as V2B_SCHEMA
 from .cell_policy_v3 import SCHEMA as V3_SCHEMA
 from .archived_policy_v2a import SCHEMA as V2A_SCHEMA
@@ -363,8 +365,8 @@ def transfer_cli(transfer, argv=None):
     parser.add_argument("--max-ticks", type=int, default=transfer.max_ticks)
     args = parser.parse_args(argv)
     try:
-        seed = json.loads(args.genome.read_text(encoding="utf-8"))
-        graph = json.loads(args.graph.read_text(encoding="utf-8"))
+        seed = _load_seed(args.genome)
+        graph = load_graph(args.graph)
         result = transfer_journal(
             args.source, args.destination, transfer=transfer,
             expected_source_head=args.expected_source_head,
@@ -372,7 +374,7 @@ def transfer_cli(transfer, argv=None):
             create_new_journal=args.create_new_journal,
             max_ticks=args.max_ticks)
     except (TransferError, AquariumError, NoosphereError, OSError,
-            ValueError, TypeError, sqlite3.Error) as exc:
+            ValueError, TypeError, RecursionError, sqlite3.Error) as exc:
         print("TRANSFER ABORTED: " + str(exc), file=sys.stderr)
         return 1
     print(json.dumps(result, sort_keys=True, ensure_ascii=False))
