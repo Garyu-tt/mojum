@@ -112,6 +112,79 @@ def validate_wheelhouse(wheels):
     return manifest
 
 
+def check_backup_trace(python, launcher, work, journal, saved):
+    """Export, verify, inspect and resume the installed launcher's own journal."""
+    def invoke(module, *options, reject=False):
+        result = subprocess.run(
+            [str(python), "-I", "-m", module, *map(str, options)],
+            cwd=work, capture_output=True, timeout=60,
+        )
+        if reject:
+            if result.returncode != 2 or result.stdout:
+                raise RuntimeError(f"{module} did not reject the existing output")
+            return None
+        if result.returncode:
+            raise RuntimeError(f"{module} failed: {result.stderr!r}")
+        return json.loads(result.stdout)
+
+    copy_module = "mojum_aquarium.aquarium_cold_copy"
+    trace_module = "mojum_aquarium.aquarium_trace_export"
+    backup = work / "backup # % \u0436.sqlite3"
+    head = saved["journal_head"]
+    original_bytes = journal.read_bytes()
+    export = ("export", "--db", journal, "--output", backup)
+    receipt = invoke(copy_module, *export)
+    backup_bytes = backup.read_bytes()
+    digest = hashlib.sha256(backup_bytes).hexdigest()
+    if ((receipt["journal_head"], receipt["tick"], receipt["event_count"], receipt["db_sha256"])
+            != (head, 5, 6, digest)):
+        raise RuntimeError("Cold-copy receipt does not identify the committed launcher journal")
+    verified = invoke(copy_module, "verify", "--db", backup, "--expected-head", head,
+                      "--expected-sha256", digest, "--expected-tick", "5")
+    if ((verified["journal_head"], verified["tick"], verified["event_count"],
+         verified["db_sha256_before_replay"]) != (head, 5, 6, digest)):
+        raise RuntimeError("Cold verification did not match the independently held checkpoint")
+    invoke(copy_module, *export, reject=True)
+    if backup.read_bytes() != backup_bytes:
+        raise RuntimeError("Cold verification or repeated export modified the published backup")
+
+    traces = []
+    for source, output in ((journal, work / "source trace.jsonl"),
+                           (backup, work / "copy trace \u0436.jsonl")):
+        options = ("--db", source, "--output", output, "--allow-private-export",
+                   "--expected-head", head, "--start-tick", "1", "--frame-limit", "3")
+        trace = invoke(trace_module, *options)
+        payload = output.read_bytes()
+        lines = payload.splitlines(keepends=True)
+        footer = json.loads(lines[-1])
+        frames = b"".join(lines[:-1])
+        if ((trace["journal_head"], trace["frames"], trace["first_tick"], trace["next_tick"],
+             trace["has_more"], trace["trace_sha256"])
+                != (head, 3, 1, 4, True, hashlib.sha256(payload).hexdigest())
+                or [json.loads(line)["tick"] for line in lines[:-1]] != [1, 2, 3]
+                or footer["journal_head"] != head
+                or footer["trace_integrity"] != {
+                    "schema": "mojum.aquarium.trace-frames-sha256/1",
+                    "sha256": hashlib.sha256(frames).hexdigest(),
+                    "byte_length": len(frames), "frame_count": 3,
+                }):
+            raise RuntimeError("Private trace segment does not match the verified journal")
+        invoke(trace_module, *options, reject=True)
+        if output.read_bytes() != payload:
+            raise RuntimeError("Repeated trace export modified the published segment")
+        traces.append(payload)
+    if traces[0] != traces[1] or journal.read_bytes() != original_bytes or backup.read_bytes() != backup_bytes:
+        raise RuntimeError("Source and copied history diverged or export modified their bytes")
+    if checkpoint(launcher, work, backup, 0, "--expected-head", head) != saved:
+        raise RuntimeError("Copied journal did not cold-reopen at the saved checkpoint")
+    continued = checkpoint(launcher, work, backup, 2, "--expected-head", head)
+    if continued != checkpoint(launcher, work, work / "backup control.sqlite3", 7):
+        raise RuntimeError("Continued backup did not match uninterrupted history")
+    if checkpoint(launcher, work, journal, 0, "--expected-head", head) != saved:
+        raise RuntimeError("Continuing the copy changed the original history")
+    print(f"INSTALLED_AQUARIUM_BACKUP_TRACE_OK os={os.name} ticks=7 frames=3")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--wheelhouse", type=Path, help="Use an existing hashed artifact without rebuilding")
@@ -156,6 +229,7 @@ def main():
             "TransferDestinationSidecarTests.test_frame_budget_rejects_before_opening_the_source_for_replay",
             cwd=work)
         print(f"INSTALLED_AQUARIUM_TRANSFER_OK os={os.name} cases=2")
+        check_backup_trace(python, launcher, work, journal, resumed)
 
 
 if __name__ == "__main__":
