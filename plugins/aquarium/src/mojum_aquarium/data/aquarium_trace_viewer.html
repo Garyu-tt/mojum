@@ -111,7 +111,7 @@ code{font-size:12px;color:var(--accent);overflow-wrap:anywhere}
 </div>
 <section class="card notes">
 <h2>Как получить запись</h2>
-<p>Создайте запись командой <code>python -m mojum.aquarium_trace_export --db ./dante.sqlite3 --output ./dante.private.jsonl --allow-private-export</code>. Передайте те же режимы, с которыми был создан журнал.</p>
+<p>Создайте запись командой <code>python -m mojum_aquarium.aquarium_trace_export --db ./dante.sqlite3 --output ./dante.private.jsonl --allow-private-export</code>. Передайте те же режимы, с которыми был создан журнал.</p>
 <p>Экспортёр проверяет весь журнал на временной копии SQLite. Откройте полученный JSONL через поле выбора файла. Контрольная сумма кадров обнаруживает повреждение записи. Храните незашифрованный JSONL в каталоге с приватным доступом.</p>
 </section>
 </main>

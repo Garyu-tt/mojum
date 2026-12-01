@@ -13,8 +13,9 @@ import zipfile
 from mojum_aquarium.trace_viewer import SCHEMA, export_viewer
 
 
-# Frozen V1 examples/aquarium_trace_viewer.html at 074b14c.
-CANONICAL_SHA256 = "743a68e10dcc9a9c7e77aeebee1d017087e82f7e145717344706cc13cf7b77d1"
+# Frozen V1 viewer at 074b14c, with exactly one installed module-name correction.
+FROZEN_V1_SHA256 = "743a68e10dcc9a9c7e77aeebee1d017087e82f7e145717344706cc13cf7b77d1"
+CANONICAL_SHA256 = "f0cd0ffae02386587e7d5e66c1fa018a15c7102cd505b17d46bb483dcb2e6485"
 
 
 class TraceViewerPackageTests(unittest.TestCase):
@@ -43,6 +44,13 @@ class TraceViewerPackageTests(unittest.TestCase):
     def test_packaged_copy_matches_canonical_viewer_bytes(self):
         data = files("mojum_aquarium").joinpath("data", "aquarium_trace_viewer.html").read_bytes()
         self.assertEqual(hashlib.sha256(data).hexdigest(), CANONICAL_SHA256)
+        installed = b"python -m mojum_aquarium.aquarium_trace_export"
+        self.assertEqual(data.count(installed), 1)
+        original = data.replace(installed, b"python -m mojum.aquarium_trace_export")
+        self.assertEqual(hashlib.sha256(original).hexdigest(), FROZEN_V1_SHA256)
+        result = subprocess.run([sys.executable, "-I", "-m", installed.decode().split()[-1], "--help"],
+                                cwd=self.root, capture_output=True, timeout=20)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_export_writes_complete_resource_and_metadata(self):
         output = self.root / "viewer.html"
