@@ -266,3 +266,21 @@ reviewed. Another journal write invalidates that head.
 Use the original habitat profile, including `--dt-ns` for a custom clock.
 Scripted and developmental-fixture habitats accept naming events. Local-cell
 habitats support read-only identity status.
+
+### Transfer a historical local-cell journal
+
+This transfer supports the historical default point-room geometry and frame-only
+histories. The v2A to v2B conversion accepts up to 1,000 ticks.
+Use the original genome, graph and independently saved journal head. The
+converter checks supported history by replaying it, compares the generated
+frames and cold-opens the new database before publishing it. Choose a fresh
+destination. The source journal remains available for rollback.
+
+```sh
+.venv-habitat/bin/python -m mojum_aquarium.migration_v2b_v3 \
+  --source v2b.sqlite --destination v3.sqlite --expected-source-head "$SOURCE_HEAD" \
+  --genome genome.json --graph graph.json --create-new-journal
+```
+
+For an archived v2A journal, use `mojum_aquarium.migration_v2a_v2b` first.
+Use its receipt's `destination_head` as the anchor for the second transfer.
