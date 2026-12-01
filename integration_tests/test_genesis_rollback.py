@@ -2,26 +2,22 @@
 import json
 import unittest
 
+from build_genesis_demo import ROLLBACK_LOCK
 from mojum_core.graph import GraphError
 from mojum_core.loader import load_registry
 from run_genesis_graph import GRAPH, LOCK, plugin_bundle
 
 
-PREVIOUS = {
-    "id": "genesis-ledger", "version": "0.1.0",
-    "revision": "5b1ba837969eb8bbafd9714ed46701d23bfec130",
-    "manifest_sha256": "079a717419c69637978b5212d79188e1bf8c235a8f7b3500f00810e65bc090a5",
-    "source_sha256": "fe0d896faf25fbda216bddae239035bd0c5f38b4a09b641cdb79b2e9aab54b38",
-}
 
 
 class GenesisRollback(unittest.TestCase):
     def test_reload_previous_lock_after_upgrade(self):
         graph = json.loads(GRAPH.read_bytes())
-        previous_lock = {"schema": "mojum.release-lock/1", "plugins": [PREVIOUS]}
+        previous_lock = json.loads(ROLLBACK_LOCK.read_bytes())
+        previous, = previous_lock["plugins"]
         current_lock = json.loads(LOCK.read_bytes())
         current, = current_lock["plugins"]
-        old_bytes = {PREVIOUS["id"]: plugin_bundle(PREVIOUS["revision"])}
+        old_bytes = {previous["id"]: plugin_bundle(previous["revision"])}
         new_bytes = {current["id"]: plugin_bundle(current["revision"])}
 
         before = load_registry(previous_lock, old_bytes)
@@ -38,7 +34,7 @@ class GenesisRollback(unittest.TestCase):
             load_registry(previous_lock, new_bytes)
 
         restored = load_registry(previous_lock, old_bytes)
-        self.assertEqual(restored.inventory()[0]["revision"], PREVIOUS["revision"])
+        self.assertEqual(restored.inventory()[0]["revision"], previous["revision"])
         replay = restored.executor(graph)
         self.assertEqual([replay.step() for _ in expected], expected)
         self.assertEqual([active.step() for _ in expected[1:]], expected[1:])

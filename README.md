@@ -123,3 +123,18 @@ python mojum-genesis.pyz --episodes --ledger slowdown.ledger.json --resume tick2
 
 After each command succeeds, the three files contain ticks 0–11, 12–23 and
 24–35 respectively. Use fresh output paths for each segment.
+
+### Roll back the bundled GENESIS provider offline
+
+The downloaded kit includes `mojum-genesis-rollback.pyz`. It packages the
+same Core and CLI with the previous pinned GENESIS provider, commit
+`5b1ba837969eb8bbafd9714ed46701d23bfec130`. To rerun a compatible ledger
+from tick zero with that provider:
+
+```sh
+sha256sum -c SHA256SUMS
+python mojum-genesis-rollback.pyz --episodes --ledger slowdown.ledger.json --ticks 36
+```
+
+Each archive has its own cursors. This cold rollback starts a fresh run and
+leaves the input ledger intact.
