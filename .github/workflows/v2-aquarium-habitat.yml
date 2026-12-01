@@ -60,6 +60,12 @@ jobs:
           for suite in cli_replay_smoke_peer3 room_replay_cli room_start_preflight; do
             "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p "test_aquarium_${suite}.py" -v
           done
+      - name: Verify installed legacy fixture checkpoint atomicity and replay
+        run: |
+          cd "$RUNNER_TEMP"
+          for suite in test_sim_atomic_step test_sim_restore_replay; do
+            "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/$suite.py" -v
+          done
       - name: Verify installed development journal commands
         run: |
           cd "$RUNNER_TEMP"
