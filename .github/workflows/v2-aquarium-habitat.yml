@@ -153,6 +153,7 @@ jobs:
           cd "$RUNNER_TEMP"
           node --version
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_trace_viewer_package.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_offline_viewer_playback_controls.py" -v
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_private_trace_integrity.py" -v
       - name: Replay an exported trace in desktop and mobile Chrome
         if: matrix.python == '3.12'
