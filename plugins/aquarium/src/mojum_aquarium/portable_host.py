@@ -15,6 +15,7 @@ import json
 from importlib.resources import files
 from pathlib import Path
 import signal
+import sqlite3
 import time
 
 from .aquarium import Aquarium, AquariumError, V4_MODE
@@ -310,7 +311,10 @@ def main(argv=None):
                         "motor_mode": aquarium.motor_mode,
                         "sensory_mode": aquarium.sensory_mode,
                     })
-        except (AquariumError, NoosphereError, PortableHostError) as exc:
+        except (AquariumError, NoosphereError, PortableHostError, sqlite3.OperationalError) as exc:
+            storage_error = exc.__cause__ if isinstance(exc, NoosphereError) else exc
+            if isinstance(storage_error, sqlite3.OperationalError):
+                parser.exit(1, f"{parser.prog}: cannot access --db SQLite journal: {storage_error}\n")
             parser.error(str(exc))
     # Stdout contains metadata only, never private frames, genome, sensor
     # measurements or learner state.
