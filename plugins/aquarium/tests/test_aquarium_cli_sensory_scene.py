@@ -1,13 +1,10 @@
-"""Installed Aquarium CLI/API compatibility for explicit synthetic toy scenes.
-
-The frozen V1 foreground-host/export interoperability cases require providers
-not yet migrated to V2. This suite preserves the standalone CLI/API cases.
-"""
+"""Installed Aquarium CLI/API and foreground-host interoperability for toy scenes."""
 
 from contextlib import closing
 from importlib.resources import files
 import json
 from pathlib import Path
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -78,6 +75,75 @@ class AquariumCliSensorySceneTests(unittest.TestCase):
                        temporal_mode=temporal,
                        sensory_scene=ToyScene(width=room.width, height=room.height, toys=()))
         return flags, options
+
+    def test_host_journal_continues_through_cli_and_back(self):
+        profiles = ((4, "toy_probe", "disabled", "placeholder"),
+                    (5, "toy_probe", "shadow", "developmental_controller"),
+                    (4, "toy_probe_v2", "shadow", "placeholder"),
+                    (5, "toy_probe_v2", "disabled", "developmental_controller"))
+        for index, profile in enumerate(profiles):
+            with self.subTest(profile=profile):
+                flags, options = self.profile(f"room-{index}", *profile)
+                db = self.root / f"host-{index}.sqlite3"
+                born = self.success(self.run_module(
+                    "portable_host", "--db", db, *flags, "--ticks", 2, "--interval-ms", 20))
+                self.assertEqual((born["end_tick"], born["journal_events"]), (2, 3))
+                self.quiescent(db)
+                # This already-supported API is the replay/continuation oracle.
+                reference = self.root / f"reference-{index}.sqlite3"
+                shutil.copyfile(db, reference)
+                with Aquarium(reference, SEED, GRAPH, **options) as aquarium:
+                    before = aquarium.checkpoint()
+                    aquarium.step()
+                    aquarium.step()
+                    expected = aquarium.checkpoint()
+                replay_flags = (*flags, "--sensory-scene", "empty")
+                inspected = self.success(self.run_module(
+                    "aquarium", "--db", db, *replay_flags, "--ticks", 0,
+                    "--expected-head", born["journal_head"]))
+                self.assertEqual({key: inspected[key] for key in before}, before)
+                self.assertEqual(inspected["stored_events"], 3)
+                continued = self.success(self.run_module(
+                    "aquarium", "--db", db, *replay_flags, "--ticks", 2,
+                    "--expected-head", born["journal_head"]))
+                self.assertEqual({key: continued[key] for key in expected}, expected)
+                self.assertEqual(continued["stored_events"], 5)
+                resumed = self.success(self.run_module(
+                    "portable_host", "--db", db, *flags, "--ticks", 1, "--interval-ms", 20,
+                    "--expected-head", continued["journal_head"]))
+                self.assertEqual((resumed["start_tick"], resumed["end_tick"],
+                                  resumed["journal_events"]), (4, 5, 6))
+                trace = self.root / f"trace-{index}.jsonl"
+                exported = self.success(self.run_module(
+                    "aquarium_trace_export", "--db", db, *replay_flags, "--output", trace,
+                    "--expected-head", resumed["journal_head"], "--allow-private-export"))
+                self.assertEqual((exported["frames"], exported["journal_head"]),
+                                 (5, resumed["journal_head"]))
+                backup = self.root / f"backup-{index}.sqlite3"
+                copied = self.success(self.run_module(
+                    "aquarium_cold_copy", "export", "--db", db, *replay_flags, "--output", backup))
+                verified = self.success(self.run_module(
+                    "aquarium_cold_copy", "verify", "--db", backup, *replay_flags,
+                    "--expected-head", resumed["journal_head"], "--expected-tick", 5,
+                    "--expected-sha256", copied["db_sha256"]))
+                self.assertEqual(verified["journal_head"], resumed["journal_head"])
+
+    def test_new_authored_empty_scene_can_resume_in_host(self):
+        for width, sensory in ((4, "toy_probe"), (5, "toy_probe_v2")):
+            with self.subTest(width=width, sensory=sensory):
+                flags, options = self.profile(f"birth-{width}", width, sensory)
+                db = self.root / f"birth-{width}.sqlite3"
+                born = self.success(self.run_module(
+                    "aquarium", "--db", db, *flags, "--sensory-scene", "empty", "--ticks", 2))
+                self.assertEqual((born["tick"], born["stored_events"]), (2, 3))
+                with Aquarium(db, SEED, GRAPH, read_only=True, **options) as aquarium:
+                    self.assertEqual(aquarium.checkpoint()["journal_head"], born["journal_head"])
+                    self.assertEqual(aquarium.sensory_bridge.scene.toys, ())
+                resumed = self.success(self.run_module(
+                    "portable_host", "--db", db, *flags, "--ticks", 1, "--interval-ms", 20,
+                    "--expected-head", born["journal_head"]))
+                self.assertEqual((resumed["start_tick"], resumed["end_tick"],
+                                  resumed["journal_events"]), (2, 3, 4))
 
     def test_new_authored_empty_scene_can_resume_in_api(self):
         for width, sensory in ((4, "toy_probe"), (5, "toy_probe_v2")):
