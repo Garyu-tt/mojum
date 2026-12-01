@@ -231,6 +231,12 @@ jobs:
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_neural.py" -v
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_acquisition_tick_types.py" -v
+      - name: Verify installed Graph v1 strict root and lossless wire semantics
+        run: |
+          cd "$RUNNER_TEMP"
+          for suite in test_graph_v1_lossless_json test_graph_v1_root_metadata test_graph_v1_strict_wire; do
+            "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/$suite.py" -v
+          done
       - name: Publish the tested offline Aquarium wheels
         if: matrix.python == '3.12'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
