@@ -1,7 +1,7 @@
 name: Portable GENESIS demo
 on:
   pull_request:
-    branches: [dev/core/compatibility-r01, core/v2]
+    branches: [dev/core/compatibility-r01, core/v2, main, integration/v2-cutover]
   push:
     branches: [dev/core/compatibility-r01]
 permissions:
