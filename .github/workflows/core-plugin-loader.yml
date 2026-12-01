@@ -1,7 +1,7 @@
 name: Plugin artifact loader contract
 on:
   pull_request:
-    branches: [dev/core/plugin-sdk-r01, core/v2]
+    branches: [dev/core/plugin-sdk-r01, core/v2, main, integration/v2-cutover]
 permissions:
   contents: read
 jobs:
