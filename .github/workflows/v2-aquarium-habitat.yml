@@ -156,6 +156,12 @@ jobs:
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_start_validation.py" -v
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_expected_head.py" -v
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_graph_execution_admission.py" -v
+      - name: Verify installed graph file, size and depth admission
+        run: |
+          cd "$RUNNER_TEMP"
+          for suite in test_graph_file_safety test_graph_byte_limit test_graph_json_depth; do
+            "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/$suite.py" -v
+          done
       - name: Verify installed V3 escape policy and causal chronology
         run: |
           cd "$RUNNER_TEMP"
