@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mojum-genesis-ledger"
+version = "0.1.0"
+description = "Standalone Mojum GENESIS ledger and developmental timeline"
+readme = "README.md"
+requires-python = ">=3.11"
+license-files = ["LICENSE"]
+dependencies = []
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+packages = ["mojum"]
