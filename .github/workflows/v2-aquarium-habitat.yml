@@ -102,8 +102,31 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_epoch_restart.py"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: matrix.python == '3.13'
+        with:
+          persist-credentials: false
+          path: policy112
+          ref: 8d2eaf234c09177ae0b92dfef4bb41950529c912
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: matrix.python == '3.13'
+        with:
+          persist-credentials: false
+          path: policy115
+          ref: b755da530634c0d6b8866107e7b4e9e325839175
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: matrix.python == '3.13'
+        with:
+          persist-credentials: false
+          path: policy122
+          ref: 8b7b12a1ca3fc89067671c8a63f82c0f0a752e31
       - name: Audit deferred SQLite handle warnings across installed tests
         if: matrix.python == '3.13'
+        env:
+          MOJUM_V4_SENSORY_V2_STRESS: '1'
+          MOJUM_ARCHIVE112_SOURCE: ${{ github.workspace }}/policy112
+          MOJUM_ARCHIVE115_SOURCE: ${{ github.workspace }}/policy115
+          MOJUM_ARCHIVE122_SOURCE: ${{ github.workspace }}/policy122
         run: |
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/audit_aquarium_handles.py" --self-test
@@ -145,6 +168,13 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p test_aquarium_backup_snapshot.py -v
+      - name: Verify installed sensory association budgets and V4 sensory epoch replay
+        if: matrix.python != '3.13'
+        env:
+          MOJUM_V4_SENSORY_V2_STRESS: '1'
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p 'test_sensory_association*.py' -v
       - name: Verify installed journal inspection and epoch admission
         run: |
           cd "$RUNNER_TEMP"
