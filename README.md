@@ -209,6 +209,22 @@ that journal later, pass the same room geometry and runtime profile.
 .venv-habitat/bin/mojum-aquarium --db habitat.sqlite --room-file room.json --ticks 3
 ```
 
+### Run a deterministic point-room episode
+
+Use the Aquarium environment's Python interpreter to evaluate displacement
+actions against an authored room. Each step reports its position, collision
+status and world revision. A goal ends the episode, and a step limit bounds it.
+
+```python
+from mojum_aquarium.point_room_episode import PointRoomEpisode
+from mojum_aquarium.room_draft_runtime import load_runtime_room
+
+room, start = load_runtime_room("room.json")
+episode = PointRoomEpisode(room, max_steps=100)
+observation, info = episode.reset(seed=17, start=start)
+observation, reward, terminated, truncated, info = episode.step((0.1, 0.0))
+```
+
 ### Run a paced foreground habitat
 
 Use a separate new journal for the developmental fixture profile:

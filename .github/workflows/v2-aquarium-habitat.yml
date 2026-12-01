@@ -54,17 +54,35 @@ jobs:
           "$RUNNER_TEMP/habitat/bin/mojum-aquarium" --db v2.db --ticks 5 > control.json
           cmp continued.json control.json
           "$RUNNER_TEMP/habitat/bin/mojum-aquarium" --db disabled.db --ticks 5 --neural-mode disabled
+      - name: Verify installed CLI cold restart and room identity
+        run: |
+          cd "$RUNNER_TEMP"
+          for suite in cli_replay_smoke_peer3 room_replay_cli room_start_preflight; do
+            "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p "test_aquarium_${suite}.py" -v
+          done
       - name: Verify installed development journal commands
         run: |
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_development_cli.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_development_journal.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_development_committed_head.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_development_cas_integration.py" -v
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_installed_habitat_lifecycle.py" -v
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_installed_aquarium_workflow.py" -v
+      - name: Check point-room episodes against the installed Aquarium
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_point_room_episode.py" -v
       - name: Verify installed developmental motor policy and cold reopen
         run: |
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_developmental.py" -v
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_developmental_cli_acceptance.py" -v
+      - name: Verify installed virtual body and developmental controller contracts
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_body_genetics.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_developmental_brain.py" -v
       - name: Verify installed paced foreground host
         run: |
           cd "$RUNNER_TEMP"
@@ -74,6 +92,7 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_cli_sensory_scene.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_sensory_export_roundtrip.py" -v
       - name: Verify installed measured toy contact and range guidance
         run: |
           cd "$RUNNER_TEMP"
@@ -85,9 +104,12 @@ jobs:
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_epoch_restart.py"
       - name: Audit deferred SQLite handle warnings across installed tests
         if: matrix.python == '3.13'
+        env:
+          MOJUM_V4_SENSORY_V2_STRESS: '1'
         run: |
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/audit_aquarium_handles.py" --self-test
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_sqlite_leak_audit_diagnostics.py" -v
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/audit_aquarium_handles.py"
       - name: Verify installed room editor and cold resume with its exported draft
         run: |
@@ -103,6 +125,7 @@ jobs:
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I -m mojum_aquarium.room_designer --output designer.html
           MOJUM_ROOM_HTML="$RUNNER_TEMP/designer.html" node "$GITHUB_WORKSPACE/legacy/tests/room_designer_browser_smoke.cjs"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_room_walk_python_parity.py" -v
       - name: Exercise the installed offline viewer with real exported frames
         run: |
           cd "$RUNNER_TEMP"
@@ -120,7 +143,12 @@ jobs:
           for suite in test_aquarium_trace_export test_trace_segment_export test_trace_export_cli_stdout; do
             "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/$suite.py" -v
           done
+      - name: Verify installed backup snapshot consistency
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p test_aquarium_backup_snapshot.py -v
       - name: Verify installed sensory association budgets and V4 sensory epoch replay
+        if: matrix.python != '3.13'
         env:
           MOJUM_V4_SENSORY_V2_STRESS: '1'
         run: |
@@ -130,7 +158,25 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_epoch_v4.py" EpochJournalV4Tests -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_streaming_replay.py" -v
           "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p 'test_aquarium_wire*.py' -v
+      - name: Verify installed persisted policy identity registry
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_policy_identity.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_policy_identity_generator.py" -v
+      - name: Verify installed room geometry and input admission
+        run: |
+          cd "$RUNNER_TEMP"
+          for suite in test_room_spec test_room_draft_runtime test_room_spec_cli_inputs; do
+            "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/$suite.py" -v
+          done
+      - name: Verify installed journal durability and read-only cold reopen
+        run: |
+          cd "$RUNNER_TEMP"
+          for suite in test_noosphere_path_admission test_cold_copy_verify_no_mutation test_zero_tick_cold_reopen; do
+            "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/$suite.py" -v
+          done
       - name: Verify installed Aquarium startup and budget preflight
         run: |
           cd "$RUNNER_TEMP"
@@ -139,6 +185,16 @@ jobs:
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_start_validation.py" -v
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_expected_head.py" -v
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_graph_execution_admission.py" -v
+      - name: Verify installed graph file, size and depth admission
+        run: |
+          cd "$RUNNER_TEMP"
+          for suite in test_graph_file_safety test_graph_byte_limit test_graph_json_depth; do
+            "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/$suite.py" -v
+          done
+      - name: Verify installed V3 escape policy and causal chronology
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p 'test_cell_policy_v3_escape*.py' -v
       - name: Verify installed legacy V3 escape mode and journal replay
         run: |
           cd "$RUNNER_TEMP"
