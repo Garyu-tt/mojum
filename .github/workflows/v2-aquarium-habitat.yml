@@ -216,6 +216,8 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p 'test_cell_policy_v3_escape*.py' -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_v3e_retention_acceptance.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_v3e_terminal_streak_evidence.py" -v
       - name: Verify installed legacy V3 escape mode and journal replay
         run: |
           cd "$RUNNER_TEMP"
