@@ -76,3 +76,8 @@ jobs:
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_start_validation.py" -v
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_expected_head.py" -v
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_graph_execution_admission.py" -v
+      - name: Verify installed neural shadow prediction and acquisition admission
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_neural.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_acquisition_tick_types.py" -v
