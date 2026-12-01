@@ -124,6 +124,10 @@ jobs:
           for suite in test_aquarium_trace_export test_trace_segment_export test_trace_export_cli_stdout; do
             "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/$suite.py" -v
           done
+      - name: Verify installed backup snapshot consistency
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p test_aquarium_backup_snapshot.py -v
       - name: Verify installed journal inspection and epoch admission
         run: |
           cd "$RUNNER_TEMP"
