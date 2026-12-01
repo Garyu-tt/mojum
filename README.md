@@ -227,6 +227,15 @@ Use the receipt's `next_tick` for the next segment when `has_more` is true.
 The output contains unencrypted private simulation data. Without a range the
 command exports the entire history, up to 5,000 frames and 24 MiB.
 
+To inspect the export locally, write the bundled viewer to a new file:
+
+```sh
+.venv-habitat/bin/python -m mojum_aquarium.trace_viewer --output viewer.html
+```
+
+Open `viewer.html` in a browser and select the exported JSONL file. The viewer
+checks the frame checksum before enabling playback and runs offline.
+
 ### Name a habitat resident
 
 Read the current identity with the installed Aquarium interpreter. To assign a
