@@ -1,5 +1,5 @@
 """Integration against separately checked out, exact GENESIS candidate blobs."""
-import copy
+import os
 import hashlib
 import json
 import subprocess
@@ -11,12 +11,16 @@ from mojum.genesis import GenomeLedger, GenesisError
 
 ROOT=Path(__file__).resolve().parents[1]
 PLUGIN=ROOT/"plugin-candidate"
-REV="ebfb2410eda297cecd9805b2a01ed4da0784dd41"
+LEDGER_BLOBS = {
+    "ebfb2410eda297cecd9805b2a01ed4da0784dd41": "39a4f43a3f9719df44eddcecb2538280ae6c0e7a",
+    "7aa64e26569c621aac117d3d982ec1fe802a8f07": "5f415bce8fc1c7f57bb164987d5bab2aee76fa12",
+}
+REV = os.environ.get("GENESIS_REVISION", "ebfb2410eda297cecd9805b2a01ed4da0784dd41")
 PINS={
     "examples/genesis_seed.json": "4bfe4d0199cbafc1a1deb5ba5626cc0bf2f7d7aa",
     "sdk_adapter.py": "9d1d9819c2fa31cd4b69366f0bcb30fdfd9cd48e",
     "sdk_manifest.json": "8c91362107f6d4a7cd73fe3842bc6ea8acc2ccab",
-    "src/mojum/genesis.py": "39a4f43a3f9719df44eddcecb2538280ae6c0e7a"
+    "src/mojum/genesis.py": LEDGER_BLOBS[REV]
 }
 def git_blob(raw):
     return hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()
