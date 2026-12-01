@@ -139,6 +139,23 @@ python mojum-genesis-rollback.pyz --episodes --ledger slowdown.ledger.json --tic
 Each archive has its own cursors. This cold rollback starts a fresh run and
 leaves the input ledger intact.
 
+## Reopen a segmented Noosphere journal
+
+The Core wheel includes the historical `mojum.noosphere.segmented-sqlite/1`
+format for applications that store events in linked logical segments inside a
+single SQLite file. Open an existing journal with its original owner and
+segment size. Supply a previously saved head to verify the history.
+
+```python
+from mojum_compat.segmented_noosphere import SegmentedNoosphere
+
+with SegmentedNoosphere(path, owner, segment_size=4096, read_only=True) as journal:
+    report = journal.verify_chain(external_expected_head=saved_head)
+    print(report["count"], report["segments"])
+```
+
+Aquarium habitat journals use the separate `LocalNoosphere` format.
+
 ## Run the V2 Aquarium habitat
 
 For an offline installation, download the `mojum-aquarium-wheels-<commit>`
