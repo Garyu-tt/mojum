@@ -43,6 +43,7 @@ jobs:
           PYTHONPATH=src python examples/build_genesis_demo.py "$output"
           PYTHONPATH=src python examples/run_genesis_graph.py > "$RUNNER_TEMP/source.jsonl"
           PYTHONPATH=src python examples/run_genesis_heartbeat.py > "$RUNNER_TEMP/heartbeat-source.jsonl"
+          python integration_tests/check_heartbeat_resume.py "$output"
           interpreter=$(command -v python)
           cd "$RUNNER_TEMP/genesis-demo"
           env -i PATH=/nonexistent "$interpreter" -IS mojum-genesis.pyz > "$RUNNER_TEMP/archive.jsonl"

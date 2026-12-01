@@ -44,3 +44,15 @@ extracted directory, then run `python mojum-genesis.pyz`.
 Run `python mojum-genesis.pyz --heartbeat` to route the projected GENESIS
 phenotype and ledger into a second node. It prints five JSON records with
 beat count, phase and pulse. Both archive modes run offline.
+
+To pause just before the acquisition at tick 2 and continue in a new process:
+
+```sh
+python mojum-genesis.pyz --heartbeat --stop-at 2 --save heartbeat.cursor
+python mojum-genesis.pyz --heartbeat --resume heartbeat.cursor
+```
+
+Use a new cursor filename. The split can be any tick boundary from 0 to 5.
+The second command verifies the cursor against the exact archive bytes,
+silently replays earlier ticks of the bundled deterministic graph, and emits
+the remaining records. You can copy both files to the target machine.

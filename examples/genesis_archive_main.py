@@ -1,0 +1,65 @@
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import sys
+import zipfile
+from mojum_core.loader import load_registry
+from run_genesis_graph import run
+from run_genesis_heartbeat import HEARTBEAT_TICKS, heartbeat_graph, register_heartbeat, run_heartbeat
+
+parser = argparse.ArgumentParser(description="Run the offline GENESIS example")
+parser.add_argument("--heartbeat", action="store_true", help="run the two-node heartbeat graph")
+parser.add_argument("--stop-at", type=int, choices=range(HEARTBEAT_TICKS + 1),
+                    help="pause before this tick and save a replay cursor")
+cursor = parser.add_mutually_exclusive_group()
+cursor.add_argument("--save", type=Path, help="write the cursor to a new file")
+cursor.add_argument("--resume", type=Path, help="continue from a saved cursor")
+args = parser.parse_args()
+if (args.stop_at is None) != (args.save is None):
+    parser.error("--stop-at and --save must be used together")
+if (args.save or args.resume) and not args.heartbeat:
+    parser.error("replay cursors require --heartbeat")
+
+
+def cursor_bytes(archive_hash, tick):
+    record = f"mojum.heartbeat-replay/1 {archive_hash} {tick}".encode("ascii")
+    return record + b" " + hashlib.sha256(record).hexdigest().encode("ascii") + b"\n"
+
+
+start = 0
+if args.save or args.resume:
+    with open(sys.argv[0], "rb") as archive:
+        archive_hash = hashlib.file_digest(archive, "sha256").hexdigest()
+if args.resume:
+    try:
+        with args.resume.open("rb") as stream:
+            data = stream.read(256)
+    except OSError as exc:
+        parser.error(str(exc))
+    for tick in range(HEARTBEAT_TICKS + 1):
+        if data == cursor_bytes(archive_hash, tick):
+            start = tick
+            break
+    else:
+        parser.error("invalid heartbeat cursor for this archive")
+
+with zipfile.ZipFile(sys.argv[0]) as app:
+    lock = json.loads(app.read("genesis_demo.lock.json"))
+    graph = json.loads(app.read("graph.json"))
+    bundle = app.read("manifest.json"), app.read("provider.py.txt")
+    revision = app.read("core-revision.txt").decode("ascii")
+if args.heartbeat:
+    plugin, = lock["plugins"]
+    registry = load_registry(lock, {plugin["id"]: bundle})
+    register_heartbeat(registry, revision)
+    stop = HEARTBEAT_TICKS if args.stop_at is None else args.stop_at
+    run_heartbeat(registry, heartbeat_graph(graph), start=start, stop=stop)
+    if args.save:
+        try:
+            with args.save.open("xb") as stream:
+                stream.write(cursor_bytes(archive_hash, stop))
+        except OSError as exc:
+            parser.error(str(exc))
+else:
+    run(lock, bundle, graph)
