@@ -138,3 +138,23 @@ python mojum-genesis-rollback.pyz --episodes --ledger slowdown.ledger.json --tic
 
 Each archive has its own cursors. This cold rollback starts a fresh run and
 leaves the input ledger intact.
+
+## Run the V2 Aquarium habitat
+
+From this checkout, build the Core, the pinned GENESIS provider and the
+Aquarium plugin into one wheel directory, then install them in a fresh
+environment. The example uses a new journal and resumes it in a second process.
+
+```sh
+git fetch origin 5d8848103f3e3f11ea6735afb70209b4bce83212
+git worktree add --detach ../mojum-genesis-provider 5d8848103f3e3f11ea6735afb70209b4bce83212
+python -m pip wheel --no-deps -w wheels . ../mojum-genesis-provider ./plugins/aquarium
+python -m venv .venv-habitat
+.venv-habitat/bin/python -m pip install --no-index --find-links wheels mojum-aquarium
+.venv-habitat/bin/mojum-aquarium --db habitat.sqlite --ticks 120
+.venv-habitat/bin/mojum-aquarium --db habitat.sqlite --ticks 30
+```
+
+The installed command uses packaged fixtures, the V2 graph executor and the
+SQLite journal. Each invocation prints a JSON checkpoint with the tick,
+journal head, world revision and shadow learner state.

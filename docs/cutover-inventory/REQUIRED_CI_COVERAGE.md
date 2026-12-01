@@ -60,3 +60,11 @@ V2 verifies the chain, replays the recorded movement and sensory inputs, and
 compares every world observation and learning result plus both final states.
 Running the habitat itself in V2 and reproducing the epoch stress suite remain
 open requirements for the Aquarium gate.
+
+## Installed habitat startup and restart
+
+The separate Aquarium distribution now runs the habitat against V2 Core and
+the pinned GENESIS ledger. The installed-habitat matrix compares complete
+V1 and V2 checkpoints at ticks 120 and 150, resumes a V1-created journal
+from the V2 command and covers disabled-mode startup. The full Aquarium
+regression and epoch stress coverage remain open for the required gate.
