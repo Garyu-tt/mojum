@@ -1,11 +1,13 @@
 """Exercise the installed launcher and its SQLite state outside the checkout."""
 
 import argparse
+from contextlib import closing
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -47,8 +49,19 @@ def check_paced_host(host, aquarium, work):
                       "--dt-ns", "25000000")
 
     first = checkpoint(host, work, journal, 2, *host_options)
-    resumed = checkpoint(host, work, journal, 3, *host_options,
-                         "--expected-head", first["journal_head"])
+    anchor = ("--expected-head", first["journal_head"])
+    before_lock = checkpoint(aquarium, work, journal, 0, *replay_options, *anchor)
+    with closing(sqlite3.connect(journal)) as writer:
+        writer.execute("BEGIN IMMEDIATE")
+        blocked = launcher_result(host, work, journal, 1, *host_options, *anchor)
+    if (blocked.returncode != 1 or blocked.stdout or "Traceback" in blocked.stderr
+            or "cannot access --db SQLite journal: database is locked" not in blocked.stderr):
+        raise RuntimeError(f"Installed host did not report the SQLite lock: {blocked!r}")
+    if before_lock != checkpoint(aquarium, work, journal, 0, *replay_options, *anchor):
+        raise RuntimeError("A failed paced continuation changed the committed checkpoint")
+    print(f"INSTALLED_PACED_HOST_LOCK_OK os={os.name} tick=2 events=3")
+
+    resumed = checkpoint(host, work, journal, 3, *host_options, *anchor)
     direct = checkpoint(host, work, control, 5, *host_options)
     for status, start, end in ((first, 0, 2), (resumed, 2, 5), (direct, 0, 5)):
         if ((status["start_tick"], status["end_tick"], status["committed_ticks"],
