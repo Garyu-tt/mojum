@@ -20,8 +20,8 @@ import time
 from .aquarium import Aquarium, AquariumError, V4_MODE
 from .aquarium import MAX_REPLAY_EVENTS as AQUARIUM_REPLAY_EVENTS
 from .aquarium import MAX_MOTOR_REPLAY_EVENTS as MAX_REPLAY_EVENTS
-from mojum_core.graph import GraphError, load_graph
-from mojum.genesis import GenesisError, validate_seed
+from mojum_core.graph import load_graph
+from .cli_seed import load_seed_file
 from mojum_compat.noosphere import NoosphereError
 from .room_draft_runtime import load_runtime_room
 from .room_spec import RoomSpecError
@@ -180,10 +180,9 @@ def run_paced(aquarium, *, ticks, interval_ms, stop_event,
 
 def _load_inputs(genome_path, graph_path):
     try:
-        seed = json.loads(genome_path.read_text(encoding="utf-8"))
-        validate_seed(seed)
+        seed = load_seed_file(genome_path)
         graph = load_graph(graph_path)
-    except (OSError, UnicodeError, ValueError, GraphError, GenesisError) as exc:
+    except (OSError, ValueError, RecursionError) as exc:
         raise PortableHostError(f"invalid genome or graph input: {exc}") from exc
     return seed, graph
 
