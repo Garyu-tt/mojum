@@ -69,3 +69,13 @@ level. The memory fixture stages one episode per tick. The command prints those
 five episodes as JSON lines, including the heartbeat change after acquisition
 and the first completed beat at one second. The brain reports
 `UNIMPLEMENTED` with a null action. Redirecting stdout saves the trace locally.
+
+To collect the same episode trace in two processes, use a fresh cursor path:
+
+```sh
+python mojum-genesis.pyz --episodes --stop-at 2 --save episodes.cursor > episodes.jsonl &&
+python mojum-genesis.pyz --episodes --resume episodes.cursor >> episodes.jsonl
+```
+
+The second command replays the first two ticks internally and emits ticks 2
+through 4. Each cursor identifies both the archive and its trace mode.
