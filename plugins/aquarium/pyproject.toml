@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mojum-aquarium"
+version = "2.0.0a0"
+description = "Offline Aquarium habitat using Mojum Core and GENESIS"
+requires-python = ">=3.11"
+license = "GPL-3.0-or-later"
+dependencies = ["mojum-core==2.0.0a0", "mojum-genesis-ledger==0.1.0"]
+
+[project.scripts]
+mojum-aquarium = "mojum_aquarium.aquarium:main"
+
+[tool.setuptools.package-data]
+mojum_aquarium = ["data/*.json"]
