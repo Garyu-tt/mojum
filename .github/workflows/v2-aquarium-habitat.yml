@@ -61,6 +61,11 @@ jobs:
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_developmental.py" -v
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_developmental_cli_acceptance.py" -v
+      - name: Verify installed paced foreground host
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p 'test_portable_host*.py' -v
+          "$RUNNER_TEMP/habitat/bin/mojum-host" --db paced-cli.db --ticks 2 --interval-ms 20
       - name: Verify installed Aquarium sensory scene compatibility
         run: |
           cd "$RUNNER_TEMP"
