@@ -15,4 +15,4 @@ mojum-aquarium = "mojum_aquarium.aquarium:main"
 mojum-host = "mojum_aquarium.portable_host:cli"
 
 [tool.setuptools.package-data]
-mojum_aquarium = ["data/*.json", "data/aquarium_trace_viewer.html"]
+mojum_aquarium = ["data/*.json", "data/aquarium_trace_viewer.html", "data/room_designer.html"]
