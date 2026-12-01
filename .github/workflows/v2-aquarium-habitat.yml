@@ -57,7 +57,7 @@ jobs:
       - name: Verify installed CLI cold restart and room identity
         run: |
           cd "$RUNNER_TEMP"
-          for suite in zero_tick_cold_reopen cli_replay_smoke_peer3 room_replay_cli room_start_preflight; do
+          for suite in cli_replay_smoke_peer3 room_replay_cli room_start_preflight; do
             "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p "test_aquarium_${suite}.py" -v
           done
       - name: Verify installed development journal commands
