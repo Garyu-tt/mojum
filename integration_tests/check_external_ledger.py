@@ -1,4 +1,5 @@
 """Exercise an external ledger through the archive's offline CLI."""
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -38,6 +39,25 @@ def check(archive, sample, directory):
         ledger.write_text(json.dumps(json.loads(ledger.read_bytes()), sort_keys=True))
         suffix = run(mode, *opts, "--resume", cursor)
         assert prefix + suffix == full
+
+    late = json.loads(sample.read_bytes())
+    late["events"][0]["valid_from_tick"] = 12
+    payload = {"events": late["events"], "seed": late["seed"]}
+    wire = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+    late["revision"] = hashlib.sha256(wire).hexdigest()
+    ledger.write_text(json.dumps(late))
+    projected = [json.loads(line) for line in run(*opts, "--ticks", "20").splitlines()]
+    assert [row["heartbeat_bpm"] for row in projected] == [60] * 12 + [48] * 8
+    for mode in ("--episodes", "--heartbeat"):
+        cursor = directory / f"late-{mode}"
+        prefix = run(mode, *opts, "--stop-at", "12", "--save", cursor)
+        run(mode, *opts, "--resume", cursor, "--ticks", "11", valid=False)
+        suffix = run(mode, *opts, "--resume", cursor, "--ticks", "20")
+        assert len(prefix.splitlines()) == 12 and len(suffix.splitlines()) == 8
+        assert prefix + suffix == run(mode, *opts, "--ticks", "20")
+        assert run(mode, *opts, "--resume", cursor, "--ticks", "12") == b""
+    for boundary in ("-1", "10001"):
+        run("--episodes", "--ticks", boundary, valid=False)
 
     bad = json.loads(ledger.read_bytes())
     bad["events"][0]["delta"] += 1

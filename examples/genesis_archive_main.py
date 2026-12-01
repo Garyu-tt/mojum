@@ -1,10 +1,13 @@
 import argparse
 import hashlib
-import io
+from contextlib import nullcontext
+import shutil
+import tempfile
 import json
 from pathlib import Path
 import sys
 import zipfile
+from mojum_compat.legacy_sim import MAX_REPLAY_TICKS
 from mojum_core.graph import load_graph
 from mojum_core.loader import load_registry
 from run_genesis_episodes import run_episodes
@@ -13,10 +16,12 @@ from run_genesis_heartbeat import HEARTBEAT_TICKS, heartbeat_graph, register_hea
 
 parser = argparse.ArgumentParser(description="Run the offline GENESIS example")
 mode = parser.add_mutually_exclusive_group()
-mode.add_argument("--episodes", action="store_true", help="emit five synthetic first-loop episodes")
+mode.add_argument("--episodes", action="store_true", help="emit synthetic first-loop episodes")
 mode.add_argument("--heartbeat", action="store_true", help="run the two-node heartbeat graph")
 parser.add_argument("--ledger", type=Path, help="use a GENESIS ledger snapshot from a JSON file")
-parser.add_argument("--stop-at", type=int, choices=range(HEARTBEAT_TICKS + 1),
+duration = parser.add_mutually_exclusive_group()
+duration.add_argument("--ticks", type=int, metavar="N", help="run up to tick N (exclusive)")
+duration.add_argument("--stop-at", type=int, metavar="N",
                     help="pause before this tick and save a replay cursor")
 cursor = parser.add_mutually_exclusive_group()
 cursor.add_argument("--save", type=Path, help="write the cursor to a new file")
@@ -26,6 +31,12 @@ if (args.stop_at is None) != (args.save is None):
     parser.error("--stop-at and --save must be used together")
 if (args.save or args.resume) and not (args.heartbeat or args.episodes):
     parser.error("replay cursors require --heartbeat or --episodes")
+
+end = args.stop_at if args.stop_at is not None else args.ticks
+if end is None:
+    end = HEARTBEAT_TICKS if args.episodes or args.heartbeat else 4
+if not 0 <= end <= MAX_REPLAY_TICKS:
+    parser.error(f"tick boundary must be between 0 and {MAX_REPLAY_TICKS}")
 
 
 def cursor_bytes(mode, archive_hash, tick):
@@ -62,36 +73,39 @@ def main():
                 data = stream.read(256)
         except OSError as exc:
             parser.error(str(exc))
-        for tick in range(HEARTBEAT_TICKS + 1):
-            if data == cursor_bytes(trace_mode, archive_hash, tick):
-                start = tick
-                break
-        else:
+        fields = data.split(b" ")
+        if len(fields) != 4 or not fields[2].isdigit():
+            parser.error("invalid cursor format")
+        start = int(fields[2])
+        if start > MAX_REPLAY_TICKS or data != cursor_bytes(trace_mode, archive_hash, start):
             parser.error(f"invalid {trace_mode} cursor for this archive and ledger")
+        if start > end:
+            parser.error("requested end tick precedes cursor; increase --ticks")
+
 
     if args.heartbeat or args.episodes:
         plugin, = lock["plugins"]
         registry = load_registry(lock, {plugin["id"]: bundle})
         register_heartbeat(registry, revision)
-        stop = HEARTBEAT_TICKS if args.stop_at is None else args.stop_at
-        # Buffer the bounded pause trace until the cursor has been successfully closed.
-        output = io.StringIO() if args.save else sys.stdout
-        if args.episodes:
-            run_episodes(registry, graph, revision, start=start, stop=stop, output=output)
-        else:
-            run_heartbeat(registry, heartbeat_graph(graph), start=start, stop=stop, output=output)
-        if args.save:
-            try:
+        # A paused trace becomes visible only after its cursor has been saved.
+        destination = (tempfile.SpooledTemporaryFile(max_size=256 * 1024, mode="w+",
+                                                     encoding="utf-8")
+                       if args.save else nullcontext(sys.stdout))
+        with destination as output:
+            if args.episodes:
+                run_episodes(registry, graph, revision, start=start, stop=end, output=output)
+            else:
+                run_heartbeat(registry, heartbeat_graph(graph), start=start, stop=end, output=output)
+            if args.save:
                 with args.save.open("xb") as stream:
-                    stream.write(cursor_bytes(trace_mode, archive_hash, stop))
-            except OSError as exc:
-                parser.error(str(exc))
-            sys.stdout.write(output.getvalue())
+                    stream.write(cursor_bytes(trace_mode, archive_hash, end))
+                output.seek(0)
+                shutil.copyfileobj(output, sys.stdout)
     else:
-        run(lock, bundle, graph)
+        run(lock, bundle, graph, ticks=end)
 
 
 try:
     main()
-except ValueError as exc:
+except (ValueError, OSError) as exc:
     parser.error(str(exc))

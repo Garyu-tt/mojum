@@ -52,7 +52,7 @@ python mojum-genesis.pyz --heartbeat --stop-at 2 --save heartbeat.cursor
 python mojum-genesis.pyz --heartbeat --resume heartbeat.cursor
 ```
 
-Use a new cursor filename. The split can be any tick boundary from 0 to 5.
+Use a new cursor filename. The default heartbeat run ends at tick boundary 5.
 The second command verifies the cursor against the exact archive bytes,
 silently replays earlier ticks of the bundled deterministic graph, and emits
 the remaining records. You can copy both files to the target machine.
@@ -96,3 +96,18 @@ All three trace modes accept a regular UTF-8 JSON file containing a
 When resuming a run started with an external ledger, pass that ledger again.
 Whitespace and key order may change between runs. The provider verifies its
 content before any trace or cursor is emitted.
+
+### Observe later acquisitions
+
+Use `--ticks N` to emit ticks 0 through N-1 in any trace mode. On resume,
+N is the absolute end boundary. For example, these commands run a 20-tick
+episode trace across two processes with a pause before tick 12:
+
+```sh
+python mojum-genesis.pyz --episodes --stop-at 12 --save late.cursor > late.jsonl &&
+python mojum-genesis.pyz --episodes --resume late.cursor --ticks 20 >> late.jsonl
+```
+
+The accepted range is 0 through 10,000 ticks per run, matching the migration
+replay budget. The default projection still runs four ticks, and the default
+heartbeat and episode traces run five.

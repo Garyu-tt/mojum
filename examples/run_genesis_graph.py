@@ -28,11 +28,11 @@ def plugin_bundle(revision):
     return manifest, source
 
 
-def run(lock, bundle, graph):
+def run(lock, bundle, graph, *, ticks=4):
     plugin, = lock["plugins"]
     registry = load_registry(lock, {plugin["id"]: bundle})
     executor = registry.executor(graph)
-    for _ in range(4):
+    for _ in range(ticks):
         result = executor.step()
         phenotype = result["outputs"]["g"]["phenotype"]
         print(json.dumps({
