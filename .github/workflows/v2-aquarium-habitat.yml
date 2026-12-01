@@ -50,6 +50,11 @@ jobs:
           "$RUNNER_TEMP/habitat/bin/mojum-aquarium" --db v2.db --ticks 5 > control.json
           cmp continued.json control.json
           "$RUNNER_TEMP/habitat/bin/mojum-aquarium" --db disabled.db --ticks 5 --neural-mode disabled
+      - name: Verify installed developmental motor policy and cold reopen
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_developmental.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_developmental_cli_acceptance.py" -v
       - name: Verify the durable v4 epoch boundary and cold reopen
         run: |
           cd "$RUNNER_TEMP"
@@ -59,11 +64,6 @@ jobs:
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_epoch_v4.py" EpochJournalV4Tests -v
           "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p 'test_aquarium_wire*.py' -v
-      - name: Verify installed neural shadow prediction and acquisition admission
-        run: |
-          cd "$RUNNER_TEMP"
-          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_neural.py" -v
-          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_acquisition_tick_types.py" -v
       - name: Verify installed Aquarium startup and budget preflight
         run: |
           cd "$RUNNER_TEMP"
@@ -72,3 +72,8 @@ jobs:
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_start_validation.py" -v
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_expected_head.py" -v
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_graph_execution_admission.py" -v
+      - name: Verify installed neural shadow prediction and acquisition admission
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_neural.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_acquisition_tick_types.py" -v
