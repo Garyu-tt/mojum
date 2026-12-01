@@ -33,6 +33,13 @@ jobs:
         env:
           PYTHONPATH: src
         run: python -c "import sys, unittest; suite = unittest.defaultTestLoader.discover(sys.argv[1]); result = unittest.TextTestRunner(verbosity=2).run(suite); sys.exit(0 if result.wasSuccessful() and result.testsRun > len(result.skipped) + len(result.expectedFailures) else 1)" tests
+      - name: Verify installed ledger and timeline contracts
+        run: |
+          python -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/wheels" .
+          python -m venv "$RUNNER_TEMP/genesis-env"
+          "$RUNNER_TEMP/genesis-env/bin/python" -m pip install --no-deps "$RUNNER_TEMP"/wheels/mojum_genesis_ledger-*.whl
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/genesis-env/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/tests" -p 'test_genesis*.py'
       - name: Checkout proposed merge for compatibility
         if: github.event_name == 'pull_request'
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
