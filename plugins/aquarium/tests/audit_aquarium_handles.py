@@ -1,7 +1,8 @@
 """Fail the installed Aquarium tests on deferred SQLite handle warnings.
 
 The long epoch-restart case has its own mandatory audit and is excluded
-here to avoid running it twice. Child-process warnings are out of scope.
+here to avoid running it twice. Browser smoke scripts are invoked separately.
+Subprocess warnings are out of scope for this in-process audit.
 With -I -X tracemalloc=1, leak reports include the connection allocation site.
 """
 from __future__ import annotations
@@ -40,11 +41,10 @@ def _run_installed_suite():
     here = Path(__file__).resolve().parent
     loader = unittest.TestLoader()
     suite = unittest.TestSuite()
-    modules = (*here.glob("test_aquarium*.py"), *here.glob("test_portable_host*.py"))
-    for module in sorted(modules):
+    for module in sorted(here.glob("test*.py")):
         if module.name != "test_aquarium_epoch_restart.py":
             suite.addTests(loader.discover(str(here), pattern=module.name))
-    return unittest.TextTestRunner(verbosity=1).run(suite)
+    return unittest.TextTestRunner(verbosity=2).run(suite)
 
 
 def _self_test():
