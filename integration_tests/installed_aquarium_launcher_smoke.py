@@ -185,9 +185,9 @@ def check_backup_trace(python, launcher, work, journal, saved):
     print(f"INSTALLED_AQUARIUM_BACKUP_TRACE_OK os={os.name} ticks=7 frames=3")
 
 
-def check_offline_assets(python, work, checkout):
+def check_offline_assets(python, work, checkout, *, from_artifact):
     """Verify both published HTML tools through their installed CLI entry."""
-    data = checkout / "plugins" / "aquarium" / "src" / "mojum_aquarium" / "data"
+    data = Path("plugins/aquarium/src/mojum_aquarium/data")
     cases = (
         ("trace_viewer", "aquarium_trace_viewer.html", "mojum.trace-viewer.export/1"),
         ("room_designer", "room_designer.html", "mojum.room-designer.export/1"),
@@ -201,7 +201,17 @@ def check_offline_assets(python, work, checkout):
         exported = output.read_bytes()
         receipt = {"schema": schema, "bytes": len(exported),
                    "sha256": hashlib.sha256(exported).hexdigest()}
-        if exported != (data / filename).read_bytes() or json.loads(result.stdout) != receipt:
+        # The Linux producer uses the committed blob; a local Windows
+        # build uses its checkout bytes, which Git may have converted to CRLF.
+        asset_path = data / filename
+        if from_artifact:
+            expected = subprocess.check_output(
+                ["git", "cat-file", "blob", f"HEAD:{asset_path.as_posix()}"],
+                cwd=checkout, timeout=60,
+            )
+        else:
+            expected = (checkout / asset_path).read_bytes()
+        if exported != expected or json.loads(result.stdout) != receipt:
             raise RuntimeError(f"{module} export did not match the shipped HTML and receipt")
         repeat = subprocess.run(command, cwd=work, capture_output=True, timeout=60)
         if (repeat.returncode != 2 or repeat.stdout or b"already exists" not in repeat.stderr
@@ -255,7 +265,7 @@ def main():
             cwd=work)
         print(f"INSTALLED_AQUARIUM_TRANSFER_OK os={os.name} cases=2")
         check_backup_trace(python, launcher, work, journal, resumed)
-        check_offline_assets(python, work, checkout)
+        check_offline_assets(python, work, checkout, from_artifact=options.wheelhouse is not None)
 
 
 if __name__ == "__main__":
