@@ -197,3 +197,20 @@ original profile options to both commands.
 For a custom virtual timestep, pass the same `--dt-ns` value to habitat creation,
 resume, backup export and verification. For example, `--dt-ns 20000000`
 selects 20 ms per tick. The default is 10 ms.
+
+### Name a habitat resident
+
+Read the current identity with the installed Aquarium interpreter. To assign a
+display name once, use the head from the checkpoint or status receipt you
+reviewed. Another journal write invalidates that head.
+
+```sh
+.venv-habitat/bin/python -m mojum_aquarium.aquarium_identity status --db habitat.sqlite
+.venv-habitat/bin/python -m mojum_aquarium.aquarium_identity assign \
+  --db habitat.sqlite --expected-head "$JOURNAL_HEAD" \
+  --display-name "Mira" --actor-id operator
+```
+
+Use the original habitat profile, including `--dt-ns` for a custom clock.
+Scripted and developmental-fixture habitats accept naming events. Local-cell
+habitats support read-only identity status.
