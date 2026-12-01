@@ -1,7 +1,7 @@
 name: Genesis ledger pilot
 on:
   pull_request:
-    branches: [plugin/genesis-ledger, dev/genesis-ledger/extract-r01]
+    branches: [plugin/genesis-ledger, dev/genesis-ledger/extract-r01, dev/genesis-ledger/sdk-r01]
   push:
     branches: [plugin/genesis-ledger]
 permissions:
