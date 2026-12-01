@@ -32,3 +32,12 @@ not evidence for behavior of the V2 merge candidate.
 4. Make any eventual protection transition a separately reviewed maintainer
    decision. Do not reuse a required V1 job name for a V2-only smoke check.
    Independent approval of the last push remains a separate gate.
+
+## Mesh compatibility in V2
+
+The V2 package exposes the frozen offline protocol as `mojum_compat.mesh_contract`.
+Its source matches V1 commit `074b14c152c8c5e3291e6e56595255386a751af9`.
+The `mesh-stdlib` matrix runs the archived MeshContractTests with the V2 import
+path. The install matrix also runs those tests against the wheel outside the
+checkout. Callers supply authentication and enrollment decisions before asking
+for the sorted intersection of capabilities.

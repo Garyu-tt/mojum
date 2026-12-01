@@ -28,6 +28,7 @@ jobs:
           "$RUNNER_TEMP/wheel-env/bin/python" -m pip install --no-deps "$RUNNER_TEMP"/wheels/mojum_core-*.whl
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/wheel-env/bin/python" -I -c 'from mojum_core import executor, graph, loader, sdk; from mojum_compat import legacy_sim'
+          "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_mesh_contract.py" MeshContractTests -v
       - name: Test editable install from outside the checkout
         run: |
           set -eu
