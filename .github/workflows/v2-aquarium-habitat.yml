@@ -104,6 +104,8 @@ jobs:
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_epoch_restart.py"
       - name: Audit deferred SQLite handle warnings across installed tests
         if: matrix.python == '3.13'
+        env:
+          MOJUM_V4_SENSORY_V2_STRESS: '1'
         run: |
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/audit_aquarium_handles.py" --self-test
@@ -145,6 +147,13 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p test_aquarium_backup_snapshot.py -v
+      - name: Verify installed sensory association budgets and V4 sensory epoch replay
+        if: matrix.python != '3.13'
+        env:
+          MOJUM_V4_SENSORY_V2_STRESS: '1'
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p 'test_sensory_association*.py' -v
       - name: Verify installed journal inspection and epoch admission
         run: |
           cd "$RUNNER_TEMP"
