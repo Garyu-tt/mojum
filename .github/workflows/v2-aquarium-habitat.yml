@@ -148,6 +148,12 @@ jobs:
           for suite in test_room_spec test_room_draft_runtime test_room_spec_cli_inputs; do
             "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/$suite.py" -v
           done
+      - name: Verify installed journal durability and read-only cold reopen
+        run: |
+          cd "$RUNNER_TEMP"
+          for suite in test_noosphere_path_admission test_cold_copy_verify_no_mutation test_zero_tick_cold_reopen; do
+            "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/$suite.py" -v
+          done
       - name: Verify installed Aquarium startup and budget preflight
         run: |
           cd "$RUNNER_TEMP"
