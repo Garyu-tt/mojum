@@ -22,15 +22,16 @@ cursor.add_argument("--resume", type=Path, help="continue from a saved cursor")
 args = parser.parse_args()
 if (args.stop_at is None) != (args.save is None):
     parser.error("--stop-at and --save must be used together")
-if (args.save or args.resume) and not args.heartbeat:
-    parser.error("replay cursors require --heartbeat")
+if (args.save or args.resume) and not (args.heartbeat or args.episodes):
+    parser.error("replay cursors require --heartbeat or --episodes")
 
 
-def cursor_bytes(archive_hash, tick):
-    record = f"mojum.heartbeat-replay/1 {archive_hash} {tick}".encode("ascii")
+def cursor_bytes(mode, archive_hash, tick):
+    record = f"mojum.{mode}-replay/1 {archive_hash} {tick}".encode("ascii")
     return record + b" " + hashlib.sha256(record).hexdigest().encode("ascii") + b"\n"
 
 
+trace_mode = "episodes" if args.episodes else "heartbeat"
 start = 0
 if args.save or args.resume:
     with open(sys.argv[0], "rb") as archive:
@@ -42,11 +43,11 @@ if args.resume:
     except OSError as exc:
         parser.error(str(exc))
     for tick in range(HEARTBEAT_TICKS + 1):
-        if data == cursor_bytes(archive_hash, tick):
+        if data == cursor_bytes(trace_mode, archive_hash, tick):
             start = tick
             break
     else:
-        parser.error("invalid heartbeat cursor for this archive")
+        parser.error(f"invalid {trace_mode} cursor for this archive")
 
 with zipfile.ZipFile(sys.argv[0]) as app:
     lock = json.loads(app.read("genesis_demo.lock.json"))
@@ -57,17 +58,17 @@ if args.heartbeat or args.episodes:
     plugin, = lock["plugins"]
     registry = load_registry(lock, {plugin["id"]: bundle})
     register_heartbeat(registry, revision)
-if args.episodes:
-    run_episodes(registry, graph, revision)
-elif args.heartbeat:
     stop = HEARTBEAT_TICKS if args.stop_at is None else args.stop_at
     # Buffer the bounded pause trace until the cursor has been successfully closed.
     output = io.StringIO() if args.save else sys.stdout
-    run_heartbeat(registry, heartbeat_graph(graph), start=start, stop=stop, output=output)
+    if args.episodes:
+        run_episodes(registry, graph, revision, start=start, stop=stop, output=output)
+    else:
+        run_heartbeat(registry, heartbeat_graph(graph), start=start, stop=stop, output=output)
     if args.save:
         try:
             with args.save.open("xb") as stream:
-                stream.write(cursor_bytes(archive_hash, stop))
+                stream.write(cursor_bytes(trace_mode, archive_hash, stop))
         except OSError as exc:
             parser.error(str(exc))
         sys.stdout.write(output.getvalue())

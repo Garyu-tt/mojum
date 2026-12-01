@@ -5,10 +5,10 @@ import tempfile
 from pathlib import Path
 
 
-def check(archive, directory, resume_python):
-    def run(app, *options, success=True, python=sys.executable):
+def check(archive, directory, resume_python, mode, other_mode):
+    def run(app, *options, success=True, python=sys.executable, trace=mode):
         result = subprocess.run(
-            [python, "-IS", app, "--heartbeat", *options],
+            [python, "-IS", app, trace, *options],
             cwd=directory, env={"PATH": ""}, capture_output=True, timeout=10,
         )
         if success:
@@ -19,14 +19,15 @@ def check(archive, directory, resume_python):
 
     rows = run(archive).splitlines(keepends=True)
     if len(rows) != 5:
-        raise AssertionError("expected five heartbeat records")
+        raise AssertionError("expected five trace records")
     for tick in range(6):
-        cursor = directory / f"split-{tick}"
+        cursor = directory / f"{mode}-split-{tick}"
         prefix = run(archive, "--stop-at", str(tick), "--save", cursor)
         suffix = run(archive, "--resume", cursor, python=resume_python)
         if prefix != b"".join(rows[:tick]) or suffix != b"".join(rows[tick:]):
             raise AssertionError(f"trace diverged at split {tick}")
 
+    run(archive, "--resume", cursor, trace=other_mode, success=False)
     saved = cursor.read_bytes()
     run(archive, "--stop-at", "2", "--save", cursor, success=False)
     if cursor.read_bytes() != saved:
@@ -42,5 +43,7 @@ def check(archive, directory, resume_python):
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as temp:
-        check(Path(sys.argv[1]).resolve(), Path(temp),
-              sys.argv[2] if len(sys.argv) > 2 else sys.executable)
+        archive = Path(sys.argv[1]).resolve()
+        resume_python = sys.argv[2] if len(sys.argv) > 2 else sys.executable
+        check(archive, Path(temp), resume_python, "--heartbeat", "--episodes")
+        check(archive, Path(temp), resume_python, "--episodes", "--heartbeat")
