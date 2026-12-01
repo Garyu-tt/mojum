@@ -1,7 +1,7 @@
 name: Core executor extraction
 on:
   pull_request:
-    branches: [dev/core/graph-contract-r01, core/v2]
+    branches: [dev/core/graph-contract-r01, core/v2, main, integration/v2-cutover]
   push:
     branches: [dev/core/executor-r01]
 permissions:
