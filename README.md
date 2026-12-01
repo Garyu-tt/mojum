@@ -158,3 +158,20 @@ python -m venv .venv-habitat
 The installed command uses packaged fixtures, the V2 graph executor and the
 SQLite journal. Each invocation prints a JSON checkpoint with the tick,
 journal head, world revision and shadow learner state.
+
+### Inspect and update the simulated GENESIS ledger
+
+For an existing scripted habitat, read the ledger status with the Aquarium
+environment's interpreter. To change a parameter, supply the journal head
+from the checkpoint you intend to update. A concurrent write invalidates that
+head. The receipt reports the new head and the number of pending acquisitions.
+
+```sh
+.venv-habitat/bin/python -m mojum_aquarium.aquarium_genesis status --db habitat.sqlite
+.venv-habitat/bin/python -m mojum_aquarium.aquarium_genesis acquire \
+  --db habitat.sqlite --expected-head "$JOURNAL_HEAD" --event-id tempo-1 \
+  --gene heartbeat_bpm --delta 5 --source operator --evidence synthetic-demo
+```
+
+By default the change takes effect at the current tick. Supply
+`--valid-from-tick` to schedule it for a later tick.
