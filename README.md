@@ -139,6 +139,23 @@ python mojum-genesis-rollback.pyz --episodes --ledger slowdown.ledger.json --tic
 Each archive has its own cursors. This cold rollback starts a fresh run and
 leaves the input ledger intact.
 
+## Reopen a segmented Noosphere journal
+
+The Core wheel includes the historical `mojum.noosphere.segmented-sqlite/1`
+format for applications that store events in linked logical segments inside a
+single SQLite file. Open an existing journal with its original owner and
+segment size. Supply a previously saved head to verify the history.
+
+```python
+from mojum_compat.segmented_noosphere import SegmentedNoosphere
+
+with SegmentedNoosphere(path, owner, segment_size=4096, read_only=True) as journal:
+    report = journal.verify_chain(external_expected_head=saved_head)
+    print(report["count"], report["segments"])
+```
+
+Aquarium habitat journals use the separate `LocalNoosphere` format.
+
 ## Run the V2 Aquarium habitat
 
 For an offline installation, download the `mojum-aquarium-wheels-<commit>`
@@ -190,6 +207,22 @@ that journal later, pass the same room geometry and runtime profile.
 ```sh
 .venv-habitat/bin/python -m mojum_aquarium.room_spec room.json --format json
 .venv-habitat/bin/mojum-aquarium --db habitat.sqlite --room-file room.json --ticks 3
+```
+
+### Run a deterministic point-room episode
+
+Use the Aquarium environment's Python interpreter to evaluate displacement
+actions against an authored room. Each step reports its position, collision
+status and world revision. A goal ends the episode, and a step limit bounds it.
+
+```python
+from mojum_aquarium.point_room_episode import PointRoomEpisode
+from mojum_aquarium.room_draft_runtime import load_runtime_room
+
+room, start = load_runtime_room("room.json")
+episode = PointRoomEpisode(room, max_steps=100)
+observation, info = episode.reset(seed=17, start=start)
+observation, reward, terminated, truncated, info = episode.step((0.1, 0.0))
 ```
 
 ### Run a paced foreground habitat
