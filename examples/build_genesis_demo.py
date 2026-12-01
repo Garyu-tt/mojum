@@ -9,39 +9,13 @@ from run_genesis_graph import GRAPH, LOCK, ROOT, plugin_bundle
 from run_genesis_heartbeat import checkout_revision
 
 
-ENTRY_POINT = """import argparse
-import json
-import sys
-import zipfile
-from mojum_core.loader import load_registry
-from run_genesis_graph import run
-from run_genesis_heartbeat import heartbeat_graph, register_heartbeat, run_heartbeat
-
-parser = argparse.ArgumentParser(description="Run the offline GENESIS example")
-parser.add_argument("--heartbeat", action="store_true", help="run the two-node heartbeat graph")
-args = parser.parse_args()
-
-with zipfile.ZipFile(sys.argv[0]) as app:
-    lock = json.loads(app.read("genesis_demo.lock.json"))
-    graph = json.loads(app.read("graph.json"))
-    bundle = app.read("manifest.json"), app.read("provider.py.txt")
-    revision = app.read("core-revision.txt").decode("ascii")
-if args.heartbeat:
-    plugin, = lock["plugins"]
-    registry = load_registry(lock, {plugin["id"]: bundle})
-    register_heartbeat(registry, revision)
-    run_heartbeat(registry, heartbeat_graph(graph))
-else:
-    run(lock, bundle, graph)
-"""
-
 
 def build():
     lock = LOCK.read_bytes()
     plugin, = json.loads(lock)["plugins"]
     manifest, source = plugin_bundle(plugin["revision"])
     files = {
-        "__main__.py": ENTRY_POINT.encode(),
+        "__main__.py": (ROOT / "examples/genesis_archive_main.py").read_bytes(),
         "run_genesis_graph.py": (ROOT / "examples/run_genesis_graph.py").read_bytes(),
         "run_genesis_heartbeat.py": (ROOT / "examples/run_genesis_heartbeat.py").read_bytes(),
         "core-revision.txt": checkout_revision().encode("ascii"),

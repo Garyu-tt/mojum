@@ -66,10 +66,15 @@ def heartbeat_graph(graph=None):
     return graph
 
 
-def run_heartbeat(registry, graph):
+HEARTBEAT_TICKS = 5
+
+
+def run_heartbeat(registry, graph, *, start=0, stop=HEARTBEAT_TICKS):
     executor = registry.executor(graph, dt_ns=250_000_000)
-    for _ in range(5):
+    for tick in range(stop):
         outputs = executor.step()["outputs"]
+        if tick < start:
+            continue
         phenotype = outputs["g"]["phenotype"]
         print(json.dumps({
             "tick": phenotype["at_tick"],

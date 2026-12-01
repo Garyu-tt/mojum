@@ -1,0 +1,45 @@
+name: Core and GENESIS smoke
+on:
+  pull_request:
+    branches: [dev/core/compatibility-r01, dev/core/genesis-integration-r01, core/v2]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        python: ['3.11', '3.12', '3.13']
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: core
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: genesis
+          ref: 2c01544f3271e38a47eac0ca1fcb4ababd285f3b
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Run pinned integration fixture
+        working-directory: core
+        env:
+          PYTHONPATH: src
+        run: |
+          git fetch --depth=1 --no-tags ../genesis 2c01544f3271e38a47eac0ca1fcb4ababd285f3b
+          python - <<'PYTEST'
+          import sys
+          import unittest
+          from integration_tests.test_core_genesis_smoke import GenesisSmoke
+
+          required = ("test_project_and_repeat", "test_reject_incompatible_descriptor")
+          suite = unittest.TestSuite(GenesisSmoke(name) for name in required)
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          if (not result.wasSuccessful() or result.testsRun != len(required)
+                  or result.skipped or result.expectedFailures):
+              sys.exit("Required GENESIS integration cases did not both pass")
+          PYTEST
+          python -m unittest -v integration_tests.test_core_genesis_smoke.GenesisSmoke.test_resume_from_checkpoint
