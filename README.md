@@ -175,3 +175,21 @@ head. The receipt reports the new head and the number of pending acquisitions.
 
 By default the change takes effect at the current tick. Supply
 `--valid-from-tick` to schedule it for a later tick.
+
+### Back up and verify a running Aquarium
+
+Use the habitat environment to export a consistent SQLite copy, including
+committed WAL pages. Choose a new output filename. Save the JSON receipt
+separately so you can check the copied file before resuming it.
+
+```sh
+.venv-habitat/bin/python -m mojum_aquarium.aquarium_cold_copy export \
+  --db habitat.sqlite --output habitat-backup.sqlite
+.venv-habitat/bin/python -m mojum_aquarium.aquarium_cold_copy verify \
+  --db habitat-backup.sqlite --expected-head "$JOURNAL_HEAD" \
+  --expected-sha256 "$DB_SHA256" --expected-tick "$TICK"
+```
+
+Use the receipt's `journal_head`, `db_sha256` and `tick` for those three
+values. For habitats with custom room, motor or sensory settings, pass the
+original profile options to both commands.
