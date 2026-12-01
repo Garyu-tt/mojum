@@ -33,6 +33,7 @@ jobs:
           "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/audit_journal_handles.py"
           "$RUNNER_TEMP/wheel-env/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/tests" -p 'test_world_room*.py'
           "$RUNNER_TEMP/wheel-env/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/tests" -p 'test_neural*.py'
+          "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_aquarium_sensory_wires.py" -v
       - name: Test editable install from outside the checkout
         run: |
           set -eu
