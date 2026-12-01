@@ -222,3 +222,20 @@ To inspect the export locally, write the bundled viewer to a new file:
 
 Open `viewer.html` in a browser and select the exported JSONL file. The viewer
 checks the frame checksum before enabling playback and runs offline.
+
+### Name a habitat resident
+
+Read the current identity with the installed Aquarium interpreter. To assign a
+display name once, use the head from the checkpoint or status receipt you
+reviewed. Another journal write invalidates that head.
+
+```sh
+.venv-habitat/bin/python -m mojum_aquarium.aquarium_identity status --db habitat.sqlite
+.venv-habitat/bin/python -m mojum_aquarium.aquarium_identity assign \
+  --db habitat.sqlite --expected-head "$JOURNAL_HEAD" \
+  --display-name "Mira" --actor-id operator
+```
+
+Use the original habitat profile, including `--dt-ns` for a custom clock.
+Scripted and developmental-fixture habitats accept naming events. Local-cell
+habitats support read-only identity status.

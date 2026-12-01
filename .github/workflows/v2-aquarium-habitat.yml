@@ -41,6 +41,7 @@ jobs:
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium.py"
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_genesis_cli.py" AquariumGenesisCliTests -v
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_cold_copy.py" ColdAquariumCopyTests -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_identity_cli.py" -v
           for ticks in 120 30; do
             "$RUNNER_TEMP/habitat/bin/mojum-aquarium" --db v2.db --ticks "$ticks" > v2.json
             PYTHONPATH="$GITHUB_WORKSPACE/legacy/src" python -m mojum.aquarium --db v1.db --ticks "$ticks" > v1.json
