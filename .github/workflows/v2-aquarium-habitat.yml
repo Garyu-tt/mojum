@@ -79,6 +79,20 @@ jobs:
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/audit_aquarium_handles.py" --self-test
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/audit_aquarium_handles.py"
+      - name: Verify installed room editor and cold resume with its exported draft
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_room_designer_package.py" -v
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        if: matrix.python == '3.12'
+        with:
+          node-version: '22'
+      - name: Exercise the installed editor in Chrome
+        if: matrix.python == '3.12'
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I -m mojum_aquarium.room_designer --output designer.html
+          MOJUM_ROOM_HTML="$RUNNER_TEMP/designer.html" node "$GITHUB_WORKSPACE/legacy/tests/room_designer_browser_smoke.cjs"
       - name: Exercise the installed offline viewer with real exported frames
         run: |
           cd "$RUNNER_TEMP"
