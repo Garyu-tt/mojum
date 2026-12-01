@@ -34,7 +34,10 @@ jobs:
         run: |
           python -m pip wheel --no-deps -w "$RUNNER_TEMP/wheels" . ./genesis-provider ./plugins/aquarium
           python -m venv "$RUNNER_TEMP/habitat"
-          "$RUNNER_TEMP/habitat/bin/python" -m pip install --no-index --find-links "$RUNNER_TEMP/wheels" mojum-aquarium
+          cd "$RUNNER_TEMP/wheels"
+          sha256sum *.whl | awk '{print "./" $2 " --hash=sha256:" $1}' > requirements.txt
+          "$RUNNER_TEMP/habitat/bin/python" -m pip install --no-index --require-hashes -r requirements.txt
+          "$RUNNER_TEMP/habitat/bin/python" -m pip check
       - name: Check installed habitat and compare startup and restart with V1
         run: |
           cd "$RUNNER_TEMP"
@@ -57,6 +60,10 @@ jobs:
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_development_cli.py" -v
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_installed_habitat_lifecycle.py" -v
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_installed_aquarium_workflow.py" -v
+      - name: Check point-room episodes against the installed Aquarium
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_point_room_episode.py" -v
       - name: Verify installed developmental motor policy and cold reopen
         run: |
           cd "$RUNNER_TEMP"
@@ -117,11 +124,21 @@ jobs:
           for suite in test_aquarium_trace_export test_trace_segment_export test_trace_export_cli_stdout; do
             "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/$suite.py" -v
           done
+      - name: Verify installed backup snapshot consistency
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p test_aquarium_backup_snapshot.py -v
       - name: Verify installed journal inspection and epoch admission
         run: |
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_epoch_v4.py" EpochJournalV4Tests -v
           "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p 'test_aquarium_wire*.py' -v
+      - name: Verify installed room geometry and input admission
+        run: |
+          cd "$RUNNER_TEMP"
+          for suite in test_room_spec test_room_draft_runtime test_room_spec_cli_inputs; do
+            "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/$suite.py" -v
+          done
       - name: Verify installed Aquarium startup and budget preflight
         run: |
           cd "$RUNNER_TEMP"
@@ -143,3 +160,13 @@ jobs:
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_neural.py" -v
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_acquisition_tick_types.py" -v
+      - name: Publish the tested offline Aquarium wheels
+        if: matrix.python == '3.12'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: mojum-aquarium-wheels-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/wheels/*.whl
+            ${{ runner.temp }}/wheels/requirements.txt
+          if-no-files-found: error
+          retention-days: 14
