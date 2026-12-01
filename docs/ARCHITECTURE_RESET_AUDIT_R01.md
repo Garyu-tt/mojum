@@ -11,10 +11,11 @@ remaining gates below are independently satisfied.
 ## Immutable baseline and inventory
 
 The legacy source baseline is commit
-`074b14c152c8c5e3291e6e56595255386a751af9`. The audit task branch has this
-commit as its parent; no migration is inferred from the task-branch commit.
+`074b14c152c8c5e3291e6e56595255386a751af9`. Comparing the baseline tree with audit revision
+`8792796dedd9480aaeb7f95317f399f8802663a6` shows only this added document.
 An inventory of that baseline tree contains 129 Python source modules, 260
-Python test files, and 73 GitHub Actions workflow files.
+Python files under `tests/` (254 matching `test_*.py` and six other scripts),
+and 73 GitHub Actions workflow files.
 
 The reported static-audit artifact for the same baseline uses schema
 `mojum.migration.static-audit/1`, from workflow run
@@ -27,7 +28,8 @@ reported as
 `e33d51f8751cc4bfa5f043508e24c021128c1f5f3f96ca60703e1daf9203a735`.
 These figures describe a static snapshot; they do not prove dynamic runtime
 edges, behavior, complete dependency closure, or plugin compatibility. The
-artifact was not regenerated as part of this report.
+archived JSON and ZIP digest were independently checked in #1562. The audit
+generator was not rerun during that check.
 
 Useful current contracts and limitations are documented in
 [architecture](ARCHITECTURE.md), [graph v2 bridge](GRAPH_V2_CONTRACT_BRIDGE.md),
@@ -63,7 +65,7 @@ minimal core API still require review and a versioned specification.
 | GENESIS and Aquarium | The released synthetic fixture and its pinned journal/replay limitations are described in [architecture](ARCHITECTURE.md). | **Adapt** only small, declared data contracts. Do not equate seed-ledger behavior with full organism development or treat unmerged GENESIS work as released. |
 | Cloth tooling | Baseline blobs and isolated test suites were reported for `cloth_damage` (16), `cloth_schedule` (11), `cloth_self_intersection` (10), and `cloth_snapshot` (20); 57/57 tests passed both in-tree and in a minimal isolated import environment on CPython 3.13. | **Reuse** these four standalone pure-data tools as plugin candidates. This does not certify the separate contact telemetry work, a solver, or full-size core transport. |
 | Kinematics and joint validation | Baseline blobs and isolated suites were reported for `joint_limits` (15), `joint_continuity` (19), and `planar_kinematics_reference` (8); 42/42 tests passed in-tree and in isolation on CPython 3.13. | **Reuse** the small standalone validators/reference. **Hold** large sample transport: a 64-joint × 512-tick input is 1,006,995 compact JSON bytes and exceeds the existing 262,144-byte executor step limit. The planar reference is not a 3D solver. |
-| Noosphere and segmented archive | Baseline suites reported 30/30, 23/23, and 21/21 for Noosphere, segmented Noosphere, and physical segment archive; combined with core candidate tests, 74/74 passed. A synthetic archive stress case with 1,024 large events passed; larger stress was not completed. | **Preserve** archive wire `mojum.noosphere.physical-segment-archive/1` and existing replay fixtures. **Hold** durable executor publication: current batching does not atomically coordinate executor tick, persistence, acknowledgment, and replay identity. |
+| Noosphere and segmented archive | Baseline suites reported 30/30, 23/23, and 21/21 for Noosphere, segmented Noosphere, and physical segment archive; these three reported suite counts sum to 74. Core candidate checks are separate. A synthetic archive stress case with 1,024 large events passed; larger stress was not completed. | **Preserve** archive wire `mojum.noosphere.physical-segment-archive/1` and existing replay fixtures. **Hold** durable executor publication: current batching does not atomically coordinate executor tick, persistence, acknowledgment, and replay identity. |
 | Sensorimotor, mesh, tooling, and other domains | Implemented behavior and explicit non-goals are catalogued in [architecture](ARCHITECTURE.md); the static audit covers source imports, not all runtime relationships. | **Unknown / audit further** by domain. Distinguish tested behavior from proposals, optional integrations, and unmerged PRs before assigning a migration action. |
 
 The cloth and kinematics test counts and boundary probes above are reported
