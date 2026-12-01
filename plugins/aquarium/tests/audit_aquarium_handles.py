@@ -31,7 +31,8 @@ def _run_installed_suite():
     here = Path(__file__).resolve().parent
     loader = unittest.TestLoader()
     suite = unittest.TestSuite()
-    modules = (*here.glob("test_aquarium*.py"), *here.glob("test_portable_host*.py"))
+    modules = (*here.glob("test_aquarium*.py"), *here.glob("test_portable_host*.py"),
+               here / "test_body_genetics.py", here / "test_developmental_brain.py")
     for module in sorted(modules):
         if module.name != "test_aquarium_epoch_restart.py":
             suite.addTests(loader.discover(str(here), pattern=module.name))
