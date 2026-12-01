@@ -333,37 +333,11 @@ Use the original habitat profile, including `--dt-ns` for a custom clock.
 Scripted and developmental-fixture habitats accept naming events. Local-cell
 habitats support read-only identity status.
 
-### Inspect and update synthetic lifecycle state
-
-The installed development CLI reports the resident's virtual age and can
-append one explicit advancement event to an existing scripted or
-developmental-fixture journal. It does not advance physics ticks.
-
-```sh
-.venv-habitat/bin/python -m mojum_aquarium.aquarium_development status --db habitat.sqlite
-.venv-habitat/bin/python -m mojum_aquarium.aquarium_development advance \
-  --db habitat.sqlite --expected-head "$JOURNAL_HEAD" --months 6 \
-  --reason "synthetic semester"
-```
-
-The GENESIS CLI reports the committed synthetic parameter ledger and can
-append a fixture acquisition. This example adjusts only the simulated
-heartbeat parameter; subsequent frames use the updated value from its
-effective tick.
-
-```sh
-.venv-habitat/bin/python -m mojum_aquarium.aquarium_genesis status --db habitat.sqlite
-.venv-habitat/bin/python -m mojum_aquarium.aquarium_genesis acquire \
-  --db habitat.sqlite --expected-head "$JOURNAL_HEAD" \
-  --event-id fixture-heartbeat --gene heartbeat_bpm --delta 15 \
-  --source fixture --evidence "synthetic example"
-```
-
-Set `JOURNAL_HEAD` to the latest reviewed receipt's `journal_head` before
-each mutation or anchored resume. Pass the original runtime profile,
-including `--dt-ns` if configured. Acquisition defaults to the current
-tick; `--valid-from-tick` may schedule a future virtual tick. Lifecycle
-changes are replayed together with frames when reopening the journal.
+Naming, development advancement and GENESIS acquisition can be used on the
+same supported habitat. After each mutation, replace `JOURNAL_HEAD` with
+the new receipt’s `journal_head` before the next mutation or anchored resume.
+These lifecycle events do not advance physics ticks and are replayed together
+with frames when reopening the journal.
 
 ### Transfer a historical local-cell journal
 
