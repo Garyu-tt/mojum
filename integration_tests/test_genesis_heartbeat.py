@@ -1,12 +1,26 @@
 import hashlib
 import json
 import unittest
+from unittest.mock import patch
 
 from mojum_core.graph import GraphError
-from run_genesis_heartbeat import heartbeat_graph, heartbeat_registry
+from run_genesis_heartbeat import heartbeat_graph, heartbeat_registry, trace_steps
 
 
 class GenesisHeartbeat(unittest.TestCase):
+    def test_direct_suffix_evaluates_only_requested_ticks(self):
+        registry = heartbeat_registry()
+        graph = heartbeat_graph()
+        reference = registry.executor(graph, dt_ns=250_000_000)
+        expected = [reference.step() for _ in range(26)]
+        for direct in (True, False):
+            executor = registry.executor(graph, dt_ns=250_000_000)
+            with patch.object(executor, "_evaluate", wraps=executor._evaluate) as evaluate:
+                rows = list(trace_steps(executor, 24, 26, direct_resume=direct))
+                self.assertEqual(rows, expected[24:])
+                self.assertEqual([call.args[0] for call in evaluate.call_args_list],
+                                 list(range(24 if direct else 0, 26)))
+
     def test_acquired_rate_drives_pulse_phase(self):
         executor = heartbeat_registry().executor(heartbeat_graph(), dt_ns=250_000_000)
         for tick, (beat, phase, pulse) in enumerate((

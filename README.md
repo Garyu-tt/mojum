@@ -54,8 +54,8 @@ python mojum-genesis.pyz --heartbeat --resume heartbeat.cursor
 
 Use a new cursor filename. The default heartbeat run ends at tick boundary 5.
 The second command verifies the cursor against the exact archive bytes,
-silently replays earlier ticks of the bundled deterministic graph, and emits
-the remaining records. You can copy both files to the target machine.
+then evaluates the bundled graph directly at each remaining tick. Its pulse
+phase is computed from the ledger and simulated time. You can copy both files to the target machine.
 
 ### Run the first-loop episode trace
 
@@ -77,8 +77,7 @@ python mojum-genesis.pyz --episodes --stop-at 2 --save episodes.cursor > episode
 python mojum-genesis.pyz --episodes --resume episodes.cursor >> episodes.jsonl
 ```
 
-The second command replays the first two ticks internally and emits ticks 2
-through 4. Each cursor identifies both the archive and its trace mode.
+The second command evaluates and emits only ticks 2 through 4. Each cursor identifies both the archive and its trace mode.
 
 ### Run an external ledger
 

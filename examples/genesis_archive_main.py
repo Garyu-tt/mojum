@@ -93,9 +93,11 @@ def main():
                        if args.save else nullcontext(sys.stdout))
         with destination as output:
             if args.episodes:
-                run_episodes(registry, graph, revision, start=start, stop=end, output=output)
+                run_episodes(registry, graph, revision, start=start, stop=end, output=output,
+                             direct_resume=True)
             else:
-                run_heartbeat(registry, heartbeat_graph(graph), start=start, stop=end, output=output)
+                run_heartbeat(registry, heartbeat_graph(graph), start=start, stop=end, output=output,
+                             direct_resume=True)
             if args.save:
                 with args.save.open("xb") as stream:
                     stream.write(cursor_bytes(trace_mode, archive_hash, end))
