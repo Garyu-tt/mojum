@@ -30,4 +30,16 @@ jobs:
           PYTHONPATH: src
         run: |
           git fetch --depth=1 --no-tags ../genesis 2c01544f3271e38a47eac0ca1fcb4ababd285f3b
-          python -m unittest -v integration_tests.test_core_genesis_smoke
+          python - <<'PYTEST'
+          import sys
+          import unittest
+          from integration_tests.test_core_genesis_smoke import GenesisSmoke
+
+          required = ("test_project_and_repeat", "test_reject_incompatible_descriptor")
+          suite = unittest.TestSuite(GenesisSmoke(name) for name in required)
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          if (not result.wasSuccessful() or result.testsRun != len(required)
+                  or result.skipped or result.expectedFailures):
+              sys.exit("Required GENESIS integration cases did not both pass")
+          PYTEST
+          python -m unittest -v integration_tests.test_core_genesis_smoke.GenesisSmoke.test_resume_from_checkpoint
