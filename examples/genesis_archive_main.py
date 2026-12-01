@@ -6,11 +6,14 @@ from pathlib import Path
 import sys
 import zipfile
 from mojum_core.loader import load_registry
+from run_genesis_episodes import run_episodes
 from run_genesis_graph import run
 from run_genesis_heartbeat import HEARTBEAT_TICKS, heartbeat_graph, register_heartbeat, run_heartbeat
 
 parser = argparse.ArgumentParser(description="Run the offline GENESIS example")
-parser.add_argument("--heartbeat", action="store_true", help="run the two-node heartbeat graph")
+mode = parser.add_mutually_exclusive_group()
+mode.add_argument("--episodes", action="store_true", help="emit five synthetic first-loop episodes")
+mode.add_argument("--heartbeat", action="store_true", help="run the two-node heartbeat graph")
 parser.add_argument("--stop-at", type=int, choices=range(HEARTBEAT_TICKS + 1),
                     help="pause before this tick and save a replay cursor")
 cursor = parser.add_mutually_exclusive_group()
@@ -50,10 +53,13 @@ with zipfile.ZipFile(sys.argv[0]) as app:
     graph = json.loads(app.read("graph.json"))
     bundle = app.read("manifest.json"), app.read("provider.py.txt")
     revision = app.read("core-revision.txt").decode("ascii")
-if args.heartbeat:
+if args.heartbeat or args.episodes:
     plugin, = lock["plugins"]
     registry = load_registry(lock, {plugin["id"]: bundle})
     register_heartbeat(registry, revision)
+if args.episodes:
+    run_episodes(registry, graph, revision)
+elif args.heartbeat:
     stop = HEARTBEAT_TICKS if args.stop_at is None else args.stop_at
     # Buffer the bounded pause trace until the cursor has been successfully closed.
     output = io.StringIO() if args.save else sys.stdout
