@@ -60,6 +60,10 @@ jobs:
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_development_cli.py" -v
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_installed_habitat_lifecycle.py" -v
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_installed_aquarium_workflow.py" -v
+      - name: Check point-room episodes against the installed Aquarium
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_point_room_episode.py" -v
       - name: Verify installed developmental motor policy and cold reopen
         run: |
           cd "$RUNNER_TEMP"
