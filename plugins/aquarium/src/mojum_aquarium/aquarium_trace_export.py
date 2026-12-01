@@ -22,8 +22,8 @@ import tempfile
 
 from .aquarium import Aquarium, AquariumError, MAX_REPLAY_EVENTS, SCHEMA as FRAME_SCHEMA, MOTOR_MODES
 from .aquarium import load_cli_room
+from .cli_seed import load_seed_file
 from .cli_sensory_scene import SENSORY_SCENE_CHOICES, resolve_sensory_scene
-from mojum.genesis import validate_seed
 from mojum_core.graph import load_graph
 
 SCHEMA = "mojum.aquarium.trace-export/1"
@@ -298,7 +298,7 @@ def main():
                         help="explicitly acknowledge PRIVATE unencrypted local history disclosure")
     args = parser.parse_args()
     try:
-        seed = validate_seed(json.loads(args.genome.read_text(encoding="utf-8")))
+        seed = load_seed_file(args.genome)
         graph = load_graph(args.graph)
         room, start = load_cli_room(args.room_file, args.motor_mode)
         sensory_scene = resolve_sensory_scene(

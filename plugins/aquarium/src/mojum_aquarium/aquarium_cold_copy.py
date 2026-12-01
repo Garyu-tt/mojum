@@ -18,8 +18,8 @@ import stat
 import tempfile
 
 from .aquarium import Aquarium, AquariumError, MOTOR_MODES, load_cli_room
+from .cli_seed import load_seed_file
 from .cli_sensory_scene import SENSORY_SCENE_CHOICES, resolve_sensory_scene
-from mojum.genesis import validate_seed
 from mojum_core.graph import load_graph
 from mojum_compat.noosphere import STORE_SCHEMA, _open_readonly
 from mojum_compat.noosphere import _read_first_event
@@ -289,7 +289,7 @@ def main():
                        brain_mode=args.brain_mode, sensory_mode=args.sensory_mode,
                        temporal_mode=args.temporal_mode, room=room, start=start, dt_ns=args.dt_ns,
                        sensory_scene=sensory_scene)
-        seed = validate_seed(json.loads(args.genome.read_text(encoding="utf-8")))
+        seed = load_seed_file(args.genome)
         graph = load_graph(args.graph)
         agent_id = seed["genome_id"] if args.agent_id is None else args.agent_id
         if args.mode == "export":
