@@ -34,3 +34,9 @@ Copy the archive to the target machine and run the second command there
 with Python 3.12 or 3.13. The archive includes the Core, graph, plugin bundle
 and release lock. The same registry verifies the bundle and runs the four
 ticks locally. The target needs only the Python standard library.
+
+The **Portable GENESIS demo** workflow builds and runs the archive on pull
+requests to the compatibility and Core v2 branches and on pushes to the
+compatibility branch. A successful run provides a `mojum-genesis-<commit>`
+artifact for 14 days. Unzip it, run `sha256sum -c SHA256SUMS` from the
+extracted directory, then run `python mojum-genesis.pyz`.
