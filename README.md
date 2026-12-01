@@ -159,6 +159,23 @@ The installed command uses packaged fixtures, the V2 graph executor and the
 SQLite journal. Each invocation prints a JSON checkpoint with the tick,
 journal head, world revision and shadow learner state.
 
+### Create a custom habitat room
+
+Write the bundled editor to a new local file. Open it in your browser, place
+the start point and obstacles, then save the draft as `room.json`.
+
+```sh
+.venv-habitat/bin/python -m mojum_aquarium.room_designer --output designer.html
+```
+
+Validate the draft and start a journal with the installed tools. To resume
+that journal later, pass the same room geometry and runtime profile.
+
+```sh
+.venv-habitat/bin/python -m mojum_aquarium.room_spec room.json --format json
+.venv-habitat/bin/mojum-aquarium --db habitat.sqlite --room-file room.json --ticks 3
+```
+
 ### Run a deterministic point-room episode
 
 Use the Aquarium environment's Python interpreter to evaluate displacement
