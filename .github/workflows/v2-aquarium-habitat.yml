@@ -95,6 +95,7 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/audit_aquarium_handles.py" --self-test
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_sqlite_leak_audit_diagnostics.py" -v
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/audit_aquarium_handles.py"
       - name: Verify installed room editor and cold resume with its exported draft
         run: |
