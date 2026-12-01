@@ -163,7 +163,7 @@ class LoaderRegistryIsolationReplacement(unittest.TestCase):
             (event["plugin"], event["preflight"], event["status"])
             for event in observer.events
         ]
-        self.assertEqual(actual_events, expected_events)
+        self.assertEqual(actual_events, expected_events, "unexpected registration sequence")
         first_actual = [
             event for event in observer.events
             if event["plugin"] == "freshone" and not event["preflight"]
@@ -176,7 +176,7 @@ class LoaderRegistryIsolationReplacement(unittest.TestCase):
         )
         self.assert_prior_remains_published_and_functional()
 
-    def test_second_provider_registration_failure_is_isolated(self):
+    def check_second_provider_registration_failure(self):
         self.exercise_second_provider_failure(
             "HANDLERS = {}\n",
             GraphError,
@@ -188,6 +188,9 @@ class LoaderRegistryIsolationReplacement(unittest.TestCase):
                 ("freshtwo", False, "failed"),
             ],
         )
+
+    def test_second_provider_registration_failure_is_isolated(self):
+        self.check_second_provider_registration_failure()
 
     def test_second_provider_runtime_error_is_isolated(self):
         self.exercise_second_provider_failure(
@@ -203,26 +206,11 @@ class LoaderRegistryIsolationReplacement(unittest.TestCase):
 
     def test_matching_exception_premature_rejection_is_detected(self):
         """Exact type/message alone cannot satisfy the registration-order proof."""
-        def reject_before_preflight():
-            raise GraphError("Handler declarations do not match manifest")
-
-        with RegisterObserver() as observer:
-            with self.assertRaises(GraphError) as caught:
-                reject_before_preflight()
-            self.assertEqual(
-                str(caught.exception), "Handler declarations do not match manifest"
-            )
-        with self.assertRaisesRegex(
-            AssertionError, "first actual registration did not succeed"
-        ):
-            first_actual_success = any(
-                event["plugin"] == "freshone"
-                and not event["preflight"]
-                and event["status"] == "success"
-                for event in observer.events
-            )
-            if not first_actual_success:
-                raise AssertionError("first actual registration did not succeed")
+        premature_error = GraphError("Handler declarations do not match manifest")
+        with patch(__name__ + ".load_registry", side_effect=premature_error) as loader:
+            with self.assertRaisesRegex(AssertionError, "unexpected registration sequence"):
+                self.check_second_provider_registration_failure()
+        loader.assert_called_once()
 
     def test_positive_control_returns_independent_new_registry(self):
         one_entry, one_artifact = bundle("freshone", emitter_source("freshone", 100))
