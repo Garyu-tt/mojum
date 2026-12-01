@@ -958,6 +958,8 @@ def main():
     parser.add_argument("--graph", type=Path, default=packaged.joinpath("first_loop.json"))
     parser.add_argument("--room-file", type=Path,
                         help="versioned offline room draft JSON; pinned to a new journal on first boot")
+    parser.add_argument("--dt-ns", type=int, default=10_000_000,
+                        help="virtual timestep in nanoseconds, fixed when the habitat is created")
     parser.add_argument("--ticks", type=int, default=120)
     parser.add_argument("--dx", type=float)
     parser.add_argument("--dy", type=float)
@@ -1039,7 +1041,7 @@ def main():
             args.db, seed, graph, agent_id=seed["genome_id"], room=room, start=start,
             neural_mode=args.neural_mode, motor_mode=args.motor_mode, pulse_sum=args.pulse_sum,
             sensory_mode=args.sensory_mode, sensory_scene=scene, temporal_mode=args.temporal_mode,
-            brain_mode=args.brain_mode,
+            brain_mode=args.brain_mode, dt_ns=args.dt_ns,
             external_expected_head=args.expected_head,
         ) as aquarium:
             # Reject the whole CLI batch before any frame is committed. The

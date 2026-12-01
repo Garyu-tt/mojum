@@ -261,6 +261,8 @@ def main():
         p.add_argument("--graph", type=Path, default=packaged.joinpath("first_loop.json"))
         p.add_argument("--room-file", type=Path,
                        help="room draft used when creating the source journal")
+        p.add_argument("--dt-ns", type=int, default=10_000_000,
+                       help="virtual timestep in nanoseconds used to create the journal")
         p.add_argument("--agent-id", help="journal owner, defaults to the supplied genome ID")
         p.add_argument("--neural-mode", choices=("shadow", "disabled"), default="shadow")
         p.add_argument("--motor-mode", choices=MOTOR_MODES, default="scripted")
@@ -285,7 +287,7 @@ def main():
         )
         options = dict(neural_mode=args.neural_mode, motor_mode=args.motor_mode,
                        brain_mode=args.brain_mode, sensory_mode=args.sensory_mode,
-                       temporal_mode=args.temporal_mode, room=room, start=start,
+                       temporal_mode=args.temporal_mode, room=room, start=start, dt_ns=args.dt_ns,
                        sensory_scene=sensory_scene)
         seed = validate_seed(json.loads(args.genome.read_text(encoding="utf-8")))
         graph = load_graph(args.graph)
