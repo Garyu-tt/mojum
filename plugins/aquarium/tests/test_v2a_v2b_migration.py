@@ -232,6 +232,27 @@ class TransferDestinationSidecarTests(unittest.TestCase):
         self.assertEqual(target.read_bytes(), b"another writer owns this path")
         self.assert_source_unchanged()
 
+    def test_frame_budget_rejects_before_opening_the_source_for_replay(self):
+        blocked = self.root / "over-budget.sqlite3"
+        with patch("mojum_aquarium.local_cell_transfer.Aquarium") as replay:
+            with self.assertRaisesRegex(TransferError, "max_ticks before replay"):
+                transfer_v2b_to_v3(
+                    self.source, blocked, expected_source_head=self.head,
+                    seed=SEED, graph=GRAPH, create_new_journal=True, max_ticks=1,
+                )
+            replay.assert_not_called()
+        self.assertFalse(blocked.exists())
+        self.assert_source_unchanged()
+
+        accepted = self.root / "at-budget.sqlite3"
+        result = transfer_v2b_to_v3(
+            self.source, accepted, expected_source_head=self.head,
+            seed=SEED, graph=GRAPH, create_new_journal=True, max_ticks=2,
+        )
+        self.assertEqual(result["compared_frames"], 2)
+        self.assertTrue(accepted.is_file())
+        self.assert_source_unchanged()
+
     def test_clean_destination_still_reopens_at_the_reported_head(self):
         target = self.root / "clean.sqlite3"
         result = self.migrate(target)

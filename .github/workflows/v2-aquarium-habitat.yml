@@ -54,6 +54,12 @@ jobs:
           "$RUNNER_TEMP/habitat/bin/mojum-aquarium" --db v2.db --ticks 5 > control.json
           cmp continued.json control.json
           "$RUNNER_TEMP/habitat/bin/mojum-aquarium" --db disabled.db --ticks 5 --neural-mode disabled
+      - name: Verify installed CLI cold restart and room identity
+        run: |
+          cd "$RUNNER_TEMP"
+          for suite in cli_replay_smoke_peer3 room_replay_cli room_start_preflight; do
+            "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p "test_aquarium_${suite}.py" -v
+          done
       - name: Verify installed development journal commands
         run: |
           cd "$RUNNER_TEMP"
@@ -72,6 +78,11 @@ jobs:
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_developmental.py" -v
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_developmental_cli_acceptance.py" -v
+      - name: Verify installed virtual body and developmental controller contracts
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_body_genetics.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_developmental_brain.py" -v
       - name: Verify installed paced foreground host
         run: |
           cd "$RUNNER_TEMP"
@@ -81,6 +92,7 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_cli_sensory_scene.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_sensory_export_roundtrip.py" -v
       - name: Verify installed measured toy contact and range guidance
         run: |
           cd "$RUNNER_TEMP"
@@ -111,6 +123,7 @@ jobs:
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I -m mojum_aquarium.room_designer --output designer.html
           MOJUM_ROOM_HTML="$RUNNER_TEMP/designer.html" node "$GITHUB_WORKSPACE/legacy/tests/room_designer_browser_smoke.cjs"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_room_walk_python_parity.py" -v
       - name: Exercise the installed offline viewer with real exported frames
         run: |
           cd "$RUNNER_TEMP"

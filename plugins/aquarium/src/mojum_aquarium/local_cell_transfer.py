@@ -68,7 +68,7 @@ def _anchor(value):
     return value
 
 
-def _source_manifest(path, transfer):
+def _source_manifest(path, transfer, *, max_ticks):
     # This is untrusted bootstrap *discovery*, NEVER a verification result.
     # The old Aquarium archive will replay and check every byte, owner,
     # timestamp and event hash against an independently supplied head.
@@ -76,6 +76,13 @@ def _source_manifest(path, transfer):
                                  uri=True, timeout=5)) as db:
         db.execute("PRAGMA query_only=ON")
         db.execute("PRAGMA trusted_schema=OFF")
+        # Canonical journals have a seq INTEGER PRIMARY KEY: this indexed
+        # preflight needs only the last sequence, not an event scan. It is
+        # an early rejection only; authenticated replay and counts below
+        # remain authoritative, including for concurrently advancing input.
+        tail = db.execute("SELECT seq FROM events ORDER BY seq DESC LIMIT 1").fetchone()
+        if tail and type(tail[0]) is int and tail[0] > max_ticks + 1:
+            raise TransferError("source journal exceeds max_ticks before replay")
         row = db.execute("SELECT wire_json FROM events WHERE seq = 1").fetchone()
     if row is None or type(row[0]) is not str:
         raise TransferError("source journal has no recognizable bootstrap")
@@ -230,7 +237,9 @@ def transfer_journal(
     if not isinstance(seed, dict) or not isinstance(graph, dict):
         raise TransferError("exact archived genome and graph objects are required")
 
-    manifest, room, start, agent_id, dt_ns, neural_mode = _source_manifest(source, transfer)
+    manifest, room, start, agent_id, dt_ns, neural_mode = _source_manifest(
+        source, transfer, max_ticks=max_ticks,
+    )
     if manifest.get("neural_mode") not in ("shadow", "disabled"):
         raise TransferError("unsupported archived neural policy")
     with tempfile.TemporaryDirectory(
