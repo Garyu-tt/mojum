@@ -117,7 +117,13 @@ class SimulationRestoreReplayTests(unittest.TestCase):
     def test_graph_without_episode_sink_restores_its_own_clock(self):
         graph = _graph_without_episode_sink()
         original = LegacySimulation(graph)
-        for _ in range(7):
+        original.step()
+        second_frame = original.step()
+        self.assertEqual(original.tick, 2)
+        self.assertEqual(second_frame["room"]["world"]["observed_at_ns"], 10_000_000)
+        self.assertNotIn("episode", second_frame)
+        self.assertEqual(original.episodes, [])
+        for _ in range(5):
             original.step()
         snapshot = original.snapshot()
         self.assertEqual(snapshot["state"]["episodes"], [])
