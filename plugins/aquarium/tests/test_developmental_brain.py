@@ -162,16 +162,18 @@ class DevelopmentalBrainContractTests(unittest.TestCase):
 
     def test_controller_replay_rejects_noncanonical_sqlite_wire(self):
         """Even matching parsed JSON and hashes must retain exact wire bytes."""
-        from mojum_compat.noosphere import NoosphereError
+        from mojum_compat.noosphere import LocalNoosphere, NoosphereError
 
         with self.aquarium() as aquarium:
             aquarium.step()
+            saved_head = aquarium.checkpoint()["journal_head"]
+            saved_count = aquarium.store.count()
         with closing(sqlite3.connect(self.db)) as db:
             row = db.execute(
-                "SELECT seq,wire_json FROM events WHERE topic='aquarium.frame'"
+                "SELECT seq,wire_json,event_hash FROM events WHERE topic='aquarium.frame'"
             ).fetchone()
             self.assertIsNotNone(row)
-            seq, wire = row
+            seq, wire, event_hash = row
             reformatted = json.dumps(
                 json.loads(wire), ensure_ascii=False, sort_keys=True,
                 separators=(", ", ": "),
@@ -182,6 +184,14 @@ class DevelopmentalBrainContractTests(unittest.TestCase):
             db.execute("DROP TRIGGER noosphere_no_update")
             db.execute("UPDATE events SET wire_json=? WHERE seq=?", (reformatted, seq))
             db.commit()
+        # Non-strict chain verification accepts the same logical event and
+        # committed hash; the controller must enforce canonical wire bytes.
+        with LocalNoosphere(self.db, "dante-fixture-001") as journal:
+            self.assertEqual(journal.verify_chain(strict_wire=False)["head"], saved_head)
+            with self.assertRaisesRegex(NoosphereError, "noncanonical event"):
+                journal.verify_chain(strict_wire=True)
+            self.assertEqual(journal.count(), saved_count)
+            self.assertEqual(journal.head(), event_hash)
         with self.assertRaisesRegex(NoosphereError, "noncanonical event"):
             with self.aquarium():
                 pass
