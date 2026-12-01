@@ -112,6 +112,80 @@ def validate_wheelhouse(wheels):
     return manifest
 
 
+def check_lifecycle(python, launcher, work):
+    """Use the public lifecycle CLIs against one installed synthetic journal."""
+    journal = work / "lifecycle \u0436.sqlite3"
+    clock = ("--dt-ns", "20000000")
+    base = checkpoint(launcher, work, journal, 2, *clock)
+    name = "\u041c\u0438\u0440\u0430 \u661f"
+
+    def lifecycle(module, action, head, *options, reject=False):
+        result = subprocess.run(
+            [str(python), "-I", "-m", f"mojum_aquarium.aquarium_{module}", action,
+             "--db", str(journal), *clock, "--expected-head", head, *options],
+            cwd=work, capture_output=True, timeout=60,
+        )
+        if reject:
+            if result.returncode != 2 or result.stdout:
+                raise RuntimeError(f"{module} accepted a stale journal head")
+            return None
+        if result.returncode:
+            raise RuntimeError(f"Installed {module} {action} failed: {result.stderr!r}")
+        return json.loads(result.stdout)
+
+    named = lifecycle("identity", "assign", base["journal_head"],
+                      "--display-name", name, "--actor-id", "local-fixture")
+    advanced = lifecycle("development", "advance", named["journal_head"],
+                         "--months", "6", "--reason", "synthetic lifecycle fixture")
+    acquired = lifecycle("genesis", "acquire", advanced["journal_head"],
+                         "--event-id", "lifecycle-fixture", "--gene", "heartbeat_bpm",
+                         "--delta", "15", "--source", "fixture", "--evidence", "synthetic",
+                         "--valid-from-tick", "3")
+    head = acquired["journal_head"]
+    if (len({base["journal_head"], named["journal_head"], advanced["journal_head"], head}) != 4
+            or [(item["tick"], item["stored_events"]) for item in (named, advanced, acquired)]
+            != [(2, 4), (2, 5), (2, 6)]
+            or named["display_name"] != name
+            or advanced["development_months"] != base["development_months"] + 6
+            or (acquired["previous_journal_head"], acquired["sim_time_ns"],
+                acquired["acquisitions"], acquired["effective_acquisitions"],
+                acquired["pending_acquisitions"]) != (advanced["journal_head"], 40_000_000, 1, 0, 1)):
+        raise RuntimeError("Installed lifecycle operations did not append one anchored event each")
+
+    before = journal.read_bytes()
+    for module in ("identity", "development", "genesis"):
+        status = lifecycle(module, "status", head)
+        if (status["journal_head"], status["tick"], status["stored_events"]) != (head, 2, 6):
+            raise RuntimeError(f"{module} status disagrees with the committed lifecycle head")
+    lifecycle("development", "advance", named["journal_head"], "--months", "1", reject=True)
+    if journal.read_bytes() != before:
+        raise RuntimeError("Lifecycle status or stale-head refusal modified committed history")
+
+    continued = checkpoint(launcher, work, journal, 2, *clock, "--expected-head", head)
+    new_head = continued["journal_head"]
+    if ((continued["tick"], continued["stored_events"], continued["sim_time_ns"],
+         continued["display_name"], continued["development_months"], continued["genome_revision"])
+            != (4, 8, 80_000_000, name, advanced["development_months"], acquired["genome_revision"])):
+        raise RuntimeError("Cold continuation lost lifecycle state or the virtual clock")
+    if checkpoint(launcher, work, journal, 0, *clock, "--expected-head", new_head) != continued:
+        raise RuntimeError("Lifecycle checkpoint changed on cold reopen")
+    status = lifecycle("genesis", "status", new_head)
+    if (status["effective_acquisitions"], status["pending_acquisitions"]) != (1, 0):
+        raise RuntimeError("Scheduled fixture acquisition did not become effective")
+    trace = work / "lifecycle trace.jsonl"
+    result = subprocess.check_output(
+        [str(python), "-I", "-m", "mojum_aquarium.aquarium_trace_export", "--db", str(journal),
+         "--output", str(trace), *clock, "--expected-head", new_head, "--allow-private-export"],
+        cwd=work, timeout=60,
+    )
+    frames = [json.loads(line) for line in trace.read_bytes().splitlines()]
+    if (json.loads(result)["journal_head"] != new_head or frames[-1]["stored_events"] != 8
+            or [frame["phenotype"]["parameters"]["heartbeat_bpm"] for frame in frames[:-1]]
+            != [60, 60, 60, 75]):
+        raise RuntimeError("Lifecycle trace did not preserve the acquisition's effective tick")
+    print(f"INSTALLED_AQUARIUM_LIFECYCLE_OK os={os.name} ticks=4 events=8")
+
+
 def check_backup_trace(python, launcher, work, journal, saved):
     """Export, verify, inspect and resume the installed launcher's own journal."""
     def invoke(module, *options, reject=False):
@@ -315,6 +389,7 @@ def main():
             "TransferDestinationSidecarTests.test_frame_budget_rejects_before_opening_the_source_for_replay",
             cwd=work)
         print(f"INSTALLED_AQUARIUM_TRANSFER_OK os={os.name} cases=2")
+        check_lifecycle(python, launcher, work)
         check_backup_trace(python, launcher, work, journal, resumed)
         check_offline_assets(python, work, checkout, from_artifact=options.wheelhouse is not None)
         check_authored_room(python, host, launcher, work)
