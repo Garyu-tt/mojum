@@ -1,7 +1,7 @@
 name: Core and GENESIS smoke
 on:
   pull_request:
-    branches: [dev/core/compatibility-r01, dev/core/genesis-integration-r01, core/v2]
+    branches: [dev/core/compatibility-r01, dev/core/genesis-integration-r01, core/v2, main, integration/v2-cutover]
 permissions:
   contents: read
 jobs:
