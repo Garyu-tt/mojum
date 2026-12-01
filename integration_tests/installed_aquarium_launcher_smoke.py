@@ -185,6 +185,31 @@ def check_backup_trace(python, launcher, work, journal, saved):
     print(f"INSTALLED_AQUARIUM_BACKUP_TRACE_OK os={os.name} ticks=7 frames=3")
 
 
+def check_offline_assets(python, work, checkout):
+    """Verify both published HTML tools through their installed CLI entry."""
+    data = checkout / "plugins" / "aquarium" / "src" / "mojum_aquarium" / "data"
+    cases = (
+        ("trace_viewer", "aquarium_trace_viewer.html", "mojum.trace-viewer.export/1"),
+        ("room_designer", "room_designer.html", "mojum.room-designer.export/1"),
+    )
+    for module, filename, schema in cases:
+        output = work / f"{module} # % \u0436.html"
+        command = [str(python), "-I", "-m", f"mojum_aquarium.{module}", "--output", str(output)]
+        result = subprocess.run(command, cwd=work, capture_output=True, timeout=60)
+        if result.returncode:
+            raise RuntimeError(f"{module} export failed: {result.stderr!r}")
+        exported = output.read_bytes()
+        receipt = {"schema": schema, "bytes": len(exported),
+                   "sha256": hashlib.sha256(exported).hexdigest()}
+        if exported != (data / filename).read_bytes() or json.loads(result.stdout) != receipt:
+            raise RuntimeError(f"{module} export did not match the shipped HTML and receipt")
+        repeat = subprocess.run(command, cwd=work, capture_output=True, timeout=60)
+        if (repeat.returncode != 2 or repeat.stdout or b"already exists" not in repeat.stderr
+                or output.read_bytes() != exported):
+            raise RuntimeError(f"{module} did not preserve the already exported HTML")
+    print(f"INSTALLED_AQUARIUM_OFFLINE_HTML_OK os={os.name} assets={len(cases)}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--wheelhouse", type=Path, help="Use an existing hashed artifact without rebuilding")
@@ -230,6 +255,7 @@ def main():
             cwd=work)
         print(f"INSTALLED_AQUARIUM_TRANSFER_OK os={os.name} cases=2")
         check_backup_trace(python, launcher, work, journal, resumed)
+        check_offline_assets(python, work, checkout)
 
 
 if __name__ == "__main__":
