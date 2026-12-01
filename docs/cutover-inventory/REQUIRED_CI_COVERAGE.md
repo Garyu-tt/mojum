@@ -2,6 +2,47 @@
 
 Evidence for #1589 and #1543, not a release or branch-protection decision.
 
+## Maintainer handoff, 2026-12-01
+
+This section records what remains before [#1589](https://github.com/Garyu-tt/mojum/pull/1589)
+can move to `main`. It does not authorize cutover or replace the historical
+inventory below. The observed PR head was `80b18d1bdea5d400844f3d5c5aae2d5adf4e7e4e`,
+against `main` at `074b14c152c8c5e3291e6e56595255386a751af9`.
+
+- **Windows distribution evidence:** integration accepted
+  `80b18d1bdea5d400844f3d5c5aae2d5adf4e7e4e` (#1658). The
+  [Windows verification job](https://github.com/Garyu-tt/mojum/actions/runs/46749593299/job/143018745412)
+  downloaded the same-run Linux-built wheelhouse for PR preview
+  `d4650b8e9abbebccd69f8b28679672202955b71f`. It installed all three wheels
+  offline using the supplied SHA-256 manifest without rebuilding.
+  Anchored restart and both journal-transfer cases passed. This verifies a
+  preview, not a release artifact for a commit in `main`.
+- **Protected checks:** the observed `main` rule still requires GitHub Actions
+  jobs `aquarium-stdlib`, `motor-gate-stdlib` and `mesh-stdlib`, each for
+  Python 3.11, 3.12 and 3.13. Integration supplies the six original Motor Gate
+  and Mesh producers. V2's `installed-habitat` matrix and Windows
+  `windows-wheelhouse-replay` are additional evidence, not producers of any
+  of the three required `aquarium-stdlib` names.
+- **Independent review:** a qualified reviewer other than the person who made
+  the last push must approve the final head, and review threads must be
+  resolved. Recheck after any push. No approval of the observed candidate was
+  recorded at this checkpoint.
+
+The maintainer decision is whether to retain the old Aquarium gates and
+demonstrate behaviorally equivalent checks against the actual V2 candidate,
+or separately approve a V2-specific gate plan with an explicit list of
+migrated, replaced and intentionally deferred V1 surfaces. Neither running
+the frozen V1 suite against V1 nor renaming a narrower V2 smoke suite proves
+candidate parity. This handoff changes no protection or workflow.
+
+Before merging #1589, re-fetch the rules and the exact PR head, confirm
+GitHub reports every required Actions result and the independent approval for
+that head, and use the ordinary protected merge route. After an authorized
+cutover, require the installed jobs and the Windows no-rebuild consumer to
+pass on the resulting `main` commit. Verify the corresponding downloadable
+`mojum-aquarium-wheels-<main-sha>` artifact and the hashes of all three wheels
+before announcing release. Keep the preview and final release evidence separate.
+
 ## Accepted integration snapshot, 2026-12-01
 
 Frozen V1: `074b14c152c8c5e3291e6e56595255386a751af9`.
