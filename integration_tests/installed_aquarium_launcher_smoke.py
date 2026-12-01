@@ -70,6 +70,15 @@ def main():
             raise RuntimeError("Zero-tick reopen changed the expected checkpoint")
         print(f"INSTALLED_AQUARIUM_RESTART_OK os={os.name} ticks=5 events=6")
 
+        # Exercise the installed transfer's platform-specific publication
+        # path with short synthetic v2B journals, without external fixtures.
+        transfer_tests = checkout / "plugins" / "aquarium" / "tests" / "test_v2a_v2b_migration.py"
+        run(python, "-I", transfer_tests, "-v",
+            "TransferDestinationSidecarTests.test_clean_destination_still_reopens_at_the_reported_head",
+            "TransferDestinationSidecarTests.test_frame_budget_rejects_before_opening_the_source_for_replay",
+            cwd=work)
+        print(f"INSTALLED_AQUARIUM_TRANSFER_OK os={os.name} cases=2")
+
 
 if __name__ == "__main__":
     main()
