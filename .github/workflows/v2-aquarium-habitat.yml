@@ -78,6 +78,11 @@ jobs:
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_developmental.py" -v
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_developmental_cli_acceptance.py" -v
+      - name: Verify installed virtual body and developmental controller contracts
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_body_genetics.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_developmental_brain.py" -v
       - name: Verify installed paced foreground host
         run: |
           cd "$RUNNER_TEMP"
