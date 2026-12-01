@@ -1,0 +1,26 @@
+# Open PR inventory for the V2 cutover
+
+Snapshot taken 2026-12-01 against PR #1589 at `099d35c26c5cd8f023c7099175f23df1aa45df33`. Both main and the V1 backup `legacy/v1-cutover-20261201` pointed at `074b14c152c8c5e3291e6e56595255386a751af9`. The GitHub merge preview `d8ea919a9b8219f1decebadb1286e8e300a6aa01` had the same tree as the V2 candidate. Relative to V1 it adds 55 paths, removes 655 and modifies one (rename detection disabled).
+
+[Open PR inventory](v1-cutover-pr-inventory.tsv) records all 373 open PRs returned by the repository search, including 261 targeting main. Each head and tree was independently resolved from Git pull refs. For main-targeted PRs the table also records the merge base with V1 and a comparison of every changed path. The other 112 PRs have head and tree identities only.
+
+| Main-targeted disposition | PRs |
+| --- | ---: |
+| Empty delta from merge base (#1563 and #1564) | 2 |
+| All changed entries already match V2 (#1589 itself) | 1 |
+| At least one changed entry differs from V2 | 257 |
+
+Of those 257, **256** have at least one changed path whose end state differs from both snapshots. These rows need patch review. The count describes byte-level differences and does not establish how many features require migration. Earlier V1 revisions and files moved or adapted under a new path can produce differences.
+
+## Evidence for migration decisions
+
+- **GENESIS timeline #1203.** The timeline source, test, workflow and timeline documentation match their V1 backup blobs exactly. The fifth change removes a backup runbook; that path is also absent from V2. Use the archived V1 source and tests as the starting point for a timeline port. The V2 candidate lacks the original timeline source and test paths.
+- **Aquarium #59.** All five changed entries differ from both snapshots. They include the developmental policy, aquarium changes and two test files. Compare these with later Aquarium candidates (#75, #95, #395 and #431) before selecting a port.
+- **Core #1552.** All 56 reported changed entries match V2 at the same path. Its complete tree equals #1589. **GENESIS #1550** has 15 of 18 changed entries differing from both trees. The portable build loads this provider by immutable revision; source-tree identity alone does not establish plugin integration.
+- **#1563 and #1564.** Both complete trees equal the frozen V1 backup. Their current heads add no file changes for extraction. Issue acceptance criteria still need a separate decision.
+
+[Selected path comparisons](v1-cutover-path-audit.tsv) records 215 changed-path entries across the selected PRs. A comparison includes Git mode, object type and object ID. An absent path is compared as an explicit state.
+
+## Reproduce a row
+
+Fetch main at the frozen revision and the recorded PR head with their histories. Run `git merge-base V1_SHA HEAD_SHA`, then `git diff --no-renames --name-only MERGE_BASE HEAD_SHA`. For each reported path inspect `git ls-tree -r` on the PR head, frozen V1 and pinned V2. Count a match with V2 first, then a V1-only match, then differences from both. The three counts sum to the changed-path count. Use the pinned commits when branch tips move. Tree-equality groups identify identical snapshots across PR numbers; acceptance and closure require a separate review.
