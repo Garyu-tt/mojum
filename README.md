@@ -176,6 +176,19 @@ head. The receipt reports the new head and the number of pending acquisitions.
 By default the change takes effect at the current tick. Supply
 `--valid-from-tick` to schedule it for a later tick.
 
+### Inspect and advance synthetic development
+
+Read the current development age and journal head using the original habitat
+profile, including any custom `--dt-ns`. In scripted and developmental fixture
+motor modes, `advance` records one lifecycle event at the current tick. Supply
+the `journal_head` returned by `status` to guard against concurrent writes.
+
+```sh
+.venv-habitat/bin/python -m mojum_aquarium.aquarium_development status --db habitat.sqlite
+.venv-habitat/bin/python -m mojum_aquarium.aquarium_development advance \
+  --db habitat.sqlite --expected-head "$JOURNAL_HEAD" --months 1 --reason "fixture maturation"
+```
+
 ### Back up and verify a running Aquarium
 
 Use the habitat environment to export a consistent SQLite copy, including
