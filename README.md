@@ -210,3 +210,36 @@ original profile options to both commands.
 For a custom virtual timestep, pass the same `--dt-ns` value to habitat creation,
 resume, backup export and verification. For example, `--dt-ns 20000000`
 selects 20 ms per tick. The default is 10 ms.
+
+### Export a private trace for offline inspection
+
+Use the habitat's original profile and tick duration. The exporter replays a
+consistent SQLite snapshot, verifies the expected journal head when supplied,
+and writes the selected frames and a checksum footer to a new local JSONL file.
+Use the receipt's `next_tick` for the next segment when `has_more` is true.
+
+```sh
+.venv-habitat/bin/python -m mojum_aquarium.aquarium_trace_export \
+  --db habitat.sqlite --expected-head "$JOURNAL_HEAD" --output segment.jsonl \
+  --start-tick 0 --frame-limit 100 --allow-private-export
+```
+
+The output contains unencrypted private simulation data. Without a range the
+command exports the entire history, up to 5,000 frames and 24 MiB.
+
+### Name a habitat resident
+
+Read the current identity with the installed Aquarium interpreter. To assign a
+display name once, use the head from the checkpoint or status receipt you
+reviewed. Another journal write invalidates that head.
+
+```sh
+.venv-habitat/bin/python -m mojum_aquarium.aquarium_identity status --db habitat.sqlite
+.venv-habitat/bin/python -m mojum_aquarium.aquarium_identity assign \
+  --db habitat.sqlite --expected-head "$JOURNAL_HEAD" \
+  --display-name "Mira" --actor-id operator
+```
+
+Use the original habitat profile, including `--dt-ns` for a custom clock.
+Scripted and developmental-fixture habitats accept naming events. Local-cell
+habitats support read-only identity status.
