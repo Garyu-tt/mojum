@@ -141,6 +141,22 @@ leaves the input ledger intact.
 
 ## Run the V2 Aquarium habitat
 
+For an offline installation, download the `mojum-aquarium-wheels-<commit>`
+artifact from a successful **V2 installed Aquarium habitat** run in GitHub
+Actions. Extract it and open a terminal in the directory containing
+`requirements.txt`. The archive includes Core, the pinned GENESIS provider
+and Aquarium. Use Python 3.11, 3.12 or 3.13.
+
+```sh
+python -m venv .venv-habitat
+.venv-habitat/bin/python -m pip install --no-index --require-hashes -r requirements.txt
+.venv-habitat/bin/mojum-aquarium --db habitat.sqlite --ticks 3
+.venv-habitat/bin/mojum-aquarium --db habitat.sqlite --ticks 1
+```
+
+On Windows, use the executables in `.venv-habitat\Scripts`. The second
+invocation resumes the same journal at tick 4.
+
 From this checkout, build the Core, the pinned GENESIS provider and the
 Aquarium plugin into one wheel directory, then install them in a fresh
 environment. The example uses a new journal and resumes it in a second process.
