@@ -220,6 +220,55 @@ def check_offline_assets(python, work, checkout, *, from_artifact):
     print(f"INSTALLED_AQUARIUM_OFFLINE_HTML_OK os={os.name} assets={len(cases)}")
 
 
+def check_authored_room(python, host, aquarium, work):
+    """Validate a room draft, then keep its identity through a cold host restart."""
+    draft = work / "authored room # % \u0436.json"
+    original = ('{"schema":"mojum.world.point-room-draft/1",'
+                '"width":5,"height":4,"obstacles":[[2,1,0.1,2]],"start":[1,2]}')
+    draft.write_text(original, encoding="utf-8")
+    raw = subprocess.check_output(
+        [str(python), "-I", "-m", "mojum_aquarium.room_spec", str(draft), "--format", "json"],
+        cwd=work, timeout=60,
+    )
+    report = json.loads(raw)
+    summary = report["summary"]
+    if (not report["valid"] or report["errors"] or
+            (summary["width"], summary["height"], summary["obstacle_count"],
+             summary["start"], summary["number_tokens_preserved"]) != ("5", "4", 1, ["1", "2"], True)):
+        raise RuntimeError("Installed room validator did not preserve the authored draft")
+
+    journal = work / "authored journal \u0436.sqlite3"
+    control = work / "authored direct.sqlite3"
+    common = ("--room-file", str(draft), "--neural-mode", "disabled")
+    host_options = (*common, "--interval-ms", "20")
+    first = checkpoint(host, work, journal, 1, *host_options)
+    resumed = checkpoint(host, work, journal, 2, *host_options,
+                         "--expected-head", first["journal_head"])
+    direct = checkpoint(host, work, control, 3, *host_options)
+    head = resumed["journal_head"]
+    if ((first["start_tick"], first["end_tick"], first["journal_events"],
+         resumed["start_tick"], resumed["end_tick"], resumed["journal_events"])
+            != (0, 1, 2, 1, 3, 4) or head != direct["journal_head"]):
+        raise RuntimeError("Authored room did not resume as the same journal")
+    replay = (*common, "--motor-mode", "developmental_fixture",
+              "--sensory-mode", "toy_probe", "--sensory-scene", "empty",
+              "--temporal-mode", "range_guided")
+    saved = checkpoint(aquarium, work, journal, 0, *replay, "--expected-head", head)
+    if saved != checkpoint(aquarium, work, control, 0, *replay, "--expected-head", head):
+        raise RuntimeError("Authored-room cold checkpoint diverged from uninterrupted control")
+
+    changed = work / "different room \u0436.json"
+    changed.write_text(original.replace('"width":5', '"width":6'), encoding="utf-8")
+    refused = launcher_result(host, work, journal, 1, "--room-file", str(changed),
+                              "--neural-mode", "disabled", "--interval-ms", "20",
+                              "--expected-head", head)
+    if refused.returncode != 2 or refused.stdout:
+        raise RuntimeError("Installed host did not reject a changed room")
+    if saved != checkpoint(aquarium, work, journal, 0, *replay, "--expected-head", head):
+        raise RuntimeError("Changed-room rejection modified the committed journal")
+    print(f"INSTALLED_AQUARIUM_AUTHORED_ROOM_OK os={os.name} ticks=3 events=4")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--wheelhouse", type=Path, help="Use an existing hashed artifact without rebuilding")
@@ -266,6 +315,7 @@ def main():
         print(f"INSTALLED_AQUARIUM_TRANSFER_OK os={os.name} cases=2")
         check_backup_trace(python, launcher, work, journal, resumed)
         check_offline_assets(python, work, checkout, from_artifact=options.wheelhouse is not None)
+        check_authored_room(python, host, launcher, work)
 
 
 if __name__ == "__main__":
