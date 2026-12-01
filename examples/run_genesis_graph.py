@@ -9,11 +9,11 @@ from mojum_core.loader import load_registry
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def main():
-    lock = json.loads((ROOT / "examples/genesis_demo.lock.json").read_bytes())
-    plugin, = lock["plugins"]
-    revision = plugin["revision"]
+LOCK = ROOT / "examples/genesis_demo.lock.json"
+GRAPH = ROOT / "integration_tests/fixtures/genesis_smoke_graph.json"
 
+
+def plugin_bundle(revision):
     def blob(path):
         return subprocess.check_output(
             ["git", "cat-file", "blob", f"{revision}:{path}"], cwd=ROOT
@@ -25,9 +25,13 @@ def main():
     except subprocess.CalledProcessError as exc:
         raise SystemExit(f"Cannot read pinned GENESIS bundle. Run: git fetch origin {revision}") from exc
 
-    registry = load_registry(lock, {plugin["id"]: (manifest, source)})
-    graph = ROOT / "integration_tests/fixtures/genesis_smoke_graph.json"
-    executor = registry.executor(json.loads(graph.read_bytes()))
+    return manifest, source
+
+
+def run(lock, bundle, graph):
+    plugin, = lock["plugins"]
+    registry = load_registry(lock, {plugin["id"]: bundle})
+    executor = registry.executor(graph)
     for _ in range(4):
         result = executor.step()
         phenotype = result["outputs"]["g"]["phenotype"]
@@ -36,6 +40,12 @@ def main():
             "heartbeat_bpm": phenotype["parameters"]["heartbeat_bpm"],
             "applied_events": phenotype["applied_acquisition_ids"],
         }))
+
+
+def main():
+    lock = json.loads(LOCK.read_bytes())
+    bundle = plugin_bundle(lock["plugins"][0]["revision"])
+    run(lock, bundle, json.loads(GRAPH.read_bytes()))
 
 
 if __name__ == "__main__":
