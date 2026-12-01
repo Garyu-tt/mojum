@@ -18,19 +18,66 @@ def run(*command, cwd):
     )
 
 
-def checkpoint(launcher, workspace, journal, ticks, *options):
+def launcher_result(launcher, workspace, journal, ticks, *options):
     env = {key: value for key, value in os.environ.items()
            if key.upper() not in {"PYTHONHOME", "PYTHONPATH"}}
-    result = subprocess.run(
+    return subprocess.run(
         [str(launcher), "--db", str(journal), "--ticks", str(ticks), *options],
         cwd=workspace, capture_output=True, text=True,
         encoding="utf-8", env=env, timeout=60,
     )
+
+
+def checkpoint(launcher, workspace, journal, ticks, *options):
+    result = launcher_result(launcher, workspace, journal, ticks, *options)
     if result.returncode:
         raise RuntimeError(
-            f"Installed Aquarium exited {result.returncode}: {result.stderr.strip()}"
+            f"Installed {launcher.name} exited {result.returncode}: {result.stderr.strip()}"
         )
     return json.loads(result.stdout)
+
+
+def check_paced_host(host, aquarium, work):
+    """Check the installed host launcher and Aquarium's shared journal format."""
+    journal = work / "paced restart \u0436.sqlite3"
+    control = work / "paced control.sqlite3"
+    host_options = ("--interval-ms", "20", "--dt-ns", "25000000")
+    replay_options = ("--motor-mode", "developmental_fixture",
+                      "--sensory-mode", "toy_probe", "--temporal-mode", "range_guided",
+                      "--dt-ns", "25000000")
+
+    first = checkpoint(host, work, journal, 2, *host_options)
+    resumed = checkpoint(host, work, journal, 3, *host_options,
+                         "--expected-head", first["journal_head"])
+    direct = checkpoint(host, work, control, 5, *host_options)
+    for status, start, end in ((first, 0, 2), (resumed, 2, 5), (direct, 0, 5)):
+        if ((status["start_tick"], status["end_tick"], status["committed_ticks"],
+             status["journal_events"], status["virtual_dt_ns"],
+             status["wall_interval_ms"], status["stop_reason"], status["schema"])
+                != (start, end, end - start, end + 1, 25_000_000, 20, "completed",
+                    "mojum.portable-host.run/2")):
+            raise RuntimeError("The installed host did not report the expected paced session")
+    if (resumed["journal_head"] != direct["journal_head"]
+            or first["journal_head"] == resumed["journal_head"]):
+        raise RuntimeError("Anchored host continuation diverged from the uninterrupted run")
+
+    # Read the complete committed state with the other installed entry point.
+    saved = checkpoint(aquarium, work, journal, 0, *replay_options,
+                       "--expected-head", resumed["journal_head"])
+    if (saved["tick"], saved["stored_events"], saved["sim_time_ns"]) != (5, 6, 125_000_000):
+        raise RuntimeError("The installed host did not preserve the custom virtual clock")
+    if saved != checkpoint(aquarium, work, control, 0, *replay_options,
+                           "--expected-head", direct["journal_head"]):
+        raise RuntimeError("Aquarium cold checkpoint differs after paced host continuation")
+
+    stale = launcher_result(host, work, journal, 1, *host_options,
+                            "--expected-head", first["journal_head"])
+    if stale.returncode != 2 or stale.stdout:
+        raise RuntimeError("The installed host did not reject the stale anchor")
+    if saved != checkpoint(aquarium, work, journal, 0, *replay_options,
+                           "--expected-head", resumed["journal_head"]):
+        raise RuntimeError("Rejected paced continuation changed committed history")
+    print(f"INSTALLED_PACED_HOST_OK os={os.name} ticks=5 events=6 stale_anchor_rejected=1")
 
 
 def build_wheelhouse(checkout, work):
@@ -83,6 +130,7 @@ def main():
         scripts = habitat / ("Scripts" if os.name == "nt" else "bin")
         python = scripts / ("python.exe" if os.name == "nt" else "python")
         launcher = scripts / ("mojum-aquarium.exe" if os.name == "nt" else "mojum-aquarium")
+        host = scripts / ("mojum-host.exe" if os.name == "nt" else "mojum-host")
         run(python, "-I", "-m", "pip", "install", "--no-index",
             "--require-hashes", "-r", manifest, cwd=wheels)
         run(python, "-I", "-m", "pip", "check", cwd=work)
@@ -98,6 +146,7 @@ def main():
         if checkpoint(launcher, work, journal, 0, "--expected-head", resumed["journal_head"]) != resumed:
             raise RuntimeError("Zero-tick reopen changed the expected checkpoint")
         print(f"INSTALLED_AQUARIUM_RESTART_OK os={os.name} ticks=5 events=6")
+        check_paced_host(host, launcher, work)
 
         # Exercise the installed transfer's platform-specific publication
         # path with short synthetic v2B journals, without external fixtures.
