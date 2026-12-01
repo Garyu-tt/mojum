@@ -27,7 +27,7 @@ import json
 import math
 import re
 
-from .local_cell_sense import (
+from mojum_compat.local_cell_sense import (
     ACTIONS, MAX_EPISODE_TICKS, Proprioception, STEP_METERS,
 )
 from mojum_compat.world_room import Room, advance, initial_state

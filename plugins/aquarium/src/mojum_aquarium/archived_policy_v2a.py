@@ -9,7 +9,7 @@ from __future__ import annotations
 import copy
 import re
 
-from .local_cell_sense import (
+from mojum_compat.local_cell_sense import (
     ACTIONS, DevelopmentError, MAX_EPISODE_TICKS, MAX_ZONES,
     Proprioception, STEP_METERS,
 )

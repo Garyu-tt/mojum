@@ -33,14 +33,14 @@ from .cell_policy_v3_escape import (
     MAX_CONSECUTIVE_RESTS as V3_ESCAPE_MAX_CONSECUTIVE_RESTS,
     SCHEMA as V3_ESCAPE_SCHEMA,
 )
-from .cell_policy_v4 import CellExplorerV4, SCHEMA as V4_SCHEMA
-from .epoch_sense_v2 import (
+from mojum_compat.cell_policy_v4 import CellExplorerV4, SCHEMA as V4_SCHEMA
+from mojum_compat.epoch_sense_v2 import (
     EPOCH_TICKS,
     EpochProprioception,
     MAX_ABSOLUTE_TICKS,
     SCHEMA as EPOCH_SENSE_SCHEMA,
 )
-from .local_cell_sense import Proprioception
+from mojum_compat.local_cell_sense import Proprioception
 from mojum_core.graph import GraphError, load_graph
 from mojum_core.graph import validate as validate_graph
 from .room_draft_runtime import load_runtime_room

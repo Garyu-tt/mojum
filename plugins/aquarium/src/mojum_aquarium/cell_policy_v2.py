@@ -13,7 +13,7 @@ import copy
 import math
 import re
 
-from .local_cell_sense import (
+from mojum_compat.local_cell_sense import (
     ACTIONS, STEP_METERS, MAX_EPISODE_TICKS, Proprioception,
 )
 
