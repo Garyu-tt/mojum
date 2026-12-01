@@ -178,6 +178,12 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p 'test_aquarium_v3_escape*.py' -v
+      - name: Verify installed Graph v1 native wire and endpoint admission
+        run: |
+          cd "$RUNNER_TEMP"
+          for suite in test_graph_native_admission test_graph_malformed_endpoints test_graph_malformed_node_kinds; do
+            "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/$suite.py" -v
+          done
       - name: Verify installed neural shadow prediction and acquisition admission
         run: |
           cd "$RUNNER_TEMP"
