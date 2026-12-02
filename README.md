@@ -1381,6 +1381,24 @@ The manifest checks describe local immutable assets and are intended for
 locally controlled directories. VRM policy evaluates metadata, and the pose
 interpolator is a read-only visualization helper.
 
+### Find the offline VRM pose projector
+
+The Aquarium wheel includes the standalone `data/vrm_pose_projector.mjs`
+module. Locate the installed resource with the Aquarium interpreter:
+
+```python
+from importlib.resources import files
+
+projector = files("mojum_aquarium").joinpath("data", "vrm_pose_projector.mjs")
+assert projector.is_file()
+```
+
+The module projects recorded synthetic joint angles onto a caller's
+already-loaded avatar, with explicit bindings. It changes visual bone
+rotations only, and can reset the avatar's original rest pose for replay.
+It loads no assets, imports no dependencies, and is not wired into the live
+viewer or any device.
+
 ### Name a habitat resident
 
 Read the current identity with the installed Aquarium interpreter. To assign a
