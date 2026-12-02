@@ -1348,6 +1348,23 @@ These offline synthetic-data reports do not send commands to devices or
 modify the Aquarium journal. The continuity audit expresses positions and
 step limits in radians and treats wraparound only when explicitly declared.
 
+### Compare synthetic twins at a chosen tick
+
+With the Aquarium wheel and its dependencies installed, run the example from
+this checkout:
+
+```sh
+python -I examples/twin_study_demo.py
+```
+
+The example creates two independent GENESIS ledgers from one template, records
+observer-supplied art scores of 420 and 350 at tick 1, and marks a meeting at
+tick 2. Its JSON comparison reports a score difference of 70 and identical
+gene values at tick 2. The study lives in memory. To resume it, serialize the
+study object as JSON and pass the decoded snapshot to
+`mojum_aquarium.twin_study.validate_study`. Updates take the study's current
+revision and return the next snapshot.
+
 ### Inspect and update the simulated GENESIS ledger
 
 For an existing scripted habitat, read the ledger status with the Aquarium
