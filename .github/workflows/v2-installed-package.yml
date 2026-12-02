@@ -31,6 +31,7 @@ jobs:
           "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_mesh_contract.py" MeshContractTests -v
           "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_motor_gate.py" MotorGateTests -v
           "$RUNNER_TEMP/wheel-env/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/tests" -p 'test_spinal_cpg*.py' -v
+          "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_cerebellar_homeostasis.py" -v
           "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/audit_journal_handles.py"
           "$RUNNER_TEMP/wheel-env/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/tests" -p 'test_world_room*.py'
           "$RUNNER_TEMP/wheel-env/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/tests" -p 'test_neural*.py'

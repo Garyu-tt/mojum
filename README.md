@@ -555,6 +555,32 @@ It is a synthetic point-room diagnostic, with full deterministic replay still
 performed by Aquarium when reopening the journal. On Windows the installed
 tool is `.venv-habitat\Scripts\mojum-aquarium-mobility.exe`.
 
+### Resume synthetic posture and load regulation
+
+The Core wheel includes two opt-in CPU simulations. `mojum_compat.cerebellar_coordination`
+computes a bounded posture correction from synthetic posture, velocity, and support
+errors. `mojum_compat.autonomic_homeostasis` computes arousal, rest drive, and
+internal rhythm from synthetic energy, load, and thermal deviation. Each advances
+on logical ticks and saves its own state. The example resumes the posture simulation
+from a JSON snapshot at tick 1:
+
+```python
+import json
+from mojum_compat import cerebellar_coordination as coord
+
+profile = coord.default_profile(enabled=True)
+state = coord.initial_state(revision=7)
+sample = coord.CoordinationObservation(
+    schema=coord.OBSERVATION_SCHEMA, classification=coord.CLASSIFICATION,
+    tick=0, revision=7, posture_error_milli=1000, velocity_error_milli=0,
+    support_error_milli=0, fault=False,
+)
+state, result = coord.step(profile, state, sample, tick=0)
+assert result.correction_milli == -50
+saved = json.dumps(coord.snapshot(profile, state))
+assert coord.restore(profile, json.loads(saved), minimum_next_tick=1) == state
+```
+
 ### Replay a bilateral waveform as virtual joint targets
 
 With the Core wheel installed, the following example advances a synthetic oscillator
