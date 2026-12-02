@@ -553,6 +553,15 @@ def main():
             raise RuntimeError("Installed graph audit replaced an existing export")
         print(f"INSTALLED_CORE_GRAPH_AUDIT_CLI_OK os={os.name}")
 
+        fixture_cli = scripts / ("mojum-fixture" + executable_suffix)
+        fixture = installed_command_result(fixture_cli, work, "--ticks", "2")
+        if fixture.returncode or fixture.stderr:
+            raise RuntimeError(f"Installed fixture CLI failed: {fixture.stderr!r}")
+        report = json.loads(fixture.stdout)
+        if report["tick"] != 2 or report["last_episode"] is None:
+            raise RuntimeError("Installed fixture CLI did not report two ticks and an episode")
+        print(f"INSTALLED_CORE_LEGACY_FIXTURE_OK os={os.name} ticks=2")
+
         # Exercise the accepted bootstrap invariants on both installed paths.
         tests = checkout / "plugins" / "aquarium" / "tests"
         run(python, "-I", tests / "test_aquarium.py", "-v",

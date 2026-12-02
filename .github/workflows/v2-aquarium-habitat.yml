@@ -252,6 +252,10 @@ jobs:
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_neural.py" -v
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_acquisition_tick_types.py" -v
+      - name: Verify installed legacy graph CLI JSON contracts
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p test_graph_cli_json.py -v
       - name: Verify installed Graph v1 strict root and lossless wire semantics
         run: |
           cd "$RUNNER_TEMP"
