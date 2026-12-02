@@ -440,6 +440,13 @@ def main():
         print(f"INSTALLED_AQUARIUM_RESTART_OK os={os.name} ticks=5 events=6")
         check_paced_host(host, launcher, inspector, work)
 
+        # Check that both installed startup paths leave ordinary SQLite files alone.
+        preflight_tests = checkout / "plugins" / "aquarium" / "tests" / "test_aquarium_cli_preflight.py"
+        run(python, "-I", preflight_tests, "-v",
+            "AquariumCliPreflightTests.test_startup_clis_refuse_unrelated_sqlite_and_allow_blank_or_owned_store",
+            cwd=work)
+        print(f"INSTALLED_AQUARIUM_DB_ADMISSION_OK os={os.name} startup_clis=2")
+
         # Exercise the installed transfer's platform-specific publication
         # path with short synthetic v2B journals, without external fixtures.
         transfer_tests = checkout / "plugins" / "aquarium" / "tests" / "test_v2a_v2b_migration.py"
