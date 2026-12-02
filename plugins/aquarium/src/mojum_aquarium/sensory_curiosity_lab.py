@@ -63,7 +63,7 @@ class SensoryPlay:
         self.model = ContactAssociations()
         self.rng = rng_seed
         self.tick = 0
-        self.manifest = {
+        self._manifest = {
             "schema": SCHEMA, "agent_id": self.agent_id,
             "graph_sha256": self.graph_hash, "scene": self.scene.manifest(),
             "start": list(self.start), "dt_ns": dt_ns, "rng_seed": rng_seed,
@@ -78,7 +78,7 @@ class SensoryPlay:
         if existing.exists() or existing.is_symlink():
             if first is None:
                 raise CuriosityError("existing sensory journal lacks bootstrap")
-            expected = self._event("sensory.bootstrap", "sensory-bootstrap", self.manifest, 0)
+            expected = self._event("sensory.bootstrap", "sensory-bootstrap", self._manifest, 0)
             if canonical(first) != canonical(expected):
                 raise CuriosityError("incompatible sensory play bootstrap")
         # A new bootstrap is authorized only at the empty head. Existing
@@ -87,7 +87,7 @@ class SensoryPlay:
         self.store = LocalNoosphere(db_path, self.agent_id)
         try:
             if self.store.count() == 0:
-                self._append("sensory.bootstrap", "sensory-bootstrap", self.manifest, 0)
+                self._append("sensory.bootstrap", "sensory-bootstrap", self._manifest, 0)
             self._replay()
         except BaseException:
             self.store.close()
@@ -98,6 +98,11 @@ class SensoryPlay:
 
     def __exit__(self, *_):
         self.close()
+
+    @property
+    def manifest(self):
+        """Return a detached view of the journal bootstrap manifest."""
+        return copy.deepcopy(self._manifest)
 
     @property
     def graph(self):
@@ -192,7 +197,7 @@ class SensoryPlay:
             if first is None:
                 raise CuriosityError("incomplete sensory journal")
             if canonical(first["event"]) != canonical(self._event(
-                "sensory.bootstrap", "sensory-bootstrap", self.manifest, 0,
+                "sensory.bootstrap", "sensory-bootstrap", self._manifest, 0,
             )):
                 raise CuriosityError("incompatible sensory play bootstrap")
             last_hash = first["event_hash"]

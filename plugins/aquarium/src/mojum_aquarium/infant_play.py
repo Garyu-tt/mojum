@@ -219,7 +219,7 @@ class InfantPlay:
         self.agent_id = agent_id
         self._dt_ns = dt_ns
         self.tick = 0
-        self.manifest = {
+        self._manifest = {
             "schema": SCHEMA, "agent_id": agent_id, "graph_sha256": self.graph_hash,
             "model_schema": MODEL_SCHEMA, "seed": seed, "dt_ns": dt_ns,
             "room": {"width": self.room.width, "height": self.room.height,
@@ -235,18 +235,23 @@ class InfantPlay:
         if existing.exists() or existing.is_symlink():
             if first is None:
                 raise InfantError("existing infant journal lacks bootstrap")
-            expected = self._event("infant.bootstrap", "infant-bootstrap", self.manifest, 0)
+            expected = self._event("infant.bootstrap", "infant-bootstrap", self._manifest, 0)
             if canonical(first) != canonical(expected):
                 raise InfantError("incompatible infant bootstrap")
         self._committed_head = EMPTY_HEAD
         self.store = LocalNoosphere(db_path, agent_id)
         try:
             if self.store.count() == 0:
-                self._append("infant.bootstrap", "infant-bootstrap", self.manifest, 0)
+                self._append("infant.bootstrap", "infant-bootstrap", self._manifest, 0)
             self._replay()
         except BaseException:
             self.store.close()
             raise
+
+    @property
+    def manifest(self):
+        """Return a detached view of the journal bootstrap manifest."""
+        return copy.deepcopy(self._manifest)
 
     @property
     def graph(self):
@@ -379,7 +384,7 @@ class InfantPlay:
             if first is None:
                 raise InfantError("incomplete infant memory")
             bootstrap = self._event(
-                "infant.bootstrap", "infant-bootstrap", self.manifest, 0,
+                "infant.bootstrap", "infant-bootstrap", self._manifest, 0,
             )
             if canonical(first["event"]) != canonical(bootstrap):
                 raise InfantError("infant bootstrap does not match this organism")
@@ -409,7 +414,7 @@ class InfantPlay:
             "schema": "mojum.infant.checkpoint/1", "tick": self.tick,
             "agent_id": self.agent_id, "world_revision": self.world.revision,
             "motor_memory": self.model.snapshot(), "journal_head": self._committed_head,
-            "manifest_sha256": digest(self.manifest),
+            "manifest_sha256": digest(self._manifest),
             "trust": "checksum_only_not_authenticated",
         }
         if self.store.head() != state["journal_head"]:
