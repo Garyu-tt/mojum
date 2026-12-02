@@ -183,9 +183,10 @@ class SpartanInflightAuditTests(unittest.TestCase):
     def test_fifo_input_rejected_without_hanging_cli(self):
         path = self.path.with_suffix(".fifo")
         os.mkfifo(path)
+        runner = (Path(__file__).resolve().parents[1] / "src" / "mojum_compat"
+                  / "spartan_inflight_audit.py")
         run = subprocess.run(
-            [sys.executable, "-I", "-m", "mojum_compat.spartan_inflight_audit",
-             "--input", str(path)],
+            [sys.executable, "-I", str(runner), "--input", str(path)],
             text=True, capture_output=True, check=False, timeout=5,
         )
         self.assertEqual(run.returncode, 2, run.stderr)
