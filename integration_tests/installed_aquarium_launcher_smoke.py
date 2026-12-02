@@ -705,6 +705,8 @@ def main():
             "-v", cwd=work)
         print(f"INSTALLED_NOOSPHERE_ARCHIVE_CLI_OK os={os.name} cases=3")
 
+        run(python, "-I", checkout / "integration_tests/installed_offline_optional_smoke.py", cwd=work)
+
         graph_cli = scripts / ("mojum-graph-audit" + executable_suffix)
         graph_fixture = checkout / "plugins" / "aquarium" / "src" / "mojum_aquarium" / "data" / "first_loop.json"
         upgraded, restored = work / "graph.audit-v2.json", work / "graph.restored-v1.json"
