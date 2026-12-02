@@ -389,6 +389,22 @@ Supply trusted, stable snapshots and independently verified archive metadata.
 Retention results are candidates for operator review. The planner performs no
 file operations or deletion.
 
+### Check an archive member manifest without opening files
+
+The installed Core compatibility package can check a list of relative member
+names and return them in order. It rejects ambiguous names and collisions
+before any caller performs filesystem operations.
+
+```python
+from mojum_compat.archive_path_admission import admit_member_paths
+
+members = ["segments/0001.jsonl", "metadata/manifest.json"]
+assert admit_member_paths(members) == tuple(members)
+```
+
+This checks names only. It does not read or extract an archive, inspect
+symlinks, or guarantee that a member remains inside an extraction root.
+
 ### Check a private archive encryption declaration
 
 The Core compatibility wheel validates a declaration, not an archive or its
