@@ -270,6 +270,39 @@ class AquariumDevelopmentCliTests(unittest.TestCase):
                       neural_mode="disabled", read_only=True) as aquarium:
             self.receipt(result, "advance", aquarium.checkpoint(), 4)
 
+    def test_explicit_seed_at_legacy_limit_replays_and_advances(self):
+        before = self.birth()
+        self.quiescent_delete_mode()
+        seed_file = self.root / "seed-at-limit.json"
+        encoded = json.dumps(SEED, ensure_ascii=False).encode("utf-8")
+        boundary = encoded + b" " * (256 * 1024 - len(encoded))
+        seed_file.write_bytes(boundary)
+        anchor = ("--expected-head", before["journal_head"])
+        options = ("--genome", seed_file, *anchor)
+        inventory = self.inventory()
+        self.receipt(self.run_cli("status", *options), "status", before, 3)
+        self.assertEqual(self.inventory(), inventory)
+
+        for data, diagnostic in (
+            (boundary + b" ", b"256 KiB input limit"),
+            (b'{"schema": "first", "schema": "second"}', b"duplicate key"),
+            (b'{"schema": NaN}', b"finite canonical numbers"),
+        ):
+            with self.subTest(diagnostic=diagnostic):
+                seed_file.write_bytes(data)
+                inventory = self.inventory()
+                result = self.run_cli("advance", *options, "--months", 1)
+                self.assert_rejected(result)
+                self.assertIn(diagnostic, result.stderr)
+                self.assertEqual(self.inventory(), inventory)
+
+        seed_file.write_bytes(boundary)
+        advanced = self.run_cli("advance", *options, "--months", 1)
+        after = self.snapshot()
+        self.receipt(advanced, "advance", after, 4)
+        self.assertEqual(after["development_months"], before["development_months"] + 1)
+        self.assertEqual(after["tick"], before["tick"])
+
     def test_custom_room_and_developmental_controller_resume(self):
         room_file = self.root / "room.json"
         room_file.write_text(json.dumps({
