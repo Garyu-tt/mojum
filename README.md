@@ -96,6 +96,43 @@ When resuming a run started with an external ledger, pass that ledger again.
 Whitespace and key order may change between runs. The provider verifies its
 content before any trace or cursor is emitted.
 
+### Inspect the non-executable graph-v2 and nested editor envelopes
+
+The installed Core compatibility package keeps the frozen V1 graph-v2 audit
+and its nested React Flow/Rete projection. The validators use the six legacy
+fixture node kinds and preserve the original V1 graph digest. The V2 envelope
+is an offline audit representation.
+
+```python
+from mojum_compat.graph_v2 import upgrade_v1, validate_v2, downgrade_v2
+from mojum_compat.graph_editor_nested import export_nested_editor, import_nested_editor
+
+source = {
+    "schema": "mechanicus.universal-graph/1", "id": "fixture", "revision": "r1",
+    "nodes": [{"id": "genome", "kind": "genesis.seed", "config": {"bpm": 60},
+               "notes": {"purpose": "synthetic fixture"}}],
+    "edges": [],
+}
+parent = upgrade_v1(source)
+assert validate_v2(parent)["execution"] == "NOT_SUPPORTED"
+assert downgrade_v2(parent) == source
+child = upgrade_v1(dict(source, revision="child-r1"))
+containers = [{
+    "id": "nested-seed", "parent_node": "genome", "child_graph": child,
+    "position": {"x": 20, "y": 40},
+    "portals": [{"id": "seed-out", "direction": "output", "node": "genome",
+                 "port": "genome", "child_node": "genome", "child_port": "genome",
+                 "type": "genome/1"}],
+}]
+wire = export_nested_editor(parent, containers, "reactflow")
+result = import_nested_editor(wire, expected_revision="r1", expected_sha256=wire["source_sha256"])
+assert result["execution"] == "NOT_PERFORMED"
+assert result["containers"][0]["id"] == "nested-seed"
+```
+
+V1 graphs continue through the existing executable Core validator. Upgraded
+and nested envelopes can be verified and projected without running the graphs.
+
 ### Observe later acquisitions
 
 Use `--ticks N` to emit ticks 0 through N-1 in any trace mode. On resume,
