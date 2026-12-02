@@ -559,6 +559,9 @@ def main():
         check_offline_assets(designer, viewer, work, checkout, from_artifact=options.wheelhouse is not None)
         check_authored_room(checker, host, launcher, work)
         check_mobility_audit(mobility, launcher, work)
+        for name in ("test_world_surface.py", "test_world_temperature.py"):
+            run(python, "-I", tests / name, "-v", cwd=work)
+        print(f"INSTALLED_AQUARIUM_SURFACE_TEMPERATURE_OK os={os.name} suites=2")
 
         if options.real_viewer:
             browser_smoke = checkout / "plugins/aquarium/tests/smoke_real_chromium_viewer.py"

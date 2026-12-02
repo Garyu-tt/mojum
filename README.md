@@ -270,6 +270,33 @@ The functions operate on explicitly supplied integer millimetres. Room-draft
 validation and runtime coordinates continue to use their existing metre-based
 contracts.
 
+### Inspect synthetic surface and temperature metadata
+
+The standalone surface map looks up a patch by integer millimetre coordinates
+and checks its fixture room revision. The temperature report samples explicit
+synthetic sources at a virtual tick. Neither API changes movement, physical
+contact, simulated body state or the Aquarium journal.
+
+```python
+from mojum_aquarium.world_surface import SurfaceMap, SurfacePatch, observe_surface
+from mojum_aquarium.world_temperature import observe_temperature
+
+revision = "a" * 64  # synthetic fixture revision
+patch = SurfacePatch("tile", "wood", 0, 0, 1000, 1000, 720, 80, 0)
+surface = SurfaceMap(revision, 4000, 4000, (patch,))
+observed = observe_surface(surface, x_mm=100, y_mm=200, tick=0,
+                           expected_room_revision=revision)
+assert observed["material_id"] == "wood" and observed["observation_only"]
+
+report = observe_temperature(
+    sources=[{"id": "source", "x_mm": 0, "y_mm": 0, "delta_milli_c": 20_000,
+              "decay_milli_c_per_tick": 0, "observed_tick": 0}],
+    points=[{"id": "sample", "x_mm": 1000, "y_mm": 0}],
+    baseline_milli_c=20_000, tick=0, consent=True,
+)
+assert report.observations[0].temperature_milli_c == 30_000
+```
+
 ### Run a deterministic point-room episode
 
 Use the Aquarium environment's Python interpreter to evaluate displacement
