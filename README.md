@@ -602,6 +602,14 @@ saved = json.dumps(coord.snapshot(profile, state))
 assert coord.restore(profile, json.loads(saved), minimum_next_tick=1) == state
 ```
 
+### Replay delayed synthetic contact signals
+
+With the Core wheel installed, run `python -I examples/replay_sensory_routes.py`
+from the checkout. The example maps one synthetic arm contact onto two logical
+routes and takes a snapshot while both deliveries are pending. The resumed queue
+delivers C5 at tick 2 and C6 at tick 4, matching the uninterrupted run.
+The example profile supplies the route delays in simulation ticks.
+
 ### Replay a bilateral waveform as virtual joint targets
 
 With the Core wheel installed, the following example advances a synthetic oscillator
