@@ -515,6 +515,9 @@ def main():
             raise RuntimeError("Zero-tick reopen changed the expected checkpoint")
         print(f"INSTALLED_AQUARIUM_RESTART_OK os={os.name} ticks=5 events=6")
         check_paced_host(host, launcher, inspector, work)
+        thermal_test = checkout / "plugins" / "aquarium" / "tests" / "test_world_thermal.py"
+        run(python, "-I", thermal_test, "-v", cwd=work)
+        print(f"INSTALLED_AQUARIUM_AMBIENT_THERMAL_OK os={os.name}")
 
         # Check that both installed startup paths leave ordinary SQLite files alone.
         preflight_tests = checkout / "plugins" / "aquarium" / "tests" / "test_aquarium_cli_preflight.py"
