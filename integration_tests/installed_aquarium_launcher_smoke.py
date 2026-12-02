@@ -526,6 +526,12 @@ def main():
             cwd=work)
         print(f"INSTALLED_AQUARIUM_DB_ADMISSION_OK os={os.name} startup_clis=2")
 
+        # Exercise the actual installed Core archive alias on legacy consoles.
+        run(python, "-I", "-m", "unittest", "discover", "-s", checkout / "tests",
+            "-p", "test_physical_segment_archive.py", "-k", "SegmentArchiveCLIStdoutTests",
+            "-v", cwd=work)
+        print(f"INSTALLED_NOOSPHERE_ARCHIVE_CLI_OK os={os.name} cases=3")
+
         # Exercise the accepted bootstrap invariants on both installed paths.
         tests = checkout / "plugins" / "aquarium" / "tests"
         run(python, "-I", tests / "test_aquarium.py", "-v",
