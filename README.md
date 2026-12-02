@@ -671,6 +671,23 @@ observation, info = episode.reset(seed=17, start=start)
 observation, reward, terminated, truncated, info = episode.step((0.1, 0.0))
 ```
 
+### Evaluate the isolated bounded-rest motor-play profile
+
+Run the archived deterministic profile on five fixed synthetic point-room
+fixtures with the Aquarium environment's Python interpreter:
+
+```bash
+python -I -m mojum_aquarium.motor_play_v2_eval --ticks 240
+```
+
+The JSON report includes attempts, measured blocked outcomes, successful moves,
+longest consecutive rest streak and trace digests. To select a single fixture,
+add `--fixture canonical` (repeatable); the default evaluates all five. The
+profile's own snapshot uses `mojum.developmental.motor-play/2` and is limited
+to 9,999 logical observations. This is a standalone toy-room evaluation;
+it leaves the live Aquarium's v1 policy, journal and replay path separate
+and controls no device.
+
 ### Read synthetic point-room observations
 
 The installed Aquarium package also provides four cardinal range readings and
