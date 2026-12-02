@@ -20,6 +20,7 @@ import tempfile
 from .aquarium import Aquarium, AquariumError, MOTOR_MODES, load_cli_room
 from .cli_seed import load_seed_file
 from .cli_sensory_scene import SENSORY_SCENE_CHOICES, resolve_sensory_scene
+from .cli_storage import journal_is_locked
 from mojum_core.graph import load_graph
 from mojum_compat.noosphere import STORE_SCHEMA, _open_readonly
 from mojum_compat.noosphere import _read_first_event
@@ -302,6 +303,8 @@ def main():
                                       expected_sha256=args.expected_sha256,
                                       expected_tick=args.expected_tick, **options)
     except (ValueError, OSError, sqlite3.Error) as exc:
+        if journal_is_locked(exc):
+            parser.exit(1, f"{parser.prog}: cannot access --db SQLite journal: database is busy or locked\n")
         parser.error(str(exc))
     print(json.dumps(result, sort_keys=True, allow_nan=False))
 

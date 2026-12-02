@@ -19,6 +19,7 @@ from .cell_policy_v3_escape import (
     REPROBE_BLOCKED_BEFORE_REST as V3E_REPROBE_BLOCKED_BEFORE_REST,
     SCHEMA as V3_ESCAPE_SCHEMA,
 )
+from .cli_storage import journal_is_locked
 from mojum_compat.cell_policy_v4 import SCHEMA as V4_SCHEMA
 from .developmental import SCHEMA as MOTOR_PLAY
 from mojum_compat.epoch_sense_v2 import EPOCH_TICKS, SCHEMA as EPOCH_SENSE_SCHEMA
@@ -534,6 +535,8 @@ def main():
     try:
         info = inspect_journal(args.db, external_expected_head=args.expected_head)
     except NoosphereError as error:
+        if journal_is_locked(error):
+            parser.exit(1, f"{parser.prog}: cannot access --db SQLite journal: database is busy or locked\n")
         parser.error(str(error))
     print(json.dumps(info, sort_keys=True))
 

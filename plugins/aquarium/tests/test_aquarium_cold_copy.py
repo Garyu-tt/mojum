@@ -141,6 +141,65 @@ class ColdAquariumCopyTests(unittest.TestCase):
                 self.assertEqual(self.source.read_bytes(), original)
                 self.assertEqual(self.exported.read_bytes(), backup)
 
+    def test_readonly_journal_clis_recover_after_exclusive_writer(self):
+        with Aquarium(self.source, SEED, GRAPH) as aquarium:
+            aquarium.step()
+            aquarium.step()
+            before = aquarium.checkpoint()
+        head = before["journal_head"]
+        original = self.source.read_bytes()
+        trace = self.root / "trace.jsonl"
+        commands = (
+            ("aquarium_wire", "--db", self.source, "--expected-head", head),
+            ("aquarium_cold_copy", "export", "--db", self.source, "--output", self.exported),
+            ("aquarium_trace_export", "--db", self.source, "--output", trace,
+             "--allow-private-export", "--expected-head", head),
+        )
+
+        def invoke(module, *options):
+            return subprocess.run(
+                [sys.executable, "-I", "-m", f"mojum_aquarium.{module}", *map(str, options)],
+                cwd=self.root, capture_output=True, encoding="utf-8", timeout=30,
+            )
+
+        with closing(sqlite3.connect(self.source)) as writer:
+            writer.execute("PRAGMA locking_mode=EXCLUSIVE")
+            writer.execute("BEGIN EXCLUSIVE")
+            for command in commands:
+                with self.subTest(module=command[0]):
+                    result = invoke(*command)
+                    self.assertEqual(result.returncode, 1, result.stderr)
+                    self.assertEqual(result.stdout, "")
+                    self.assertIn("cannot access --db SQLite journal: database is busy or locked", result.stderr)
+                    self.assertNotIn("Traceback", result.stderr)
+                    self.assertFalse(self.exported.exists())
+                    self.assertFalse(trace.exists())
+        self.assertEqual(self.source.read_bytes(), original)
+        self.assertEqual(list(self.root.glob(".mojum-cold-copy-*")), [])
+        self.assertEqual(list(self.root.glob(".mojum-private-trace-*")), [])
+
+        # A normal WAL writer does not prevent committed-snapshot reads.
+        receipts = []
+        with closing(sqlite3.connect(self.source)) as writer:
+            writer.execute("BEGIN IMMEDIATE")
+            for command in commands:
+                with self.subTest(module=command[0]):
+                    result = invoke(*command)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    receipt = json.loads(result.stdout)
+                    self.assertEqual(receipt["journal_head"], head)
+                    receipts.append(receipt)
+        self.assertEqual((receipts[0]["frames"], receipts[0]["events"]), (2, 3))
+        self.assertEqual((receipts[2]["frames"], receipts[2]["event_count"]), (2, 3))
+        self.assertEqual(self.source.read_bytes(), original)
+        verified = invoke("aquarium_cold_copy", "verify", "--db", self.exported,
+                          "--expected-head", head, "--expected-tick", "2",
+                          "--expected-sha256", receipts[1]["db_sha256"])
+        self.assertEqual(verified.returncode, 0, verified.stderr)
+        self.assertEqual(json.loads(verified.stdout)["journal_head"], head)
+        with Aquarium(self.source, SEED, GRAPH, read_only=True) as aquarium:
+            self.assertEqual(aquarium.checkpoint(), before)
+
     def test_concurrent_growth_does_not_change_the_admitted_backup(self):
         real_connect = sqlite3.connect
         source = self.source.resolve()
