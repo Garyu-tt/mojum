@@ -757,6 +757,16 @@ declared arithmetic admits the requested workers. See
 `docs/CPU_LEGION_MULTIHOST_CAPACITY_R01.md` for the schema, exit codes and
 operational boundary.
 
+### Estimate bounded GPU group capacity from synthetic inputs
+
+The installed Core helper `mojum_compat.gpu_capacity_placement.exact_placement`
+takes a dict of up to twelve device indices mapped to declared free MiB and
+returns disjoint groups of indices under the requested per-device reserve,
+model budget, group-size and replica limits. The exact planner maximizes
+replica count and then minimizes devices and unused per-group capacity, with
+an index-order tie break. It does not probe devices, attest compatibility,
+generate commands, reserve resources, or start a service.
+
 ### Authenticate an offline agent heartbeat envelope
 
 The installed Core compatibility package can sign and verify bounded,
