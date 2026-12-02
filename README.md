@@ -1673,6 +1673,22 @@ For a custom virtual timestep, pass the same `--dt-ns` value to habitat creation
 resume, backup export and verification. For example, `--dt-ns 20000000`
 selects 20 ms per tick. The default is 10 ms.
 
+### Audit the optional-integration catalog
+
+The Core wheel ships a static catalog of planned optional integrations. The
+audit command validates its size, schema, complete issue map, HTTPS package
+origins and license gates without importing or installing any candidate
+package.
+
+```sh
+mojum-optional-integrations
+mojum-optional-integrations --json > optional-integrations.json
+```
+
+Every entry remains optional and the bundled catalog keeps default activation
+disabled. Advancing an entry beyond `planned` requires an explicitly approved
+license review in the input catalog.
+
 ### Replay optional synthetic sensory experiences
 
 The installed Aquarium library includes an opt-in fixture diary for scripted
