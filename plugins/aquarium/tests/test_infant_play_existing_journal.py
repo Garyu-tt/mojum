@@ -15,6 +15,7 @@ from unittest.mock import patch
 
 import mojum_aquarium.infant_play as infant_module
 from mojum_aquarium.infant_play import InfantPlay
+from mojum_aquarium.sensory_curiosity_lab import SensoryPlay
 from mojum_compat.noosphere import LocalNoosphere
 from mojum_aquarium.aquarium import Aquarium
 from mojum_compat.world_room import Room
@@ -82,12 +83,15 @@ class InfantExistingJournalTests(unittest.TestCase):
                 self._reject_without_write(path)
 
     def test_incompatible_history_is_rejected_before_writable_open(self):
-        for kind in ("owner", "seed", "clock", "room", "different_lab"):
+        for kind in ("owner", "seed", "clock", "room", "different_lab", "sensory_lab"):
             with self.subTest(kind=kind):
                 path = self.directory / f"{kind}.sqlite3"
                 if kind == "different_lab":
                     with Aquarium(path, SEED, GRAPH, agent_id=ACTOR) as habitat:
                         habitat.step()
+                elif kind == "sensory_lab":
+                    with SensoryPlay(path, GRAPH, agent_id=ACTOR) as sensory:
+                        sensory.step()
                 else:
                     with InfantPlay(path, GRAPH) as infant:
                         infant.step()
@@ -98,6 +102,7 @@ class InfantExistingJournalTests(unittest.TestCase):
                     "clock": {"dt_ns": 20_000_000},
                     "room": {"room": Room(6, 6)},
                     "different_lab": {},
+                    "sensory_lab": {},
                 }[kind]
                 self._reject_without_write(path, **options)
 
