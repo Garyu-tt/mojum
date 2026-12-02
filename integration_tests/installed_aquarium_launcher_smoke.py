@@ -532,6 +532,27 @@ def main():
             "-v", cwd=work)
         print(f"INSTALLED_NOOSPHERE_ARCHIVE_CLI_OK os={os.name} cases=3")
 
+        graph_cli = scripts / ("mojum-graph-audit" + executable_suffix)
+        graph_fixture = checkout / "plugins" / "aquarium" / "src" / "mojum_aquarium" / "data" / "first_loop.json"
+        upgraded, restored = work / "graph.audit-v2.json", work / "graph.restored-v1.json"
+        for operation, source, output in (
+            ("audit", graph_fixture, ()),
+            ("upgrade", graph_fixture, ("--output", upgraded)),
+            ("downgrade", upgraded, ("--output", restored)),
+        ):
+            receipt = installed_command_result(graph_cli, work, operation, "--input", source, *output)
+            if (receipt.returncode or receipt.stderr
+                    or json.loads(receipt.stdout)["execution"] != "NOT_PERFORMED"):
+                raise RuntimeError(f"Installed graph audit {operation} failed: {receipt.stderr!r}")
+        if json.loads(restored.read_bytes()) != json.loads(graph_fixture.read_bytes()):
+            raise RuntimeError("Installed graph audit did not round-trip the original fixture")
+        saved_graph = upgraded.read_bytes()
+        duplicate = installed_command_result(graph_cli, work, "upgrade", "--input", graph_fixture,
+                                             "--output", upgraded)
+        if duplicate.returncode != 2 or duplicate.stdout or upgraded.read_bytes() != saved_graph:
+            raise RuntimeError("Installed graph audit replaced an existing export")
+        print(f"INSTALLED_CORE_GRAPH_AUDIT_CLI_OK os={os.name}")
+
         # Exercise the accepted bootstrap invariants on both installed paths.
         tests = checkout / "plugins" / "aquarium" / "tests"
         run(python, "-I", tests / "test_aquarium.py", "-v",
