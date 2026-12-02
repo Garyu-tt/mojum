@@ -19,6 +19,7 @@ from mojum_compat import gpu_legion_artifact_check as artifact
 
 SECURE_DESCRIPTOR_FLAGS = ("O_NOFOLLOW", "O_CLOEXEC", "O_NONBLOCK")
 HAS_SECURE_DESCRIPTOR_FLAGS = all(hasattr(os, name) for name in SECURE_DESCRIPTOR_FLAGS)
+HAS_LOCAL_FILE_SUPPORT = os.name == "nt" or HAS_SECURE_DESCRIPTOR_FLAGS
 
 
 class ArtifactCheckTests(unittest.TestCase):
@@ -26,14 +27,14 @@ class ArtifactCheckTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
         self.data = b"GGUF" + b"\x00\x01\x02\x03" * 137
-        self.file = self.root / "model.gguf"
+        self.file = self.root / "модель_日本語.gguf"
         self.file.write_bytes(self.data)
         self.digest = hashlib.sha256(self.data).hexdigest()
 
     def tearDown(self):
         self.temp.cleanup()
 
-    @unittest.skipUnless(HAS_SECURE_DESCRIPTOR_FLAGS, "secure POSIX descriptors required")
+    @unittest.skipUnless(HAS_LOCAL_FILE_SUPPORT, "secure local file opening required")
     def test_valid_exact_artifact_receipt_not_runtime_claim(self):
         receipt = artifact.verify(self.file, self.digest, len(self.data))
         self.assertTrue(receipt["verified"])
@@ -42,20 +43,20 @@ class ArtifactCheckTests(unittest.TestCase):
         self.assertFalse(receipt["runtime_compatible"])
         self.assertFalse(receipt["independent_source_authenticated"])
 
-    @unittest.skipUnless(HAS_SECURE_DESCRIPTOR_FLAGS, "secure POSIX descriptors required")
+    @unittest.skipUnless(HAS_LOCAL_FILE_SUPPORT, "secure local file opening required")
     def test_reject_corrupted_content_same_size(self):
         self.file.write_bytes(self.data[:-1] + b"\xff")
         with self.assertRaisesRegex(artifact.ArtifactError, "SHA-256 mismatch"):
             artifact.verify(self.file, self.digest, len(self.data))
 
-    @unittest.skipUnless(HAS_SECURE_DESCRIPTOR_FLAGS, "secure POSIX descriptors required")
+    @unittest.skipUnless(HAS_LOCAL_FILE_SUPPORT, "secure local file opening required")
     def test_reject_not_gguf_even_with_matching_hash(self):
         data = b"NOPE" + self.data[4:]
         self.file.write_bytes(data)
         with self.assertRaisesRegex(artifact.ArtifactError, "GGUF magic"):
             artifact.verify(self.file, hashlib.sha256(data).hexdigest(), len(data))
 
-    @unittest.skipUnless(HAS_SECURE_DESCRIPTOR_FLAGS, "secure POSIX descriptors required")
+    @unittest.skipUnless(HAS_LOCAL_FILE_SUPPORT, "secure local file opening required")
     def test_reject_truncation_and_expected_size_mismatch(self):
         with self.assertRaisesRegex(artifact.ArtifactError, "size mismatch"):
             artifact.verify(self.file, self.digest, len(self.data) + 1)
@@ -99,7 +100,7 @@ class ArtifactCheckTests(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(artifact.ArtifactError):
                 artifact.verify(self.file, self.digest, bad)
 
-    @unittest.skipUnless(HAS_SECURE_DESCRIPTOR_FLAGS, "secure POSIX descriptors required")
+    @unittest.skipUnless(HAS_LOCAL_FILE_SUPPORT, "secure local file opening required")
     def test_cli_success_is_read_only(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
@@ -123,7 +124,7 @@ class ArtifactCheckTests(unittest.TestCase):
         for missing in SECURE_DESCRIPTOR_FLAGS:
             flags = {name: 0 for name in SECURE_DESCRIPTOR_FLAGS if name != missing}
             platform = SimpleNamespace(
-                fspath=os.fspath, open=Mock(side_effect=AssertionError("unexpected open")),
+                name="posix", fspath=os.fspath, open=Mock(side_effect=AssertionError("unexpected open")),
                 **flags,
             )
             with self.subTest(missing=missing), patch.object(artifact, "os", platform):
@@ -155,7 +156,7 @@ class ArtifactCheckTests(unittest.TestCase):
             )
 
         result = run_console(self.digest)
-        if HAS_SECURE_DESCRIPTOR_FLAGS:
+        if HAS_LOCAL_FILE_SUPPORT:
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stderr, b"")
             self.assertEqual(json.loads(result.stdout), {
