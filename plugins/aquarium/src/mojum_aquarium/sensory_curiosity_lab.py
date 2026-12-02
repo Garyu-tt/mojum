@@ -46,12 +46,12 @@ class SensoryPlay:
         if type(dt_ns) is not int or not 1000 <= dt_ns <= 1_000_000_000:
             raise CuriosityError("invalid virtual clock")
         validate_graph(graph, ports=PORTS)
-        self.graph = detached(graph)
-        validate_graph(self.graph, ports=PORTS)
-        kinds = {n["kind"]: n["id"] for n in self.graph["nodes"]}
+        self._graph = detached(graph)
+        validate_graph(self._graph, ports=PORTS)
+        kinds = {n["kind"]: n["id"] for n in self._graph["nodes"]}
         if "sensory.interoception" not in kinds:
             raise CuriosityError("heartbeat sensory graph required")
-        self.graph_hash = digest(self.graph)
+        self.graph_hash = digest(self._graph)
         self.sensory_id = kinds["sensory.interoception"]
         self.scene = scene if scene is not None else ToyScene()
         if not isinstance(self.scene, ToyScene) or len(start) != 2:
@@ -99,6 +99,11 @@ class SensoryPlay:
     def __exit__(self, *_):
         self.close()
 
+    @property
+    def graph(self):
+        """Return a detached view of the graph pinned to this journal."""
+        return copy.deepcopy(self._graph)
+
     def close(self):
         self.store.close()
 
@@ -120,7 +125,7 @@ class SensoryPlay:
 
     def _calculate(self):
         heartbeat = evaluate_fixture_tick(
-            self.graph, self.tick, self.dt_ns,
+            self._graph, self.tick, self.dt_ns,
         )[self.sensory_id]["sensory"]
         if heartbeat["observed_at_ns"] != self.tick * self.dt_ns:
             raise CuriosityError("inconsistent virtual heartbeat")

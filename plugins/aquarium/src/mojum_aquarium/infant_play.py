@@ -204,11 +204,11 @@ class InfantPlay:
         if type(dt_ns) is not int or not 1_000 <= dt_ns <= 1_000_000_000:
             raise InfantError("invalid virtual clock")
         validate_graph(graph, ports=PORTS)
-        kinds = {node["kind"]: node["id"] for node in graph["nodes"]}
+        self._graph = copy.deepcopy(graph)
+        kinds = {node["kind"]: node["id"] for node in self._graph["nodes"]}
         if "sensory.interoception" not in kinds:
             raise InfantError("interoception input absent")
-        self.graph = copy.deepcopy(graph)
-        self.graph_hash = digest(self.graph)
+        self.graph_hash = digest(self._graph)
         self.sensory_id = kinds["sensory.interoception"]
         self.room = room if room is not None else Room(4, 4, ((2, 1, .1, 2),))
         if not isinstance(self.room, Room) or len(start) != 2:
@@ -247,6 +247,11 @@ class InfantPlay:
             self.store.close()
             raise
 
+    @property
+    def graph(self):
+        """Return a detached view of the graph pinned to this journal."""
+        return copy.deepcopy(self._graph)
+
     def close(self):
         self.store.close()
 
@@ -275,7 +280,7 @@ class InfantPlay:
         return new_head
 
     def _calculate(self):
-        outputs = evaluate_fixture_tick(self.graph, self.tick, self.dt_ns)
+        outputs = evaluate_fixture_tick(self._graph, self.tick, self.dt_ns)
         sensory = outputs[self.sensory_id]["sensory"]
         if sensory.get("observed_at_ns") != self.tick * self.dt_ns:
             raise InfantError("non-monotone sensory tick")
