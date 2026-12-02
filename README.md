@@ -270,6 +270,25 @@ assert result.selected == ("room",)
 assert dict(result.deferred)["package"] == "DEPENDENCY_NOT_MERGED"
 ```
 
+### Claim local QA jobs across processes
+
+Workers sharing a local SQLite database can enqueue a job once, claim it for
+a bounded lease, renew it while working, and complete it with the current
+lease token. An expired lease makes the job eligible for another worker while
+attempts remain. The queue persists metadata and payloads across restarts.
+The caller runs the job and supplies a stable idempotency key for retries.
+
+```python
+from mojum_compat.qa_work_queue import QAWorkQueue
+
+with QAWorkQueue("review-jobs.sqlite3") as queue:
+    job, inserted = queue.enqueue("fixture:rev1", "review", {"revision": 1})
+    lease = queue.claim("worker-a", lease_seconds=60)
+    if lease is not None:
+        # Perform the work for lease.job before recording success.
+        queue.complete(lease.job.id, lease.token)
+```
+
 ### Inspect a CI evidence snapshot offline
 
 The Core compatibility wheel checks that caller-supplied results cover the
