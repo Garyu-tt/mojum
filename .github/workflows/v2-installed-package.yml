@@ -41,6 +41,17 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/wheel-env/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/tests" -p 'test_segmented_noosphere*.py' -v
+      - name: Verify installed sealed archive export, verification and recovery
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/wheel-env/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/tests" -p 'test_physical_segment_archive.py' -v
+      - name: Restore 102400 events from sealed archive files
+        if: matrix.python-version == '3.12'
+        env:
+          MOJUM_PHYSICAL_ARCHIVE_100K_STRESS: '1'
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/wheel-env/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/tests" -p 'test_physical_segment_archive_100k.py' -v
       - name: Test editable install from outside the checkout
         run: |
           set -eu

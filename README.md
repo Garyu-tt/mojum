@@ -156,6 +156,30 @@ with SegmentedNoosphere(path, owner, segment_size=4096, read_only=True) as journ
 
 Aquarium habitat journals use the separate `LocalNoosphere` format.
 
+### Recover a segmented journal from sealed archive files
+
+With Core installed, export full segments to an owner-only directory. Supply
+the current source head and original segment size. The receipt reports the
+`sealed_head` and how many events remain in the unfinished segment. Those
+events still require the source database. Archive files contain plaintext.
+
+```sh
+mkdir -m 700 sealed
+python -m mojum_compat.segment_archive_cli export --db journal.sqlite \
+  --agent-id "$OWNER" --segment-size 4096 --archive-dir sealed \
+  --expected-source-head "$SOURCE_HEAD" --include-private
+```
+
+Save the receipt's `sealed_head` separately. With the archive and that
+trusted value, verify the sealed history and restore it into a new SQLite file:
+
+```sh
+python -m mojum_compat.segment_archive_cli verify --archive-dir sealed \
+  --expected-sealed-head "$SEALED_HEAD"
+python -m mojum_compat.segment_archive_cli restore --archive-dir sealed \
+  --expected-sealed-head "$SEALED_HEAD" --new-db recovered.sqlite
+```
+
 ## Run the V2 Aquarium habitat
 
 For an offline installation, download the `mojum-aquarium-wheels-<commit>`
