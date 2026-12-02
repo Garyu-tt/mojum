@@ -1,6 +1,7 @@
 """Bounded foreground host tests against the current Aquarium ABI."""
 
 from contextlib import closing, redirect_stderr, redirect_stdout
+from copy import deepcopy
 from io import StringIO
 import json
 from importlib.resources import files
@@ -264,6 +265,62 @@ class PortableHostTests(unittest.TestCase):
                 run = self.invoke(*opts)
                 self.assertNotEqual(run.returncode, 0)
                 self.assertFalse(self.db.exists(), run.stdout + run.stderr)
+
+    def test_graph_admission_reports_usage_error_without_touching_journal(self):
+        graph = dict(deepcopy(GRAPH), revision="host-graph-preflight-fixture")
+        invalid_endpoint = deepcopy(graph)
+        invalid_endpoint["edges"][0]["from"]["node"] = "missing"
+        invalid_light = deepcopy(graph)
+        next(node for node in invalid_light["nodes"]
+             if node["kind"] == "world.room")["config"]["light"] = "invalid"
+        cases = (
+            ("wrong-schema", dict(graph, schema="wrong-schema"),
+             "invalid genome or graph input: Unsupported or absent graph schema"),
+            ("non-object", [],
+             "invalid genome or graph input: Graph v1 requires a native root object"),
+            ("unknown-endpoint", invalid_endpoint,
+             "invalid genome or graph input: Edge references absent node"),
+            ("invalid-execution-config", invalid_light, "graph cannot execute"),
+        )
+        graph_path = self.root / "graph.json"
+        options = ("--graph", str(graph_path))
+
+        def snapshot_files():
+            return {path.name: path.read_bytes() for path in self.root.iterdir()}
+
+        def reject_cases(*extra):
+            for name, value, diagnostic in cases:
+                with self.subTest(case=name, existing=self.db.exists()):
+                    graph_path.write_text(json.dumps(value), encoding="utf-8")
+                    before = snapshot_files()
+                    rejected = self.invoke("--ticks", "1", *options, *extra)
+                    self.assertEqual(rejected.returncode, 2, rejected.stderr)
+                    self.assertEqual(rejected.stdout, "")
+                    self.assertIn(diagnostic, rejected.stderr)
+                    self.assertNotIn("Traceback", rejected.stderr)
+                    self.assertEqual(snapshot_files(), before)
+
+        reject_cases()
+        self.assertFalse(self.db.exists())
+        graph_path.write_text(json.dumps(graph), encoding="utf-8")
+        started = self.invoke("--ticks", "1", *options)
+        self.assertEqual(started.returncode, 0, started.stderr)
+        first = json.loads(started.stdout)
+        self.assertEqual((first["start_tick"], first["end_tick"], first["journal_events"]), (0, 1, 2))
+        anchor = ("--expected-head", first["journal_head"])
+
+        reject_cases(*anchor)
+        graph_path.write_text(json.dumps(graph), encoding="utf-8")
+        resumed = self.invoke("--ticks", "1", *options, *anchor)
+        self.assertEqual(resumed.returncode, 0, resumed.stderr)
+        continued = json.loads(resumed.stdout)
+        self.assertEqual((continued["start_tick"], continued["end_tick"],
+                          continued["journal_events"]), (1, 2, 3))
+
+        control = self.invoke("--db", str(self.root / "control.sqlite3"),
+                              "--ticks", "2", *options)
+        self.assertEqual(control.returncode, 0, control.stderr)
+        self.assertEqual(json.loads(control.stdout)["journal_head"], continued["journal_head"])
 
     def test_locked_journal_reports_storage_error_and_resumes(self):
         first = self.invoke("--ticks", "1")
