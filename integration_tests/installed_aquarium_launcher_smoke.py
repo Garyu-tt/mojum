@@ -466,13 +466,14 @@ def main():
         tests = checkout / "plugins" / "aquarium" / "tests"
         run(python, "-I", tests / "test_aquarium.py", "-v",
             "AquariumIntegrationTests.test_admitted_clock_cannot_change_mid_journal",
+            "AquariumIntegrationTests.test_admitted_runtime_selectors_cannot_change_mid_journal",
             cwd=work)
         graph_tests = tests / "test_aquarium_graph_execution_admission.py"
         run(python, "-I", graph_tests, "-v",
             "AquariumGraphExecutionAdmissionTests.test_graph_reader_and_caller_cannot_change_pinned_execution",
             "AquariumGraphExecutionAdmissionTests.test_configuration_views_preserve_manifest_identity_and_cold_continuation",
             cwd=work)
-        print(f"INSTALLED_AQUARIUM_PINNED_BOOTSTRAP_OK os={os.name} cases=3")
+        print(f"INSTALLED_AQUARIUM_PINNED_BOOTSTRAP_OK os={os.name} cases=4")
 
         # Exercise the installed transfer's platform-specific publication
         # path with short synthetic v2B journals, without external fixtures.
