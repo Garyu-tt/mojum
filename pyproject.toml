@@ -13,6 +13,7 @@ license-files = ["LICENSE"]
 dependencies = []
 
 [project.scripts]
+mojum-graph-audit = "mojum_compat.graph_audit_cli:main"
 mojum-planar-kinematics = "mojum_compat.planar_kinematics_cli:main"
 mojum-noosphere-archive = "mojum_compat.segment_archive_cli:cli"
 

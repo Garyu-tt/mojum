@@ -133,6 +133,20 @@ assert result["containers"][0]["id"] == "nested-seed"
 V1 graphs continue through the existing executable Core validator. Upgraded
 and nested envelopes can be verified and projected without running the graphs.
 
+To work with a local trusted fixture without executing it, use the installed
+`mojum-graph-audit` command (also available as
+`python -I -m mojum_compat.graph_audit_cli`):
+
+```sh
+mojum-graph-audit audit --input graph.json
+mojum-graph-audit upgrade --input graph.json --output new-v2.json
+mojum-graph-audit downgrade --input new-v2.json --output restored-v1.json
+```
+
+Audit prints counts and digests, not node contents. The export operations
+require new filenames in a directory you control and may carry private graph
+metadata; the visibility labels are not access control.
+
 ### Observe later acquisitions
 
 Use `--ticks N` to emit ticks 0 through N-1 in any trace mode. On resume,
