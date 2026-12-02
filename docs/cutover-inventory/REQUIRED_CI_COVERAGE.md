@@ -2,6 +2,12 @@
 
 Evidence for #1589 and #1543, not a release or branch-protection decision.
 
+The [#1804 P0 scope correction](P0_DEVELOPMENT_AUTOMATION_RETIREMENT_20261203.md)
+reclassifies exact frozen development-automation test paths as intentionally
+retired from active V2. Use its explicit-scope inventory procedure for
+new release evidence. The following pinned path and CI records document
+the historical cutover and remain reproducible in the original mode.
+
 ## Frozen test paths at 5d481cf, 2026-12-02
 
 This path inventory is pinned to accepted integration

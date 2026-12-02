@@ -35,3 +35,9 @@ identify the accepted test paths and remaining migration review.
 
 See the [55e1e8e follow-up](POST_5D481CF_TEST_EVIDENCE.md) for a later
 pinned snapshot and the controller wire assertion disposition.
+
+The [#1804 P0 development-automation retirement inventory](P0_DEVELOPMENT_AUTOMATION_RETIREMENT_20261203.md)
+records the 2026-12-03 product scope correction, exact retired paths,
+mixed-use review candidates and explicit-scope test inventory procedure.
+Use the revised scope for subsequent release evidence while preserving
+all of the historical pinned snapshots above.

@@ -692,10 +692,10 @@ def main():
         run(python, "-I", "-m", "pip", "install", "--no-index",
             "--require-hashes", "-r", manifest, cwd=wheels)
         run(python, "-I", "-m", "pip", "check", cwd=work)
+        run(python, "-I", checkout / "integration_tests/installed_product_scope_smoke.py", cwd=work)
         run(python, "-I", checkout / "integration_tests/installed_gpu_placement_smoke.py", cwd=work)
         run(python, "-I", checkout / "integration_tests/installed_local_cpu_capacity_smoke.py", cwd=work)
         run(python, "-I", checkout / "integration_tests/installed_gpu_canary_smoke.py", cwd=work)
-        run(python, "-I", checkout / "integration_tests/installed_gpu_fanout_smoke.py", cwd=work)
 
         journal = work / "cold restart \u0436.sqlite3"
         first = checkpoint(launcher, work, journal, 2)
@@ -712,8 +712,6 @@ def main():
         check_infant_play(infant_play, work)
         check_school_fixtures(python, school, school_verify, work)
         check_vrm_pose_projector(vrm_pose_projector, work)
-        run(python, "-I", checkout / "integration_tests/installed_spartan_inflight_audit_smoke.py",
-            cwd=work)
         # Reuse the standalone sensory journal's positive cold-replay contracts
         # against the same installed wheels, including the exact-size graph.
         run(python, "-I", checkout / "plugins/aquarium/tests/test_sensory_curiosity_lab.py", "-v",

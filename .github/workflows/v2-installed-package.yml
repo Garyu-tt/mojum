@@ -112,12 +112,6 @@ jobs:
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_cpu_legion_capacity.py" -v
           "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/integration_tests/installed_local_cpu_capacity_smoke.py"
-      - name: Verify installed multi-host capacity advisory
-        run: |
-          cd "$RUNNER_TEMP"
-          "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_cpu_legion_multihost_capacity.py" -v
-          "$RUNNER_TEMP/wheel-env/bin/mojum-multihost-capacity" --inventory "$GITHUB_WORKSPACE/examples/cpu_legion_inventory.example.json" --target 16 --require-full > multi-host-plan.json
-          "$RUNNER_TEMP/wheel-env/bin/python" -I -c 'import json; report = json.load(open("multi-host-plan.json", encoding="utf-8")); assert report["admitted"] == 16 and report["unplaced"] == 0'
       - name: Verify installed offline GPU placement advisory
         run: |
           cd "$RUNNER_TEMP"
@@ -130,20 +124,10 @@ jobs:
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_gpu_legion_canary.py" -v
           "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/integration_tests/installed_gpu_canary_smoke.py"
-      - name: Verify installed loopback GPU fanout
-        run: |
-          cd "$RUNNER_TEMP"
-          "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_gpu_legion_fanout.py" -v
-          "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/integration_tests/installed_gpu_fanout_smoke.py"
       - name: Verify installed offline GGUF artifact integrity
         run: |
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_gpu_legion_artifact_check.py" -v
-      - name: Verify installed Spartan in-flight audit
-        run: |
-          cd "$RUNNER_TEMP"
-          "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_spartan_inflight_audit.py" -v
-          "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/integration_tests/installed_spartan_inflight_audit_smoke.py"
       - name: Verify installed offline agent heartbeat envelope
         run: |
           cd "$RUNNER_TEMP"
@@ -157,28 +141,10 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_pettingzoo_episode.py" -v
-      - name: Verify installed offline CI evidence evaluator
+      - name: Verify retired development tooling is absent
         run: |
           cd "$RUNNER_TEMP"
-          "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_qa_pr_snapshot.py" -v
-          "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_qa_ci_evidence.py" -v
-          "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_qa_lifecycle.py" -v
-          "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_qa_runnable_selection.py" -v
-          "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_qa_work_queue.py" -v
-      - name: Verify installed offline PR queue triage
-        run: |
-          cd "$RUNNER_TEMP"
-          "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_pr_queue_triage.py" -v
-          "$RUNNER_TEMP/wheel-env/bin/mojum-pr-queue-triage" --help
-      - name: Verify installed independent review evidence evaluator
-        run: |
-          cd "$RUNNER_TEMP"
-          "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_independent_review_gate.py" -v
-      - name: Verify installed exact-head merge preflight
-        run: |
-          cd "$RUNNER_TEMP"
-          "$RUNNER_TEMP/wheel-env/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/tests" -p 'test_merge_gate*.py' -v
-          "$RUNNER_TEMP/wheel-env/bin/mojum-merge-gate" --help
+          "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/integration_tests/installed_product_scope_smoke.py"
       - name: Verify installed offline delivery contract
         run: |
           cd "$RUNNER_TEMP"
