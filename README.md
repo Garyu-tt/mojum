@@ -289,6 +289,32 @@ with QAWorkQueue("review-jobs.sqlite3") as queue:
         queue.complete(lease.job.id, lease.token)
 ```
 
+### Admit a public pull-request snapshot offline
+
+The installed Core boundary validates bounded caller-supplied GitHub metadata
+and returns a detached record with a deterministic consistency digest. The
+caller remains responsible for fetching and authenticating the metadata.
+
+```python
+from mojum_compat.qa_pr_snapshot import admit_pr_snapshot
+
+snapshot = admit_pr_snapshot({
+    "repository": "Garyu-tt/mojum", "number": 1765, "state": "open",
+    "draft": False, "merged": False, "mergeable": True,
+    "base_ref": "integration/v2-cutover", "base_sha": "a" * 40,
+    "head_ref": "feature/example", "head_sha": "b" * 40,
+    "created_at": "2026-12-02T12:00:00Z",
+    "updated_at": "2026-12-02T12:01:00Z",
+    "dependencies": [1764],
+})
+assert snapshot.repository == "garyu-tt/mojum"
+assert snapshot.dependencies == (1764,)
+assert len(snapshot.digest) == 64
+```
+
+The admission function performs no filesystem, network, claim or merge action.
+Its digest detects content changes within the admitted record.
+
 ### Inspect a CI evidence snapshot offline
 
 The Core compatibility wheel checks that caller-supplied results cover the
