@@ -230,16 +230,21 @@ Write the bundled editor to a new local file. Open it in your browser, place
 the start point and obstacles, then save the draft as `room.json`.
 
 ```sh
-.venv-habitat/bin/python -m mojum_aquarium.room_designer --output designer.html
+.venv-habitat/bin/mojum-room-designer --output designer.html
 ```
 
 Validate the draft and start a journal with the installed tools. To resume
 that journal later, pass the same room geometry and runtime profile.
 
 ```sh
-.venv-habitat/bin/python -m mojum_aquarium.room_spec room.json --format json
+.venv-habitat/bin/mojum-room-check room.json --format json
 .venv-habitat/bin/mojum-aquarium --db habitat.sqlite --room-file room.json --ticks 3
 ```
+
+On Windows, the same room tools are installed as
+`.venv-habitat\Scripts\mojum-room-designer.exe` and
+`.venv-habitat\Scripts\mojum-room-check.exe`. The existing Python module
+invocations remain available.
 
 ### Run a deterministic point-room episode
 
