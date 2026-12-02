@@ -1086,6 +1086,34 @@ contains aggregate counts without the learner reference, notes, content or
 artifact hashes. This example does not model learning or transfer and the
 runner performs no persistence, rendering or audio playback.
 
+### Write a private scripted school fixture
+
+The R0.2 scripted runner generates deterministic visual-art or rhythm revisions
+and a five-event private manifest for each independent run. Copy the packaged
+catalog using the installed Aquarium environment's Python interpreter:
+
+```python
+from importlib.resources import files
+
+catalog = files("mojum_aquarium").joinpath("data", "school_catalog_r01.json")
+with open("school_catalog_r01.json", "xb") as output:
+    output.write(catalog.read_bytes())
+```
+
+Then run the standalone command with a new output directory for each fixture:
+
+```sh
+python -I -m mojum_aquarium.school --catalog school_catalog_r01.json --section visual_arts --out art-fixture
+python -I -m mojum_aquarium.school --catalog school_catalog_r01.json --section music --mode frozen_control --out rhythm-control
+```
+
+The first directory contains baseline and revised PPM images. The second
+contains two rhythm JSON files from an independent no-change control. Each
+directory also contains `events.json`, recording logical ticks, scripted
+measurements, artifact hashes and private provenance. The command emits one
+summary receipt and refuses an existing output directory. Both modes are
+synthetic fixtures; their artifacts and manifest remain local and private.
+
 ### Run the synthetic twin lab
 
 From an installed Aquarium environment, create two fresh journals in an
