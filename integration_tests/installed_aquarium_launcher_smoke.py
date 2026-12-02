@@ -536,6 +536,11 @@ def main():
             cwd=work)
         print(f"INSTALLED_AQUARIUM_PINNED_BOOTSTRAP_OK os={os.name} cases=4")
 
+        # Run the recovered offline timing contracts against installed wheels.
+        for module in ("test_development_clock.py", "test_body_observation_liveness.py"):
+            run(python, "-I", tests / module, "-v", cwd=work)
+        print(f"INSTALLED_AQUARIUM_SYNTHETIC_TIMING_OK os={os.name} suites=2")
+
         # Exercise the installed transfer's platform-specific publication
         # path with short synthetic v2B journals, without external fixtures.
         transfer_tests = checkout / "plugins" / "aquarium" / "tests" / "test_v2a_v2b_migration.py"

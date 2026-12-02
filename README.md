@@ -435,6 +435,40 @@ the `journal_head` returned by `status` to guard against concurrent writes.
   --db habitat.sqlite --expected-head "$JOURNAL_HEAD" --months 1 --reason "fixture maturation"
 ```
 
+### Audit standalone virtual timing fixtures
+
+For offline synthetic experiments, the fixed-point development projection
+maintains separate elapsed, maturation and learning-event counters. The
+observation timing audit summarizes one explicitly `PUBLIC_SYNTHETIC` stream
+against caller-supplied sequence and time budgets. Run these examples in the
+installed habitat Python interpreter:
+
+```python
+from mojum_aquarium.development_clock import initial_state, advance, project
+from mojum_aquarium.body_observation_liveness import (
+    OBSERVATION_SCHEMA, audit_observation_liveness,
+)
+
+state = advance(initial_state(), elapsed_ticks=100, development_ticks=50,
+                learning_events=3)
+print(project(state))
+
+frames = [
+    {"schema": OBSERVATION_SCHEMA, "visibility": "PUBLIC_SYNTHETIC",
+     "consent": "explicit", "stream_id": "fixture", "source_id": "synthetic",
+     "sequence": i, "sample_time_ns": i * 10}
+    for i in (1, 2, 3)
+]
+report = audit_observation_liveness(frames, evaluated_at_ns=35,
+                                    max_age_ns=10, max_sample_gap_ns=20)
+assert report.is_live
+```
+
+These are standalone synthetic timing contracts. The existing journal-backed
+Aquarium development command retains its month-based semantics, and the
+reported observation status describes timestamp/sequence consistency of the
+supplied fixture data.
+
 ### Back up and verify a running Aquarium
 
 Use the habitat environment to export a consistent SQLite copy, including
