@@ -389,6 +389,28 @@ Supply trusted, stable snapshots and independently verified archive metadata.
 Retention results are candidates for operator review. The planner performs no
 file operations or deletion.
 
+### Check a private archive encryption declaration
+
+The Core compatibility wheel validates a declaration, not an archive or its
+encryption. This example uses a made-up key reference and placeholder digests;
+it never supplies key material or opens a file.
+
+```python
+from mojum_compat.archive_encryption_profile import SCHEMA, admit_profile, verify_profile
+
+profile = admit_profile({
+    "schema": SCHEMA, "classification": "PRIVATE", "enabled": True,
+    "cipher": "AES-256-GCM", "key_ref": "example-key-reference", "key_version": 1,
+    "nonce_bytes": 12, "tag_bytes": 16, "segment_id": "example-segment",
+    "plaintext_sha256": "a" * 64, "ciphertext_sha256": "b" * 64,
+    "aad_schema": "mojum.archive-aad/1",
+}, private_opt_in=True)
+assert verify_profile(profile)
+```
+
+The digest checks consistency of the declaration only. It does not authenticate
+the source, check key access, verify an archive, or encrypt or decrypt data.
+
 ## Run the V2 Aquarium habitat
 
 For an offline installation, download the `mojum-aquarium-wheels-<commit>`
