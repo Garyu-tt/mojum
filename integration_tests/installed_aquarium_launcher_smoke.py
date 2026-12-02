@@ -48,6 +48,32 @@ def installed_command_result(launcher, work, *options):
     )
 
 
+def check_vrm_pose_projector(exporter, work):
+    """Export the frozen projector through the installed cross-platform console."""
+    target = work / "vrm pose projector ж.mjs"
+    created = installed_command_result(exporter, work, "--output", target)
+    if created.returncode or created.stderr:
+        raise RuntimeError(f"Installed VRM projector export failed: {created.stderr!r}")
+    receipt = json.loads(created.stdout)
+    payload = target.read_bytes()
+    expected = {
+        "schema": "mojum.vrm-pose-projector-export/1",
+        "output": str(target),
+        "bytes": len(payload),
+        "sha256": "8019e818d7db0d873a373f5641b3c060ab17734ecb35da6c304322b96c59c99d",
+        "baseline_revision": "074b14c152c8c5e3291e6e56595255386a751af9",
+        "visual_only": True,
+        "network_performed": False,
+        "simulation_mutated": False,
+    }
+    if receipt != expected or hashlib.sha256(payload).hexdigest() != expected["sha256"]:
+        raise RuntimeError("Installed VRM projector export disagreed with its frozen receipt")
+    repeated = installed_command_result(exporter, work, "--output", target)
+    if repeated.returncode != 2 or repeated.stdout or not repeated.stderr or target.read_bytes() != payload:
+        raise RuntimeError("Installed VRM projector export replaced an existing destination")
+    print(f"INSTALLED_CORE_VRM_POSE_PROJECTOR_OK os={os.name} bytes={len(payload)}")
+
+
 def check_infant_play(launcher, work):
     """Check cold continuation through the real installed fixture entry point."""
     journal = work / "infant restart \u0436.sqlite3"
@@ -661,6 +687,7 @@ def main():
         rigid_cloth_benchmark = scripts / ("mojum-rigid-cloth-benchmark" + executable_suffix)
         school = scripts / ("mojum-school" + executable_suffix)
         school_verify = scripts / ("mojum-school-verify" + executable_suffix)
+        vrm_pose_projector = scripts / ("mojum-vrm-projector-export" + executable_suffix)
         host = scripts / ("mojum-host.exe" if os.name == "nt" else "mojum-host")
         run(python, "-I", "-m", "pip", "install", "--no-index",
             "--require-hashes", "-r", manifest, cwd=wheels)
@@ -684,6 +711,7 @@ def main():
         infant_play = scripts / ("mojum-infant-play" + executable_suffix)
         check_infant_play(infant_play, work)
         check_school_fixtures(python, school, school_verify, work)
+        check_vrm_pose_projector(vrm_pose_projector, work)
         run(python, "-I", checkout / "integration_tests/installed_spartan_inflight_audit_smoke.py",
             cwd=work)
         # Reuse the standalone sensory journal's positive cold-replay contracts

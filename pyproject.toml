@@ -30,6 +30,7 @@ mojum-noosphere-demo = "mojum_compat.noosphere_demo:main"
 mojum-pr-queue-triage = "mojum_compat.pr_queue_triage:main"
 mojum-sqlite-schema-fingerprint = "mojum_compat.sqlite_schema_fingerprint:main"
 mojum-vizdoom-offline = "mojum_compat.vizdoom_offline_navigation:main"
+mojum-vrm-projector-export = "mojum_compat.vrm_pose_projector_asset:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
@@ -40,4 +41,4 @@ include = ["mojum_core", "mojum_compat"]
 namespaces = false
 
 [tool.setuptools.package-data]
-mojum_compat = ["data/first_loop.json", "data/optional_integrations.json"]
+mojum_compat = ["data/first_loop.json", "data/optional_integrations.json", "data/vrm_pose_projector.mjs"]
