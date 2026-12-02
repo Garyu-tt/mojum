@@ -202,13 +202,13 @@ class Aquarium:
             raise AquariumError("temporal_mode must be none or range_guided")
         if temporal_mode == "range_guided" and sensory_mode != "toy_probe":
             raise AquariumError("range_guided requires toy_probe sensory mode")
-        self.temporal_mode = temporal_mode
-        self.motor_mode = motor_mode
-        self.sensory_mode = sensory_mode
-        self.neural_mode = neural_mode
-        self.brain_mode = brain_mode
+        self._temporal_mode = temporal_mode
+        self._motor_mode = motor_mode
+        self._sensory_mode = sensory_mode
+        self._neural_mode = neural_mode
+        self._brain_mode = brain_mode
         self._dt_ns = dt_ns
-        self.agent_id = agent_id
+        self._agent_id = agent_id
         self._seed = validate_seed(seed)
         if self._seed["genome_id"] != agent_id:
             raise AquariumError("genome_id must match local agent_id")
@@ -220,11 +220,11 @@ class Aquarium:
             raise AquariumError("aquarium requires exactly six known fixture graph kinds")
         self._kind_ids = {node["kind"]: node["id"] for node in self._graph["nodes"]}
         self._graph_sha256 = digest(self._graph)
-        self.room = room if room is not None else Room(4, 4, ((2, 1, .1, 2),))
+        self._room = room if room is not None else Room(4, 4, ((2, 1, .1, 2),))
         if not isinstance(self.room, Room) or type(start) not in (tuple, list) or len(start) != 2:
             raise AquariumError("invalid room or start")
         try:
-            self.start = (_start_coordinate(start[0]), _start_coordinate(start[1]))
+            self._start = (_start_coordinate(start[0]), _start_coordinate(start[1]))
         except AquariumError as exc:
             raise AquariumError("invalid room start coordinates") from exc
         if self._local_cell and (
@@ -352,6 +352,41 @@ class Aquarium:
 
     def close(self):
         self.store.close()
+
+    @property
+    def agent_id(self):
+        """Owner of the admitted journal."""
+        return self._agent_id
+
+    @property
+    def room(self):
+        """Immutable room geometry admitted at startup."""
+        return self._room
+
+    @property
+    def start(self):
+        """Initial coordinates pinned to the journal bootstrap."""
+        return self._start
+
+    @property
+    def motor_mode(self):
+        return self._motor_mode
+
+    @property
+    def brain_mode(self):
+        return self._brain_mode
+
+    @property
+    def neural_mode(self):
+        return self._neural_mode
+
+    @property
+    def sensory_mode(self):
+        return self._sensory_mode
+
+    @property
+    def temporal_mode(self):
+        return self._temporal_mode
 
     @property
     def dt_ns(self):
