@@ -478,6 +478,25 @@ assert verify_profile(profile)
 The digest checks consistency of the declaration only. It does not authenticate
 the source, check key access, verify an archive, or encrypt or decrypt data.
 
+### Inspect archive export-key metadata offline
+
+Validate a list of caller-supplied export-key declarations without reading
+any keys. This example uses a made-up identifier and timestamps:
+
+```python
+from mojum_compat.noosphere_key_lifecycle import validate_keyring
+
+report = validate_keyring([{
+    "key_id": "example-export-key", "purpose": "noosphere-export",
+    "algorithm": "AES-256-GCM", "created_at": 10, "activated_at": 20,
+    "retired_at": None, "revoked_at": None, "material_available": True,
+}], now=30)
+assert len(report["digest"]) == 64
+```
+
+This checks declarations only. It does not retrieve material, operate a
+keyring, encrypt or decrypt data, or grant access.
+
 ### Plan and verify a local synthetic CPU placement
 
 The installed Core advisory assigns or defers caller-supplied stateless jobs
