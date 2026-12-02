@@ -8,9 +8,9 @@ import tempfile
 import zipfile
 
 
-def check(archive, sample, directory):
-    def run(*args, valid=True):
-        result = subprocess.run([sys.executable, "-IS", archive, *args], cwd=directory,
+def check(archive, sample, directory, resume_python):
+    def run(*args, valid=True, python=sys.executable):
+        result = subprocess.run([python, "-IS", archive, *args], cwd=directory,
                                 env={"PATH": ""}, capture_output=True, timeout=10)
         if valid:
             result.check_returncode()
@@ -37,7 +37,7 @@ def check(archive, sample, directory):
         run(mode, "--resume", cursor, valid=False)
         run(mode, "--ledger", other, "--resume", cursor, valid=False)
         ledger.write_text(json.dumps(json.loads(ledger.read_bytes()), sort_keys=True))
-        suffix = run(mode, *opts, "--resume", cursor)
+        suffix = run(mode, *opts, "--resume", cursor, python=resume_python)
         assert prefix + suffix == full
 
     late = json.loads(sample.read_bytes())
@@ -52,7 +52,7 @@ def check(archive, sample, directory):
         cursor = directory / f"late-{mode}"
         prefix = run(mode, *opts, "--stop-at", "12", "--save", cursor)
         run(mode, *opts, "--resume", cursor, "--ticks", "11", valid=False)
-        suffix = run(mode, *opts, "--resume", cursor, "--ticks", "20")
+        suffix = run(mode, *opts, "--resume", cursor, "--ticks", "20", python=resume_python)
         assert len(prefix.splitlines()) == 12 and len(suffix.splitlines()) == 8
         assert prefix + suffix == run(mode, *opts, "--ticks", "20")
         assert run(mode, *opts, "--resume", cursor, "--ticks", "12") == b""
@@ -70,5 +70,8 @@ def check(archive, sample, directory):
 
 
 if __name__ == "__main__":
+    resume_python = str(Path(sys.argv[3]).resolve()) if len(sys.argv) > 3 else sys.executable
     with tempfile.TemporaryDirectory() as temp:
-        check(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(), Path(temp))
+        check(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(), Path(temp), resume_python)
+    if len(sys.argv) > 3:
+        print("EXTERNAL_LEDGER_CROSS_PYTHON_REPLAY_OK modes=2 splits=2")
