@@ -212,13 +212,14 @@ class Aquarium:
         self.seed = validate_seed(seed)
         if self.seed["genome_id"] != agent_id:
             raise AquariumError("genome_id must match local agent_id")
-        self.graph = copy.deepcopy(graph)
-        validate_graph(self.graph, ports=PORTS)
-        kinds = [node["kind"] for node in self.graph["nodes"]]
+        validate_graph(graph, ports=PORTS)
+        self._graph = copy.deepcopy(graph)
+        validate_graph(self._graph, ports=PORTS)
+        kinds = [node["kind"] for node in self._graph["nodes"]]
         if sorted(kinds) != sorted(KINDS):
             raise AquariumError("aquarium requires exactly six known fixture graph kinds")
-        self.kind_ids = {node["kind"]: node["id"] for node in self.graph["nodes"]}
-        self.graph_sha256 = digest(self.graph)
+        self.kind_ids = {node["kind"]: node["id"] for node in self._graph["nodes"]}
+        self.graph_sha256 = digest(self._graph)
         self.room = room if room is not None else Room(4, 4, ((2, 1, .1, 2),))
         if not isinstance(self.room, Room) or type(start) not in (tuple, list) or len(start) != 2:
             raise AquariumError("invalid room or start")
@@ -351,6 +352,11 @@ class Aquarium:
 
     def close(self):
         self.store.close()
+
+    @property
+    def graph(self):
+        """Return a detached copy of the graph pinned to this journal."""
+        return copy.deepcopy(self._graph)
 
     def _reset_replay_state(self, pulse_sum):
         self._pulse_sum = pulse_sum
@@ -508,7 +514,7 @@ class Aquarium:
 
     def _execute_graph(self, phenotype, tick):
         """Run a disposable fixture graph with the canonical GENESIS binding."""
-        adapted = copy.deepcopy(self.graph)
+        adapted = copy.deepcopy(self._graph)
         # The R0.1 executor has a static seed fixture. Its configured bpm is
         # intentionally replaced by the phenotype for admission and every tick.
         for node in adapted["nodes"]:
