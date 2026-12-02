@@ -557,6 +557,10 @@ def main():
             cwd=work)
         print(f"INSTALLED_AQUARIUM_DB_ADMISSION_OK os={os.name} startup_clis=2")
 
+        package_tests = checkout / "plugins" / "aquarium" / "tests" / "test_installable_package.py"
+        run(python, "-I", package_tests, "-v", cwd=work)
+        print(f"INSTALLED_AQUARIUM_PACKAGE_CONTRACT_OK os={os.name} cases=4")
+
         # Exercise the actual installed Core archive alias on legacy consoles.
         run(python, "-I", "-m", "unittest", "discover", "-s", checkout / "tests",
             "-p", "test_physical_segment_archive.py", "-k", "SegmentArchiveCLIStdoutTests",
