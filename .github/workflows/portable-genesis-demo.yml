@@ -92,7 +92,8 @@ jobs:
           python integration_tests/check_heartbeat_resume.py "$archive" "$PYTHON312"
           python integration_tests/check_genesis_episodes.py "$RUNNER_TEMP/genesis-demo/mojum-genesis-rollback.pyz"
           python integration_tests/check_genesis_episodes.py "$archive"
-          python integration_tests/check_external_ledger.py "$archive" examples/slowdown.ledger.json
+          "$PYTHON312" integration_tests/check_external_ledger.py "$archive" examples/slowdown.ledger.json "$(command -v python)"
+          python integration_tests/check_external_ledger.py "$archive" examples/slowdown.ledger.json "$PYTHON312"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: mojum-genesis-${{ github.sha }}
