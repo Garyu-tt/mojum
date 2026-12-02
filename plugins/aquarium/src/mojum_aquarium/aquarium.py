@@ -207,7 +207,7 @@ class Aquarium:
         self.sensory_mode = sensory_mode
         self.neural_mode = neural_mode
         self.brain_mode = brain_mode
-        self.dt_ns = dt_ns
+        self._dt_ns = dt_ns
         self.agent_id = agent_id
         self._seed = validate_seed(seed)
         if self._seed["genome_id"] != agent_id:
@@ -352,6 +352,11 @@ class Aquarium:
 
     def close(self):
         self.store.close()
+
+    @property
+    def dt_ns(self):
+        """The virtual tick interval pinned by the journal bootstrap."""
+        return self._dt_ns
 
     @property
     def graph(self):
