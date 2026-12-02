@@ -67,6 +67,10 @@ jobs:
           for suite in cli_replay_smoke_peer3 room_replay_cli room_start_preflight; do
             "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p "test_aquarium_${suite}.py" -v
           done
+      - name: Verify installed synthetic GENESIS effective prefixes and cold reopen
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_genesis_prefix_sweep.py" -v
       - name: Verify installed legacy fixture checkpoint atomicity and replay
         run: |
           cd "$RUNNER_TEMP"
