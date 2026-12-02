@@ -2137,4 +2137,3 @@ destination. The source journal remains available for rollback.
 
 For an archived v2A journal, use `mojum_aquarium.migration_v2a_v2b` first.
 Use its receipt's `destination_head` as the anchor for the second transfer.
-
