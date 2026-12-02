@@ -3,8 +3,9 @@
 import copy
 from contextlib import closing
 import json
-from importlib.resources import files
+from importlib.resources import as_file, files
 from pathlib import Path
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -17,8 +18,92 @@ from mojum_compat.noosphere import NoosphereError
 from mojum_compat.world_room import Room, initial_state
 
 
-ROOT = Path(__file__).resolve().parents[3]
-GRAPH = json.loads((files("mojum_aquarium").joinpath("data/first_loop.json")).read_text(encoding="utf-8"))
+DATA = files("mojum_aquarium").joinpath("data")
+GRAPH = json.loads(DATA.joinpath("first_loop.json").read_text(encoding="utf-8"))
+INFANT_OBSERVER = DATA.joinpath("infant_observer.html")
+
+
+# Execute the actual observer script with a disposable DOM/canvas and a local
+# file supplied by the test. No browser, npm package or network is needed.
+NODE_INFANT_OBSERVER = r"""
+const assert = require("node:assert/strict");
+const fs = require("node:fs"), vm = require("node:vm");
+const html = fs.readFileSync(process.argv[1], "utf8");
+const wire = fs.readFileSync(process.argv[2], "utf8");
+const script = html.match(/<script>([\s\S]*?)<\/script>/);
+assert.ok(script, "missing actual observer script");
+
+const dom = new Map();
+const make = () => ({
+  disabled:true, textContent:"", value:"0", max:"0", className:"",
+  style:{}, children:[], listeners:{},
+  addEventListener(type, fn){this.listeners[type]=fn;},
+  replaceChildren(){this.children=[];},
+  append(...items){this.children.push(...items);},
+  querySelector(selector){
+    assert.equal(selector, ".selected");
+    return this.children.find(el=>el.className.split(" ").includes("selected"));
+  },
+  scrollIntoView(){}
+});
+let rendered = 0;
+function get(id){
+  if(!dom.has(id)){
+    const el = make();
+    if(id==="scene"){
+      el.width=960; el.height=600;
+      el.getContext=()=>({
+        clearRect(){}, fillRect(){}, strokeRect(){}, beginPath(){},
+        moveTo(){}, lineTo(){}, stroke(){}, fill(){}, arc(){rendered++;}
+      });
+    }
+    dom.set(id,el);
+  }
+  return dom.get(id);
+}
+const document = {getElementById:get, createElement:make, documentElement:{}};
+let timer = null;
+vm.runInNewContext(script[1],{
+  document, window:{},
+  getComputedStyle:()=>({getPropertyValue:()=>"#000"}),
+  setInterval(fn,ms){assert.equal(ms,240);timer=fn;return 1;},
+  clearInterval(){timer=null;},
+  fetch(){throw Error("observer must not fetch network data");},
+  WebSocket(){throw Error("observer must not open a socket");},
+  XMLHttpRequest(){throw Error("observer must not request remote data");}
+},{timeout:3000});
+
+(async()=>{
+  const name="infant-private.jsonl";
+  await get("trace").listeners.change({target:{files:[{
+    name, size:Buffer.byteLength(wire), text:async()=>wire
+  }]}});
+  assert.ok(get("status").textContent.includes(name),"local trace not loaded");
+  assert.equal(get("seek").max,"4");
+  assert.equal(get("ticks").textContent,"0");
+  assert.equal(get("tries").textContent,"1");
+  assert.equal(get("play").disabled,false);
+  assert.ok(rendered>0,"scene not rendered");
+
+  get("play").listeners.click();
+  assert.ok(timer,"playback did not start");
+  timer();
+  assert.equal(get("ticks").textContent,"1");
+  get("play").listeners.click();
+  assert.equal(timer,null,"playback did not pause");
+
+  get("seek").value="4";
+  get("seek").listeners.input({target:get("seek")});
+  assert.equal(get("ticks").textContent,"4");
+  assert.equal(get("tries").textContent,"5");
+  assert.equal(get("history").querySelector(".selected").children[0].textContent,"#0004");
+  get("prev").listeners.click();
+  assert.equal(get("ticks").textContent,"3");
+  get("next").listeners.click();
+  assert.equal(get("ticks").textContent,"4");
+  assert.ok(get("experience").children.length>0,"observation fields not rendered");
+})().catch(error=>{console.error(error);process.exitCode=1;});
+"""
 
 
 class InfantTests(unittest.TestCase):
@@ -204,7 +289,7 @@ class InfantTests(unittest.TestCase):
         self.assertEqual(b[-1]["events"], 17)
 
     def test_offline_browser_observer_is_file_only_without_remote_dependencies(self):
-        page = (ROOT / "examples/infant_observer.html").read_text(encoding="utf-8")
+        page = INFANT_OBSERVER.read_text(encoding="utf-8")
         self.assertIn('mojum.observation.trace/1', page)
         self.assertIn('id="scene"', page)
         self.assertIn('id="history"', page)
@@ -213,6 +298,29 @@ class InfantTests(unittest.TestCase):
         self.assertNotIn('fetch(', page)
         self.assertNotIn('https://', page)
         self.assertNotIn('<script src=', page)
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js is required for observer playback")
+    def test_packaged_observer_loads_real_split_cli_trace(self):
+        command = [sys.executable]
+        if sys.flags.isolated:
+            command.append("-I")
+        command.extend(["-m", "mojum_aquarium.infant_play", "--db", str(self.db), "--watch"])
+        wire = b"".join(subprocess.check_output(
+            [*command, "--ticks", str(ticks)], cwd=self.db.parent, timeout=60,
+        ) for ticks in (2, 3))
+        records = [json.loads(row) for row in wire.splitlines()]
+        self.assertEqual(len(records), 7)
+        self.assertEqual(records[2]["checkpoint"]["tick"], 2)
+        self.assertEqual(records[-1]["checkpoint"]["tick"], 5)
+        self.assertEqual([row["tick"] for row in records if "tick" in row], list(range(5)))
+        trace = self.db.parent / "infant-private.jsonl"
+        trace.write_bytes(wire)
+        with as_file(INFANT_OBSERVER) as page:
+            result = subprocess.run(
+                [shutil.which("node"), "-e", NODE_INFANT_OBSERVER, str(page), str(trace)],
+                cwd=self.db.parent, capture_output=True, text=True, encoding="utf-8", timeout=60,
+            )
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_no_network_or_public_viewer_server_by_default(self):
         with self.open() as infant:
