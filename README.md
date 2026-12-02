@@ -1045,6 +1045,37 @@ the `journal_head` returned by `status` to guard against concurrent writes.
   --db habitat.sqlite --expected-head "$JOURNAL_HEAD" --months 1 --reason "fixture maturation"
 ```
 
+### Replay standalone synthetic lifecycle counters
+
+These two historical fixture APIs use distinct snapshot formats. Neither is
+connected to the live Aquarium clock or journal.
+
+```python
+from mojum_aquarium.lifecycle import DevelopmentClock, REGIONS
+from mojum_aquarium.lifecycle_event_ledger import Lifecycle, PROFILE_SCHEMA
+
+clock = DevelopmentClock("fixture", "a" * 64)
+clock.advance({region: 1 for region in REGIONS})
+assert DevelopmentClock.from_snapshot(clock.snapshot()).snapshot() == clock.snapshot()
+
+region = {
+    "initial_mature": 0, "initial_immature": 2, "newborn_cap": 0,
+    "birth_per_evidence": 0, "mature_per_evidence": 1,
+    "synapses_initial": 0, "synapses_cap": 8, "synapses_per_learning": 1,
+    "prune_per_evidence": 0, "prune_cap": 0,
+}
+ledger = Lifecycle({
+    "schema": PROFILE_SCHEMA, "organism_id": "fixture",
+    "senescence_enabled": False, "regions": {"fixture": region},
+})
+ledger.advance(10, expected_revision=ledger.revision)
+ledger.experience("fixture", development_units=1, expected_revision=ledger.revision)
+assert Lifecycle.from_snapshot(ledger.snapshot()).snapshot() == ledger.snapshot()
+```
+
+All counts and signals are caller-supplied fixture numbers. These APIs do not
+model biological development or control a device.
+
 ### Audit standalone virtual timing fixtures
 
 For offline synthetic experiments, the fixed-point development projection
