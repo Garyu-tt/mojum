@@ -738,6 +738,25 @@ The CLI reads local Linux cgroup-v2 metrics without changing them, and reports
 unavailable when metrics are incomplete. This is not a scheduler or a measure
 of model or service capacity.
 
+### Plan bounded capacity across synthetic host inventories
+
+The installed `mojum-multihost-capacity` command validates a caller-supplied
+inventory and computes deterministic, fair admissions across heterogeneous
+hosts. CPU, RAM, per-node worker ceilings and host reserves all constrain the
+plan. The command performs no discovery, provisioning, process launch or
+resource enforcement.
+
+```sh
+mojum-multihost-capacity \
+  --inventory examples/cpu_legion_inventory.example.json \
+  --target 16 --require-full
+```
+
+The example inventory is synthetic. A successful plan proves only that the
+declared arithmetic admits the requested workers. See
+`docs/CPU_LEGION_MULTIHOST_CAPACITY_R01.md` for the schema, exit codes and
+operational boundary.
+
 ### Authenticate an offline agent heartbeat envelope
 
 The installed Core compatibility package can sign and verify bounded,
