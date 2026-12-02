@@ -364,6 +364,14 @@ def check_backup_trace(backup_launcher, trace_launcher, launcher, work, journal,
     print(f"INSTALLED_AQUARIUM_BACKUP_TRACE_OK os={os.name} ticks=7 frames=3")
 
 
+def check_room_geometry(python, work, checkout):
+    """Run the recovered geometry contracts against the installed package."""
+    tests = checkout / "plugins" / "aquarium" / "tests"
+    for module in ("test_room_wall_clearance.py", "test_obstacle_geometry_audit.py"):
+        run(python, "-I", tests / module, "-v", cwd=work)
+    print(f"INSTALLED_AQUARIUM_ROOM_GEOMETRY_OK os={os.name} suites=2")
+
+
 def check_offline_assets(designer, viewer, work, checkout, *, from_artifact):
     """Verify both published HTML tools through their installed CLI entry."""
     data = Path("plugins/aquarium/src/mojum_aquarium/data")
@@ -539,6 +547,7 @@ def main():
         check_room_observations(python, work, checkout)
         check_lifecycle(python, launcher, work)
         check_backup_trace(backup_launcher, trace_launcher, launcher, work, journal, resumed)
+        check_room_geometry(python, work, checkout)
         check_offline_assets(designer, viewer, work, checkout, from_artifact=options.wheelhouse is not None)
         check_authored_room(checker, host, launcher, work)
         check_mobility_audit(mobility, launcher, work)
