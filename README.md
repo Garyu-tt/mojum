@@ -776,6 +776,25 @@ loopback endpoints as an operational plan while leaving `deploy_performed` and
 `live_replicas` at their inactive values. See
 `docs/GPU_LEGION_CAPPED_PLACEMENT_R01.md` for the optimization contract.
 
+### Verify local GPU model bytes
+
+The installed `mojum-gpu-artifact` command admits a local GGUF only when its
+exact length and SHA-256 match independently pinned operator values. It uses
+secure local descriptor flags, rejects links and special files, and reports a
+read-only JSON receipt.
+
+```sh
+mojum-gpu-artifact \
+  --file /srv/models/model.gguf \
+  --bytes 123456789 \
+  --sha256 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+```
+
+The receipt does not claim that a GPU runtime can load the file or that the
+source of the expected values is authenticated. The command performs no
+download, launch, GPU probe or service change. See
+`docs/GPU_LEGION_ARTIFACT_INTEGRITY_R01.md` for the boundary and exit codes.
+
 ### Authenticate an offline agent heartbeat envelope
 
 The installed Core compatibility package can sign and verify bounded,
