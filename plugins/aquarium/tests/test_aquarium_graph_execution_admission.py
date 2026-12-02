@@ -183,6 +183,45 @@ class AquariumGraphExecutionAdmissionTests(unittest.TestCase):
             self.assertEqual(reopened.step(), continuation)
             self.assertEqual(reopened.checkpoint(), continued)
 
+    def test_configuration_views_preserve_manifest_identity_and_cold_continuation(self):
+        for motor_mode in ("scripted", "local_cell_v3"):
+            with self.subTest(motor_mode=motor_mode):
+                options = {"motor_mode": motor_mode}
+                caller_seed = copy.deepcopy(SEED)
+                path = self.root / f"config-{motor_mode}.sqlite3"
+                control_path = self.root / f"control-{motor_mode}.sqlite3"
+                with Aquarium(control_path, SEED, GRAPH, **options) as control, \
+                        Aquarium(path, caller_seed, GRAPH, **options) as aquarium:
+                    self.assertEqual(aquarium.step(), control.step())
+                    original_manifest = copy.deepcopy(control.manifest)
+                    original_kinds = dict(control.kind_ids)
+                    before = aquarium.checkpoint()
+                    inspected = aquarium.manifest
+                    inspected["room"]["start"][0] = 3.0
+                    inspected["developmental_schema"] = "changed-by-reader"
+                    aquarium.seed["inherited"]["heartbeat_bpm"] = 90
+                    caller_seed["inherited"]["heartbeat_bpm"] = 120
+                    aquarium.kind_ids["sensory.interoception"] = "unknown-node"
+                    self.assertEqual(aquarium.manifest, original_manifest)
+                    self.assertEqual(aquarium.seed, SEED)
+                    self.assertEqual(aquarium.kind_ids, original_kinds)
+                    self.assertEqual(aquarium.graph_sha256, digest(GRAPH))
+                    self.assertEqual(aquarium.checkpoint(), before)
+                    for field, value in (("manifest", inspected), ("seed", caller_seed),
+                                         ("kind_ids", {}), ("graph_sha256", "0" * 64)):
+                        with self.subTest(field=field), self.assertRaises(AttributeError):
+                            setattr(aquarium, field, value)
+                    self.assertEqual(aquarium.step(), control.step())
+                    expected = aquarium.checkpoint()
+                    self.assertEqual(expected, control.checkpoint())
+                    next_frame = control.step()
+                    next_checkpoint = control.checkpoint()
+                with Aquarium(path, SEED, GRAPH, **options,
+                              external_expected_head=expected["journal_head"]) as reopened:
+                    self.assertEqual(reopened.checkpoint(), expected)
+                    self.assertEqual(reopened.step(), next_frame)
+                    self.assertEqual(reopened.checkpoint(), next_checkpoint)
+
     def test_non_native_graph_is_rejected_before_copy_or_journal_creation(self):
         class NonNativeGraph(dict):
             def __deepcopy__(self, memo):
