@@ -959,6 +959,15 @@ observation, info = episode.reset(seed=17, start=start)
 observation, reward, terminated, truncated, info = episode.step((0.1, 0.0))
 ```
 
+### Run zone-local motor play in the point room
+
+With Aquarium installed, run `python -I examples/run_zoned_motor_play.py`
+from the checkout. The example drives the frozen V1 `ZonedEscapePlay`
+policy for 400 simulated ticks. It records blocked moves in half-metre
+zones and periodically retries directions. The JSON report includes the
+number of distinct positions, longest rest streak and final state digests.
+The run takes place in memory.
+
 ### Evaluate the isolated bounded-rest motor-play profile
 
 Run the archived deterministic profile on five fixed synthetic point-room
