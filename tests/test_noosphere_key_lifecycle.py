@@ -77,6 +77,14 @@ class KeyLifecycleTests(unittest.TestCase):
         with self.assertRaises(KeyLifecycleError):
             admit_key_operation(key(), operation="rotate", at=21)
 
+    def test_operation_rejects_noninteger_metadata_timestamps(self):
+        for field in ("activated_at", "retired_at", "revoked_at"):
+            for value in ("25", 25.5, True):
+                with self.subTest(field=field, value=value):
+                    with self.assertRaisesRegex(KeyLifecycleError, field):
+                        admit_key_operation(key(**{field: value}),
+                                            operation="decrypt", at=30)
+
 
     def test_hostile_string_subclass_is_rejected_before_comparison(self):
         class Hostile(str):

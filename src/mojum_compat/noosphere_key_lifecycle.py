@@ -80,6 +80,10 @@ def admit_key_operation(key_record, *, operation, at):
     _timestamp(at, "at")
     if type(operation) is not str or operation not in ("encrypt", "decrypt"):
         raise KeyLifecycleError("operation must be encrypt or decrypt")
+    # Validate timestamps before comparing them to the operation time.
+    _timestamp(key_record["activated_at"], "activated_at")
+    _timestamp(key_record["retired_at"], "retired_at", optional=True)
+    _timestamp(key_record["revoked_at"], "revoked_at", optional=True)
     # Reuse the complete schema and chronology validation for a single record.
     validate_keyring([key_record], now=max(at, key_record.get("revoked_at") or 0,
                                           key_record.get("retired_at") or 0,
