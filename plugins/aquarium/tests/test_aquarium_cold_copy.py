@@ -17,6 +17,7 @@ from mojum_aquarium import aquarium_cold_copy
 from mojum_aquarium.aquarium import Aquarium, AquariumError, V4_MODE
 from mojum_aquarium.aquarium_cold_copy import _sha256, export_cold_copy, verify_cold_copy
 from mojum_aquarium.aquarium_wire import inspect_journal
+from mojum_aquarium.cli_seed import MAX_SEED_BYTES
 from mojum.genesis import ACQUISITION_SCHEMA
 
 
@@ -73,6 +74,72 @@ class ColdAquariumCopyTests(unittest.TestCase):
             original.step()
             self.assertEqual(resumed["journal_head"], original.checkpoint()["journal_head"])
         self.assertEqual((resumed["tick"], resumed["sim_time_ns"]), (3, 60_000_000))
+
+    def test_backup_verify_and_trace_share_startup_seed_admission(self):
+        seed = dict(SEED, genome_id="fixture-\u661f")
+        encoded = json.dumps(seed, ensure_ascii=False).encode("utf-8")
+        boundary = encoded + b" " * (MAX_SEED_BYTES - len(encoded))
+        genome = self.root / "seed \u661f.json"
+        genome.write_bytes(boundary)
+        common = ("--genome", str(genome), "--dt-ns", "20000000")
+
+        def invoke(module, *options):
+            return subprocess.run(
+                [sys.executable, "-I", "-m", f"mojum_aquarium.{module}", *options, *common],
+                cwd=self.root, capture_output=True, encoding="utf-8", timeout=30,
+            )
+
+        boot = invoke("aquarium", "--db", str(self.source), "--ticks", "2")
+        self.assertEqual(boot.returncode, 0, boot.stderr)
+        saved = json.loads(boot.stdout)
+        head = saved["journal_head"]
+        original = self.source.read_bytes()
+        export = ("export", "--db", str(self.source), "--output", str(self.exported))
+        copied = invoke("aquarium_cold_copy", *export)
+        self.assertEqual(copied.returncode, 0, copied.stderr)
+        receipt = json.loads(copied.stdout)
+        self.assertEqual((receipt["agent_id"], receipt["journal_head"], receipt["tick"]),
+                         (seed["genome_id"], head, 2))
+        backup = self.exported.read_bytes()
+        verify = ("verify", "--db", str(self.exported), "--expected-head", head,
+                  "--expected-sha256", receipt["db_sha256"], "--expected-tick", "2")
+        checked = invoke("aquarium_cold_copy", *verify)
+        self.assertEqual(checked.returncode, 0, checked.stderr)
+        self.assertEqual(json.loads(checked.stdout)["journal_head"], head)
+        trace = self.root / "trace.jsonl"
+        trace_options = ("--db", str(self.exported), "--expected-head", head,
+                         "--allow-private-export", "--output")
+        exported = invoke("aquarium_trace_export", *trace_options, str(trace))
+        self.assertEqual(exported.returncode, 0, exported.stderr)
+        self.assertEqual(json.loads(exported.stdout)["journal_head"], head)
+        self.assertEqual([json.loads(line)["tick"] for line in trace.read_bytes().splitlines()[:-1]],
+                         [0, 1])
+        self.assertEqual(self.source.read_bytes(), original)
+        self.assertEqual(self.exported.read_bytes(), backup)
+
+        absent_backup = self.root / "rejected-backup.sqlite3"
+        absent_trace = self.root / "rejected-trace.jsonl"
+        for data, diagnostic in (
+            (boundary + b" ", "64 KiB input limit"),
+            (b'{"schema": "first", "schema": "second"}', "duplicate key"),
+            (b'{"schema": NaN}', "finite canonical numbers"),
+        ):
+            with self.subTest(diagnostic=diagnostic):
+                genome.write_bytes(data)
+                for module, options in (
+                    ("aquarium_cold_copy", (*export[:-1], str(absent_backup))),
+                    ("aquarium_cold_copy", verify),
+                    ("aquarium_trace_export", (*trace_options, str(absent_trace))),
+                ):
+                    refused = invoke(module, *options)
+                    self.assertEqual(refused.returncode, 2, refused.stderr)
+                    self.assertIn(diagnostic, refused.stderr)
+                    self.assertNotIn("Traceback", refused.stderr)
+                    self.assertEqual(refused.stdout, "")
+                self.assertFalse(absent_backup.exists())
+                self.assertFalse(absent_trace.exists())
+                self.assertEqual(self.source.read_bytes(), original)
+                self.assertEqual(self.exported.read_bytes(), backup)
 
     def test_concurrent_growth_does_not_change_the_admitted_backup(self):
         real_connect = sqlite3.connect
