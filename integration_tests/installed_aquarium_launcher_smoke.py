@@ -214,6 +214,14 @@ def validate_wheelhouse(wheels):
     return manifest
 
 
+def check_room_observations(python, work, checkout):
+    """Run the recovered read-only point-room observation contracts."""
+    tests = checkout / "plugins" / "aquarium" / "tests"
+    for module in ("test_world_range_sensor.py", "test_world_echoes.py"):
+        run(python, "-I", tests / module, "-v", cwd=work)
+    print(f"INSTALLED_AQUARIUM_ROOM_OBSERVATIONS_OK os={os.name} suites=2")
+
+
 def check_lifecycle(python, launcher, work):
     """Use the public lifecycle CLIs against one installed synthetic journal."""
     journal = work / "lifecycle \u0436.sqlite3"
@@ -528,6 +536,7 @@ def main():
             "TransferDestinationSidecarTests.test_frame_budget_rejects_before_opening_the_source_for_replay",
             cwd=work)
         print(f"INSTALLED_AQUARIUM_TRANSFER_OK os={os.name} cases=2")
+        check_room_observations(python, work, checkout)
         check_lifecycle(python, launcher, work)
         check_backup_trace(backup_launcher, trace_launcher, launcher, work, journal, resumed)
         check_offline_assets(designer, viewer, work, checkout, from_artifact=options.wheelhouse is not None)

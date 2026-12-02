@@ -262,6 +262,34 @@ observation, info = episode.reset(seed=17, start=start)
 observation, reward, terminated, truncated, info = episode.step((0.1, 0.0))
 ```
 
+### Read synthetic point-room observations
+
+The installed Aquarium package also provides four cardinal range readings and
+first-order wall echo observations for the deterministic point-room fixture.
+Both use the exact current room revision and return deterministic report hashes
+without advancing the room state or writing a journal. Run this example in
+the installed habitat Python interpreter:
+
+```python
+from mojum_compat.world_room import Room, initial_state
+from mojum_aquarium.world_range_sensor import read_range_frame
+from mojum_aquarium.world_echoes import EVENT_SCHEMA, observe_first_order_echoes
+
+room = Room(4, 4)
+state = initial_state(room, 1, 2)
+ranges = read_range_frame(room, state, expected_revision=state.revision)
+event = {"schema": EVENT_SCHEMA, "event_id": "fixture", "source_tick": 0,
+         "x": 3, "y": 1, "source_level_milli": 1000}
+echoes = observe_first_order_echoes(
+    room, state, [event], expected_revision=state.revision,
+)
+print(ranges["rays"], echoes["events"])
+```
+
+Coordinates use metres; echo path lengths are reported in millimetres. These
+are standalone synthetic geometry reports, separate from Aquarium's existing
+recorded sensor profile and without waveform or physical contact simulation.
+
 ### Run a paced foreground habitat
 
 Use a separate new journal for the developmental fixture profile:
