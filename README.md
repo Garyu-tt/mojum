@@ -248,6 +248,28 @@ The boundary performs no filesystem or network access and requires no
 PettingZoo installation or environment execution. It accepts synthetic data
 only; the digest detects content changes and does not authenticate provenance.
 
+### Select runnable QA work offline
+
+Pass a task snapshot and a logical tick to the installed Core API. A task
+waiting for CI defers its dependents until it reaches `MERGED`. Independent
+tasks remain eligible, ordered by priority, then sequence and task ID.
+The result describes this snapshot only. Claiming work requires a separate
+operation by the caller.
+
+```python
+from mojum_compat.qa_runnable_selection import select_runnable_tasks
+
+tasks = [
+    {"task_id": "core", "state": "WAITING_CI", "priority": 9, "sequence": 0},
+    {"task_id": "package", "state": "DISCOVERED", "priority": 8,
+     "sequence": 1, "dependencies": ["core"]},
+    {"task_id": "room", "state": "DISCOVERED", "priority": 3, "sequence": 2},
+]
+result = select_runnable_tasks(tasks, now_tick=10, limit=1)
+assert result.selected == ("room",)
+assert dict(result.deferred)["package"] == "DEPENDENCY_NOT_MERGED"
+```
+
 ### Inspect a CI evidence snapshot offline
 
 The Core compatibility wheel checks that caller-supplied results cover the
