@@ -603,6 +603,27 @@ persist replay state, or admit a sequence atomically. Callers must store and
 compare `(agent_id, run_id, sequence)` under their own transaction if they need
 replay protection.
 
+### Inspect heartbeat key lifecycle metadata offline
+
+Given caller-supplied activation and retention times, the Core compatibility
+package returns only a key identifier. It never accepts secret key bytes,
+signs an envelope, verifies a signature or manages a live key store.
+
+```python
+from mojum_compat.agent_key_lifecycle import build_keyring, signing_key_id, verification_key_id
+
+ring = build_keyring([
+    {"key_id": "fixture-old", "created_at": 1, "activates_at": 2,
+     "retires_at": 10, "verify_until": 30},
+    {"key_id": "fixture-new", "created_at": 9, "activates_at": 10},
+])
+assert signing_key_id(ring, 10) == "fixture-new"
+assert verification_key_id(ring, "fixture-old", event_time=9, now=20) == "fixture-old"
+```
+
+All identifiers and times in this example are synthetic. A matching identifier
+does not authenticate a key, envelope or agent.
+
 ### Validate a simulated writer handoff
 
 The installed Core compatibility package validates a caller-supplied epoch and
