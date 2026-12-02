@@ -92,6 +92,42 @@ class AquariumIntegrationTests(unittest.TestCase):
             self.assertEqual(reopened.step(), continuation)
             self.assertEqual(reopened.checkpoint(), continued)
 
+    def test_admitted_runtime_selectors_cannot_change_mid_journal(self):
+        options = dict(motor_mode="developmental_fixture",
+                       brain_mode="developmental_controller", sensory_mode="toy_probe",
+                       temporal_mode="range_guided", neural_mode="shadow",
+                       room=Room(4, 4, ((2, 1, .1, 2),)), start=(1.1, 2.1))
+        control_path = self.db.with_name("runtime-control.sqlite3")
+        changes = {
+            "agent_id": "other-synthetic-fixture",
+            "room": Room(5, 4), "start": (3.0, 3.0),
+            "motor_mode": "scripted", "brain_mode": "placeholder",
+            "sensory_mode": "none", "temporal_mode": "none", "neural_mode": "disabled",
+        }
+        with Aquarium(control_path, SEED, GRAPH, **options) as control, \
+                self.aquarium(**options) as aquarium:
+            self.assertEqual(aquarium.step(), control.step())
+            manifest = aquarium.manifest
+            before = aquarium.checkpoint()
+            for field, replacement in changes.items():
+                original = getattr(control, field)
+                self.assertEqual(getattr(aquarium, field), original)
+                with self.subTest(field=field), self.assertRaises(AttributeError):
+                    setattr(aquarium, field, replacement)
+                self.assertEqual(getattr(aquarium, field), original)
+            self.assertEqual(aquarium.manifest, manifest)
+            self.assertEqual(aquarium.checkpoint(), before)
+            self.assertEqual(aquarium.step(), control.step())
+            expected = aquarium.checkpoint()
+            self.assertEqual(expected, control.checkpoint())
+            continuation = control.step()
+            continued = control.checkpoint()
+        with self.aquarium(**options,
+                           external_expected_head=expected["journal_head"]) as reopened:
+            self.assertEqual(reopened.checkpoint(), expected)
+            self.assertEqual(reopened.step(), continuation)
+            self.assertEqual(reopened.checkpoint(), continued)
+
     def test_real_reopen_and_deterministic_replay(self):
         with self.aquarium() as q:
             for _ in range(42):
