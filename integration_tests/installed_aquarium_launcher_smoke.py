@@ -123,7 +123,7 @@ def check_school_fixtures(python, verifier, work):
     print(f"INSTALLED_AQUARIUM_SCHOOL_FIXTURES_OK os={os.name} cases=2 files=6")
 
 
-def check_mobility_audit(audit, aquarium, work):
+def check_mobility_audit(audit, legacy_audit, aquarium, work):
     """Measure a committed synthetic developmental run without modifying it."""
     journal = work / "mobility \u0436.sqlite3"
     saved = checkpoint(aquarium, work, journal, 5, "--motor-mode", "developmental_fixture")
@@ -141,6 +141,10 @@ def check_mobility_audit(audit, aquarium, work):
             or report["integrity"] != "chain-and-independent-head-checked"
             or journal.read_bytes() != before):
         raise RuntimeError("Installed mobility report disagrees with committed history")
+    legacy = installed_command_result(legacy_audit, work, *commands)
+    if (legacy.returncode or legacy.stderr or legacy.stdout != result.stdout
+            or journal.read_bytes() != before):
+        raise RuntimeError("Historical mobility CLI differs from the current audit")
     rejected = installed_command_result(audit, work, "--db", journal, "--expected-head", "0" * 64)
     if rejected.returncode != 2 or rejected.stdout or journal.read_bytes() != before:
         raise RuntimeError("Installed mobility audit accepted an incorrect journal anchor")
@@ -167,7 +171,7 @@ def check_mobility_audit(audit, aquarium, work):
     print(f"INSTALLED_AQUARIUM_MOBILITY_OK os={os.name} frames=5 events=6")
 
 
-def check_journal_inspection(inspector, work, journal, head):
+def check_journal_inspection(inspector, legacy_inspector, work, journal, head):
     """The installed read-only launcher identifies the recoverable journal."""
     original = journal.read_bytes()
     listing = installed_command_result(inspector, work, "--list-policies")
@@ -178,6 +182,10 @@ def check_journal_inspection(inspector, work, journal, head):
     if (catalog["schema"] != "mojum.aquarium.policy-identities/1"
             or not {"motor_play_v1", "scripted_v1"} <= ids):
         raise RuntimeError("Installed inspector did not list the supported journal policies")
+    legacy_listing = installed_command_result(legacy_inspector, work, "--list-policies")
+    if (legacy_listing.returncode or legacy_listing.stderr
+            or legacy_listing.stdout != listing.stdout):
+        raise RuntimeError("Historical inspector CLI returned a different policy list")
 
     for anchor, integrity in (((), "chain-checked-not-authenticated"),
                               (("--expected-head", head), "chain-and-independent-head-checked")):
@@ -192,13 +200,16 @@ def check_journal_inspection(inspector, work, journal, head):
                 "frames": 2, "events": 3, "journal_head": head, "integrity": integrity,
         }:
             raise RuntimeError("Installed inspector returned incorrect recovery metadata")
+        legacy = installed_command_result(legacy_inspector, work, "--db", journal, *anchor)
+        if legacy.returncode or legacy.stderr or legacy.stdout != result.stdout:
+            raise RuntimeError("Historical inspector CLI returned different recovery metadata")
     if journal.read_bytes() != original:
         raise RuntimeError("Journal inspection modified the committed SQLite file")
     print(f"INSTALLED_AQUARIUM_INSPECT_OK os={os.name} tick=2 events=3")
     return report["journal_head"]
 
 
-def check_paced_host(host, aquarium, inspector, work):
+def check_paced_host(host, aquarium, inspector, legacy_inspector, work):
     """Check the installed host launcher and Aquarium's shared journal format."""
     journal = work / "paced restart \u0436.sqlite3"
     control = work / "paced control.sqlite3"
@@ -220,7 +231,9 @@ def check_paced_host(host, aquarium, inspector, work):
         raise RuntimeError("A failed paced continuation changed the committed checkpoint")
     print(f"INSTALLED_PACED_HOST_LOCK_OK os={os.name} tick=2 events=3")
 
-    inspected_head = check_journal_inspection(inspector, work, journal, first["journal_head"])
+    inspected_head = check_journal_inspection(
+        inspector, legacy_inspector, work, journal, first["journal_head"],
+    )
     resumed = checkpoint(host, work, journal, 3, *host_options, "--expected-head", inspected_head)
     direct = checkpoint(host, work, control, 5, *host_options)
     for status, start, end in ((first, 0, 2), (resumed, 2, 5), (direct, 0, 5)):
@@ -255,6 +268,26 @@ def check_paced_host(host, aquarium, inspector, work):
                            "--expected-head", resumed["journal_head"]):
         raise RuntimeError("Rejected paced continuation changed committed history")
     print(f"INSTALLED_PACED_HOST_OK os={os.name} ticks=5 events=6 stale_anchor_rejected=1")
+
+
+def check_motor_play_evaluator(python, evaluator, work):
+    """Compare the historical CLI with the isolated in-memory module evaluation."""
+    directory = work / "motor play \u0436"
+    directory.mkdir()
+    options = ("--fixture", "canonical", "--ticks", "13")
+    module = installed_command_result(
+        python, directory, "-I", "-m", "mojum_aquarium.motor_play_v2_eval", *options,
+    )
+    result = installed_command_result(evaluator, directory, *options)
+    if (module.returncode or module.stderr or result.returncode or result.stderr
+            or result.stdout != module.stdout or any(directory.iterdir())):
+        raise RuntimeError("Historical motor-play CLI disagrees with the isolated module")
+    report = json.loads(result.stdout)
+    if (report["schema"] != "mojum.eval.motor-play-v2/1" or len(report["results"]) != 1
+            or report["results"][0]["fixture"] != "canonical"
+            or report["results"][0]["ticks"] != 13
+            or report["results"][0]["physical_contact"] is not False):
+        raise RuntimeError("Historical motor-play CLI returned an incorrect fixture report")
 
 
 def build_wheelhouse(checkout, work):
@@ -610,6 +643,9 @@ def main():
         launcher = scripts / ("mojum-aquarium.exe" if os.name == "nt" else "mojum-aquarium")
         inspector = scripts / ("mojum-aquarium-inspect.exe" if os.name == "nt" else "mojum-aquarium-inspect")
         executable_suffix = ".exe" if os.name == "nt" else ""
+        legacy_inspector = scripts / ("mojum-aquarium-wire" + executable_suffix)
+        legacy_mobility = scripts / ("mojum-motor-mobility" + executable_suffix)
+        motor_play_evaluator = scripts / ("mojum-motor-play-v2" + executable_suffix)
         backup_launcher = scripts / ("mojum-aquarium-backup" + executable_suffix)
         trace_launcher = scripts / ("mojum-aquarium-trace-export" + executable_suffix)
         viewer = scripts / ("mojum-aquarium-viewer" + executable_suffix)
@@ -647,7 +683,7 @@ def main():
             "SensoryGraphInputTests.test_packaged_and_exact_byte_limit_custom_graphs_cold_resume",
             cwd=work)
         print(f"INSTALLED_AQUARIUM_SENSORY_RESUME_OK os={os.name} cases=2")
-        check_paced_host(host, launcher, inspector, work)
+        check_paced_host(host, launcher, inspector, legacy_inspector, work)
         thermal_test = checkout / "plugins" / "aquarium" / "tests" / "test_world_thermal.py"
         run(python, "-I", thermal_test, "-v", cwd=work)
         print(f"INSTALLED_AQUARIUM_AMBIENT_THERMAL_OK os={os.name}")
@@ -756,7 +792,9 @@ def main():
             run(python, "-I", tests / module, "-v", cwd=work)
         print(f"INSTALLED_AQUARIUM_CLOTH_CONTRACTS_OK os={os.name} suites=5")
         check_rigid_cloth_benchmark(rigid_cloth_benchmark, work)
-        check_mobility_audit(mobility, launcher, work)
+        check_mobility_audit(mobility, legacy_mobility, launcher, work)
+        check_motor_play_evaluator(python, motor_play_evaluator, work)
+        print(f"INSTALLED_AQUARIUM_LEGACY_CLI_ALIASES_OK os={os.name} cases=3")
         for name in ("test_world_surface.py", "test_world_temperature.py"):
             run(python, "-I", tests / name, "-v", cwd=work)
         print(f"INSTALLED_AQUARIUM_SURFACE_TEMPERATURE_OK os={os.name} suites=2")
