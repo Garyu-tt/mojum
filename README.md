@@ -679,6 +679,35 @@ To inspect the observer trace locally, append `--watch` and redirect stdout to
 a private JSONL file. Open `examples/infant_observer.html` from the checkout
 and select the file.
 
+### Resume a standalone sensory-curiosity session
+
+Run these commands with the installed Aquarium environment's Python interpreter
+in a new local directory. The dedicated synthetic fixture replays its private
+SQLite journal and continues the same bounded numeric observations:
+
+```sh
+python -I -m mojum_aquarium.sensory_curiosity_lab --db sensory.sqlite --ticks 60 --watch > sensory-private.jsonl
+python -I -m mojum_aquarium.sensory_curiosity_lab --db sensory.sqlite --ticks 60 --watch >> sensory-private.jsonl
+```
+
+Each invocation emits its checkpoint and matching event count. Without
+`--watch`, stdout includes only that summary. The optional JSONL trace is private.
+To view the observations locally, copy the packaged offline observer into a
+new file:
+
+```python
+from importlib.resources import files
+
+page = files("mojum_aquarium").joinpath("data", "sensory_observer.html")
+with open("sensory_observer.html", "xb") as output:
+    output.write(page.read_bytes())
+```
+
+Open the copied HTML in a browser and select `sensory-private.jsonl`. It displays
+numeric cues, measured virtual contact and the pinned spectator scene without
+network access. This standalone synthetic fixture does not change Aquarium's
+live policy or journal formats.
+
 ### Run a deterministic point-room episode
 
 Use the Aquarium environment's Python interpreter to evaluate displacement
