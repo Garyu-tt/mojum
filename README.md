@@ -5,6 +5,10 @@ The executable wire remains mechanicus.universal-graph/1. The v2 bridge is audit
 
 The initial graph extraction described above predates the current executor and plugin loader. The runnable migration example below uses both. Existing full regression suite remains in legacy. The differential tests here are only a small first slice. Keep legacy sim.py unchanged until effect staging and replay semantics are covered. Registry input is trusted configuration, not a sandbox for executing Python. No claims of runtime isolation or compatibility with all plugins. Independent review and expanded contract tests required before promotion.
 
+Local developer-agent orchestration is outside the V2 product boundary. The
+current retirement inventory and mixed-use review queue are documented in
+[`docs/V2_DEVELOPMENT_AUTOMATION_RETIREMENT_R01.md`](docs/V2_DEVELOPMENT_AUTOMATION_RETIREMENT_R01.md).
+
 ## Run the Core + GENESIS migration example
 
 From this checkout, fetch the pinned plugin once and run the example:
@@ -2143,23 +2147,3 @@ destination. The source journal remains available for rollback.
 
 For an archived v2A journal, use `mojum_aquarium.migration_v2a_v2b` first.
 Use its receipt's `destination_head` as the anchor for the second transfer.
-
-### Audit completed model-call concurrency from local telemetry
-
-The installed Core command reads a bounded JSONL snapshot from a trusted
-provider-boundary collector and reports only matched start/finish intervals.
-It distinguishes concurrent requests from distinct workers, excludes failed
-calls from the successful peak, and totals the declared tokens and decimal
-cost without contacting a provider.
-
-```sh
-mojum-spartan-inflight-audit --input collector.jsonl --target 300 --require-target
-```
-
-The command accepts at most the configured event count, limits every input
-line, rejects duplicate identities, nonmonotonic clocks and non-regular files,
-and leaves the source unchanged. It rejects final-component symbolic links on
-platforms with `O_NOFOLLOW`; use an ordinary, trusted local file on native
-Windows, where that flag is unavailable. A passing receipt describes only
-what the supplied collector log states. Independent provider-side collection
-and authentication remain the caller's responsibility.
