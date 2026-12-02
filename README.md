@@ -451,6 +451,29 @@ assert verify_profile(profile)
 The digest checks consistency of the declaration only. It does not authenticate
 the source, check key access, verify an archive, or encrypt or decrypt data.
 
+### Plan and verify a local synthetic CPU placement
+
+The installed Core advisory assigns or defers caller-supplied stateless jobs
+against explicitly stated free budgets. The separate verifier checks the plan
+without executing it.
+
+```python
+from mojum_compat.placement import NodeBudget, StatelessJob, plan
+from mojum_compat.placement_verify import verify_placement
+
+nodes = [NodeBudget("local-fixture", 2, 1024, ("cpu",))]
+jobs = [
+    StatelessJob("preview", 1, 128, ("cpu",)),
+    StatelessJob("too-large", 3, 128, ("cpu",)),
+]
+proposal = plan(jobs, nodes, local_node_id="local-fixture")
+assert proposal.deferred == ("too-large",)
+assert verify_placement(proposal, jobs, nodes, local_node_id="local-fixture")
+```
+
+These budgets are synthetic inputs, not measured capacity. Neither API
+discovers peers, establishes trust, allocates resources, or runs jobs.
+
 ### Estimate a local worker budget
 
 The installed Core advisory can estimate how many workers fit within stated
