@@ -69,6 +69,26 @@ def check_mobility_audit(audit, aquarium, work):
     rejected = installed_command_result(audit, work, "--db", journal, "--expected-head", "0" * 64)
     if rejected.returncode != 2 or rejected.stdout or journal.read_bytes() != before:
         raise RuntimeError("Installed mobility audit accepted an incorrect journal anchor")
+    # WAL allows readers during an exclusive transaction. Use a disposable
+    # rollback-mode copy so this transaction actually blocks the reader.
+    lock_journal = work / "mobility lock.sqlite3"
+    lock_journal.write_bytes(before)
+    with closing(sqlite3.connect(lock_journal)) as setup:
+        if setup.execute("PRAGMA journal_mode=DELETE").fetchone() != ("delete",):
+            raise RuntimeError("Could not prepare the mobility lock fixture")
+    lock_before = lock_journal.read_bytes()
+    lock_commands = ("--db", lock_journal, "--expected-head", saved["journal_head"])
+    with closing(sqlite3.connect(lock_journal)) as locker:
+        locker.execute("BEGIN EXCLUSIVE")
+        blocked = installed_command_result(audit, work, *lock_commands)
+    if (blocked.returncode != 1 or blocked.stdout or "Traceback" in blocked.stderr
+            or "SQLite journal: database is busy or locked" not in blocked.stderr):
+        raise RuntimeError(f"Installed mobility audit did not report the SQLite lock: {blocked!r}")
+    retried = installed_command_result(audit, work, *lock_commands)
+    if (retried.returncode or retried.stderr or retried.stdout != result.stdout
+            or lock_journal.read_bytes() != lock_before or journal.read_bytes() != before):
+        raise RuntimeError("Installed mobility audit did not recover without changing the report or journal")
+    print(f"INSTALLED_AQUARIUM_MOBILITY_LOCK_OK os={os.name} frames=5 events=6")
     print(f"INSTALLED_AQUARIUM_MOBILITY_OK os={os.name} frames=5 events=6")
 
 
