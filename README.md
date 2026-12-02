@@ -79,6 +79,23 @@ python mojum-genesis.pyz --episodes --resume episodes.cursor >> episodes.jsonl
 
 The second command evaluates and emits only ticks 2 through 4. Each cursor identifies both the archive and its trace mode.
 
+### Run the installed legacy stdout-only fixture
+
+The Core wheel also includes the six-kind R0.1 synthetic first-loop fixture.
+Run it with the packaged graph, or supply an explicit local V1 graph path:
+
+```sh
+mojum-fixture --ticks 2
+mojum-fixture path/to/graph.json --ticks 2 --dt-ms 10
+```
+
+The JSON receipt contains the final frame, graph and snapshot digests, and the
+last in-memory episode when the graph has an episode sink. It writes no files.
+The tick count follows the installed `LegacySimulation` replay ceiling of
+10,000 ticks (the historical CLI allowed 100,000), and
+`--dt-ms` accepts integers from 1 through 1,000. The default fixture requires
+only the Core wheel.
+
 ### Run an external ledger
 
 The portable artifact includes `slowdown.ledger.json`, a second valid GENESIS

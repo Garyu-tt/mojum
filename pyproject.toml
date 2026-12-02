@@ -13,6 +13,7 @@ license-files = ["LICENSE"]
 dependencies = []
 
 [project.scripts]
+mojum-fixture = "mojum_compat.fixture_cli:main"
 mojum-graph-audit = "mojum_compat.graph_audit_cli:main"
 mojum-planar-kinematics = "mojum_compat.planar_kinematics_cli:main"
 mojum-noosphere-archive = "mojum_compat.segment_archive_cli:cli"
@@ -24,3 +25,6 @@ package-dir = {"" = "src"}
 where = ["src"]
 include = ["mojum_core", "mojum_compat"]
 namespaces = false
+
+[tool.setuptools.package-data]
+mojum_compat = ["data/first_loop.json"]
