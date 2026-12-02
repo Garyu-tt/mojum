@@ -118,7 +118,7 @@ class IndependentLifecycleContractQA(unittest.TestCase):
             lambda s: s["events"][1].update(at_tick=19),
             lambda s: s["events"][0].update(ticks=21),
             lambda s: s.update(tick=21),
-            lambda s: s.update(schema="mojum_aquarium.lifecycle.snapshot/0"),
+            lambda s: s.update(schema="mojum.lifecycle.snapshot/0"),
             lambda s: s.update(trust="authenticated"),
             lambda s: s["events"][1].update(unknown=True),
         ):
