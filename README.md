@@ -192,6 +192,19 @@ python mojum-genesis.pyz --episodes --ledger slowdown.ledger.json --resume tick2
 After each command succeeds, the three files contain ticks 0–11, 12–23 and
 24–35 respectively. Use fresh output paths for each segment.
 
+These cursors are specific to the packaged GENESIS heartbeat and episode
+demos. To continue, use the same archive bytes, trace mode, and external
+ledger, if one was supplied. The cursor identifies the next tick and checks
+the archive and ledger revision; its checksum detects corruption, not
+authenticity. A fresh process computes the requested continuation from the
+packaged inputs. It does not restore arbitrary Python objects or replay
+external writes.
+
+The generic `mojum_core` executor has no public portable snapshot or restore
+API. The legacy fixture checkpoint adapter, the GENESIS demo cursor, and the
+in-memory checkpoint envelope below are separate formats and are not
+interchangeable.
+
 ### Transfer a portable in-memory checkpoint envelope
 
 The installed Core compatibility package can encode and verify a frozen V1
@@ -511,6 +524,15 @@ index = stage_public_index(view)
 assert [entry["event_id"] for entry in index["entries"]] == ["e2"]
 ```
 
+## Run the standalone Noosphere persistence demo
+
+With Core installed, run `mojum-noosphere-demo` to append 12 synthetic public
+records to a temporary SQLite journal. The command closes the journal, reopens
+it read-only, verifies the saved head and dataset, and removes all temporary
+files. It prints a deterministic receipt with the record count and both SHA-256
+digests. The command takes no input journal or records; its hashes verify this
+local synthetic fixture, without authenticating it.
+
 ## Reopen a segmented Noosphere journal
 
 The Core wheel includes the historical `mojum.noosphere.segmented-sqlite/1`
@@ -809,6 +831,23 @@ The successful receipt sets `launch_performed`, `runtime_compatible` and
 ordinary file on a local drive without reparse points along the path. On POSIX,
 the checker still refuses verification when secure descriptor flags are
 unavailable. The separate GPU placement command's supported inputs are unchanged.
+
+### Probe an already running local model server
+
+The installed `mojum-gpu-canary` command sends a fixed prompt to explicitly
+supplied numeric loopback endpoints and emits a redacted JSON receipt. It
+disables environment proxies and redirects, limits request counts and response
+sizes, and omits generated content.
+
+```sh
+mojum-gpu-canary \
+  --endpoint http://127.0.0.1:18880/v1/chat/completions \
+  --model gpt-oss-20b --samples 2 --parallel 2
+```
+
+The receipt measures HTTP response overlap and keeps GPU compute concurrency,
+model identity, artifact integrity, and deployment claims false. See
+`docs/GPU_LEGION_LOOPBACK_CANARY_R01.md` for limits and the evidence boundary.
 
 ### Authenticate an offline agent heartbeat envelope
 

@@ -15,6 +15,7 @@ dependencies = []
 [project.scripts]
 mojum-fixture = "mojum_compat.fixture_cli:main"
 mojum-gpu-artifact-check = "mojum_compat.gpu_legion_artifact_check:main"
+mojum-gpu-canary = "mojum_compat.gpu_legion_canary:main"
 mojum-gpu-placement = "mojum_compat.gpu_legion_plan:main"
 mojum-graph-audit = "mojum_compat.graph_audit_cli:main"
 mojum-local-capacity = "mojum_compat.cpu_legion_capacity:main"
@@ -23,6 +24,7 @@ mojum-merge-gate = "mojum_core.merge_gate:main"
 mojum-optional-integrations = "mojum_compat.optional_integrations:main"
 mojum-planar-kinematics = "mojum_compat.planar_kinematics_cli:main"
 mojum-noosphere-archive = "mojum_compat.segment_archive_cli:cli"
+mojum-noosphere-demo = "mojum_compat.noosphere_demo:main"
 mojum-pr-queue-triage = "mojum_compat.pr_queue_triage:main"
 mojum-vizdoom-offline = "mojum_compat.vizdoom_offline_navigation:main"
 

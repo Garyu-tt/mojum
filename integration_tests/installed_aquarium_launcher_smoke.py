@@ -660,6 +660,7 @@ def main():
         run(python, "-I", "-m", "pip", "check", cwd=work)
         run(python, "-I", checkout / "integration_tests/installed_gpu_placement_smoke.py", cwd=work)
         run(python, "-I", checkout / "integration_tests/installed_local_cpu_capacity_smoke.py", cwd=work)
+        run(python, "-I", checkout / "integration_tests/installed_gpu_canary_smoke.py", cwd=work)
 
         journal = work / "cold restart \u0436.sqlite3"
         first = checkpoint(launcher, work, journal, 2)
@@ -706,6 +707,8 @@ def main():
             "-v", cwd=work)
         print(f"INSTALLED_NOOSPHERE_ARCHIVE_CLI_OK os={os.name} cases=3")
 
+        run(python, "-I", checkout / "integration_tests/installed_offline_optional_smoke.py", cwd=work)
+
         graph_cli = scripts / ("mojum-graph-audit" + executable_suffix)
         graph_fixture = checkout / "plugins" / "aquarium" / "src" / "mojum_aquarium" / "data" / "first_loop.json"
         upgraded, restored = work / "graph.audit-v2.json", work / "graph.restored-v1.json"
@@ -726,6 +729,7 @@ def main():
         if duplicate.returncode != 2 or duplicate.stdout or upgraded.read_bytes() != saved_graph:
             raise RuntimeError("Installed graph audit replaced an existing export")
         print(f"INSTALLED_CORE_GRAPH_AUDIT_CLI_OK os={os.name}")
+        run(python, "-I", checkout / "integration_tests/installed_noosphere_demo_smoke.py", cwd=work)
 
         fixture_cli = scripts / ("mojum-fixture" + executable_suffix)
         fixture = installed_command_result(fixture_cli, work, "--ticks", "2")

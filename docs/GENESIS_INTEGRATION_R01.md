@@ -16,6 +16,14 @@ API major 2 even when its digest matches. The checkpoint case reports a skip
 while this Core executor lacks both public checkpoint methods. It exercises
 the serialized checkpoint and compares subsequent outputs once both exist.
 
+The portable `mojum-genesis.pyz` added later has a narrower resume contract:
+its heartbeat and episode cursors are bound to the exact archive, trace mode,
+and any external ledger revision. This demonstrates fresh-process continuation
+for those pinned, pure traces only. A matching graph, registry inventory, or
+observed prefix is not an executable identity for arbitrary registered Python
+handlers; generic Core snapshot and restore remain outside this contract
+(#1578).
+
 ## Drive a second node with the projected phenotype
 
 From the Core checkout, run:
