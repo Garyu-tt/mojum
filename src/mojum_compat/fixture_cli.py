@@ -2,7 +2,7 @@
 
 import argparse
 import json
-from importlib.resources import files
+from importlib.resources import as_file, files
 from pathlib import Path
 from mojum_core.graph import GraphError, load_graph
 from .legacy_sim import LegacySimulation, MAX_REPLAY_TICKS
@@ -26,7 +26,8 @@ def main(argv=None):
 
 
 def _run_fixture(args):
-    graph = load_graph(args.graph)
+    with as_file(args.graph) as graph_path:
+        graph = load_graph(graph_path)
     runtime = LegacySimulation(graph, args.dt_ms * 1_000_000)
     last = None
     for _ in range(args.ticks):
