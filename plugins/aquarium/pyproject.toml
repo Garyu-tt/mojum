@@ -11,6 +11,7 @@ license = "GPL-3.0-or-later"
 dependencies = ["mojum-core==2.0.0a0", "mojum-genesis-ledger==0.1.0"]
 
 [project.scripts]
+mojum-infant-play = "mojum_aquarium.infant_play:main"
 mojum-aquarium = "mojum_aquarium.aquarium:main"
 mojum-aquarium-backup = "mojum_aquarium.aquarium_cold_copy:main"
 mojum-aquarium-mobility = "mojum_aquarium.motor_mobility:main"
