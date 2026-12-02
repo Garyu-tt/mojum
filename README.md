@@ -733,10 +733,23 @@ budget = plan(
 assert budget["safe_budget_slots"] == 4
 ```
 
-Run `python -I -m mojum_compat.cpu_legion_capacity --help` for CLI options.
-The CLI reads local Linux cgroup-v2 metrics without changing them, and reports
-unavailable when metrics are incomplete. This is not a scheduler or a measure
-of model or service capacity.
+The installed command reads the current Linux process's cgroup-v2 limits and
+prints a conservative advisory. For example:
+
+```sh
+mojum-local-capacity \
+  --target 10 \
+  --worker-mib 512 \
+  --worker-millicores 650 \
+  --reserve-mib 2048 \
+  --reserve-millicores 1000
+```
+
+Run `mojum-local-capacity --help` for all options. The command does not change
+cgroup files or start workers. It fails closed with status 2 when the current
+Linux cgroup-v2 membership and all enclosing CPU and memory limits cannot be
+read reliably. This is not a scheduler or a measure of model or service
+capacity.
 
 ### Plan bounded capacity across synthetic host inventories
 
