@@ -2,6 +2,170 @@
 
 Evidence for #1589 and #1543, not a release or branch-protection decision.
 
+## Frozen test paths at 5d481cf, 2026-12-02
+
+This path inventory is pinned to accepted integration
+`5d481cf25d4cfd3e94c7240feaf4cf2c5a8758ec` (merge of #1764), frozen V1/main
+`074b14c152c8c5e3291e6e56595255386a751af9`, and the GENESIS provider
+`5d8848103f3e3f11ea6735afb70209b4bce83212`. All earlier pinned snapshots
+remain available below. Subsequent changes, including #1765, require their
+own snapshot.
+
+The [5d481cf inventory](v1-test-module-migration-20261202-5d481cf.tsv)
+contains all 254 frozen V1 test modules. The candidate contains 236 test
+modules (81 under `tests/`, 149 under `plugins/aquarium/tests/`, six under
+`integration_tests/`), and the pinned provider contains eight. Neither
+contains duplicate test basenames.
+
+| Inventory status | `4840990` | `c5298d5` | `128f174` | `5d481cf` |
+| --- | ---: | ---: | ---: | ---: |
+| Same basename under active V2 tests | 68 | 145 | 164 | 199 |
+| Explicit accepted rename (#1637, #1639) | 4 | 4 | 4 | 4 |
+| Same basename in the pinned separate GENESIS provider | 3 | 3 | 3 | 3 |
+| No listed match | 179 | 102 | 83 | 48 |
+| Total V1 modules | 254 | 254 | 254 | 254 |
+
+Thirty-five paths that had no listed match at 128f174 now have a
+same-basename counterpart. The accepted changes include offline lifecycle
+and delivery contracts, placement and ingress metadata, scripted school
+production and verification, sensory-curiosity fixtures, and the offline
+QA evidence and preflight suites. All 27 frozen `test_aquarium*.py` modules
+continue to have same-basename counterparts. The
+[remaining-path classification](v1-unmatched-test-disposition-20261202-5d481cf.md)
+accounts for all 48 unmatched rows and identifies related accepted tests,
+prior assertion dispositions and surfaces requiring separate scope review.
+The counts describe paths. Assertion-level equivalence and CI execution
+require separate evidence.
+
+### Reproduce and check the inventories
+
+The standalone standard-library
+[generator/checker](generate_test_module_inventory.py) implements the original
+three-step inventory procedure. It reads local immutable Git commits, uses
+exact full commit IDs and the four frozen rename mappings, and rejects
+ambiguous duplicate basenames and missing rename paths. It emits sorted,
+UTF-8, LF-terminated TSV bytes. Its check mode compares bytes without
+rewriting the file. The commits must be available as objects in the local
+repositories. If the provider is in a separate clone, pass
+`--provider-repo /path/to/GENESIS`.
+
+From the Mojum checkout root, check the newest inventory:
+
+```sh
+python docs/cutover-inventory/generate_test_module_inventory.py \
+  --v1 074b14c152c8c5e3291e6e56595255386a751af9 \
+  --candidate 5d481cf25d4cfd3e94c7240feaf4cf2c5a8758ec \
+  --provider 5d8848103f3e3f11ea6735afb70209b4bce83212 \
+  --check docs/cutover-inventory/v1-test-module-migration-20261202-5d481cf.tsv
+```
+
+To regenerate instead of checking, omit `--check` and capture stdout in a
+new file. Use raw LF bytes when checking an existing TSV, including on
+Windows where automatic Git line-ending conversion may otherwise change
+its bytes. Reuse the same V1 and provider pins with each historical
+candidate and file:
+
+| Candidate commit | Existing file to check |
+| --- | --- |
+| `484099029d2a49cb4149882a75f582167e4428fb` | `v1-test-module-migration.tsv` |
+| `c5298d5e52e2342f54e2e4bfeeafb49b4eb83630` | `v1-test-module-migration-20261202.tsv` |
+| `128f1743cbb1428c486d9760f122b16bee083c27` | `v1-test-module-migration-20261202-128f174.tsv` |
+
+The checker reproduced all four TSVs byte-for-byte, including the three
+unaltered historical snapshots. The isolated generator contract tests
+cover matching precedence, duplicate and missing rename paths, pinned Git
+object selection, separate provider checkout and byte mismatch rejection.
+Run them with the standard library from the checkout root:
+
+```sh
+python -m unittest discover -s docs/cutover-inventory \
+  -p test_generate_test_module_inventory.py
+```
+
+### Hosted CI evidence for the pinned integration
+
+The #1589 preview `79dd38dcb905a7939de3d206392ba14be793b84a` has frozen
+main and `5d481cf25d4cfd3e94c7240feaf4cf2c5a8758ec` as parents, in that
+order. Its tree `dd9ee58b6b260ece4c4f2ed43f9d9c629db3e53f` equals the
+accepted integration tree. The following run and representative job links
+record checkout of that exact preview, including its compatibility matrix
+and same-run Windows consumer.
+
+| Workflow family | Successful run | Successful jobs | Preview checkout evidence |
+| --- | --- | ---: | --- |
+| Core and GENESIS smoke | [46886408771](https://github.com/Garyu-tt/mojum/actions/runs/46886408771) | 3/3 | [143478645345](https://github.com/Garyu-tt/mojum/actions/runs/46886408771/job/143478645345) |
+| Core backward compatibility | [46886408869](https://github.com/Garyu-tt/mojum/actions/runs/46886408869) | 24/24 | [143478645395](https://github.com/Garyu-tt/mojum/actions/runs/46886408869/job/143478645395) |
+| Core checkpoint migration | [46886409229](https://github.com/Garyu-tt/mojum/actions/runs/46886409229) | 3/3 | [143478646563](https://github.com/Garyu-tt/mojum/actions/runs/46886409229/job/143478646563) |
+| Core executor extraction | [46886409208](https://github.com/Garyu-tt/mojum/actions/runs/46886409208) | 3/3 | [143478645834](https://github.com/Garyu-tt/mojum/actions/runs/46886409208/job/143478645834) |
+| Core graph extraction | [46886409170](https://github.com/Garyu-tt/mojum/actions/runs/46886409170) | 3/3 | [143478645742](https://github.com/Garyu-tt/mojum/actions/runs/46886409170/job/143478645742) |
+| Installed local-cell journal transfer | [46886409221](https://github.com/Garyu-tt/mojum/actions/runs/46886409221) | 3/3 | [143478646806](https://github.com/Garyu-tt/mojum/actions/runs/46886409221/job/143478646806) |
+| Mojum mesh contract independent QA | [46886409007](https://github.com/Garyu-tt/mojum/actions/runs/46886409007) | 3/3 | [143478646606](https://github.com/Garyu-tt/mojum/actions/runs/46886409007/job/143478646606) |
+| Mojum motor-gate independent QA | [46886409167](https://github.com/Garyu-tt/mojum/actions/runs/46886409167) | 3/3 | [143478646722](https://github.com/Garyu-tt/mojum/actions/runs/46886409167/job/143478646722) |
+| Plugin artifact loader contract | [46886409210](https://github.com/Garyu-tt/mojum/actions/runs/46886409210) | 3/3 | [143478646160](https://github.com/Garyu-tt/mojum/actions/runs/46886409210/job/143478646160) |
+| Plugin SDK contract | [46886409033](https://github.com/Garyu-tt/mojum/actions/runs/46886409033) | 3/3 | [143478645597](https://github.com/Garyu-tt/mojum/actions/runs/46886409033/job/143478645597) |
+| Portable GENESIS demo | [46886408807](https://github.com/Garyu-tt/mojum/actions/runs/46886408807) | 1/1 | [143478645575](https://github.com/Garyu-tt/mojum/actions/runs/46886408807/job/143478645575) |
+| Real GENESIS migration integration | [46886409038](https://github.com/Garyu-tt/mojum/actions/runs/46886409038) | 3/3 | [143478645750](https://github.com/Garyu-tt/mojum/actions/runs/46886409038/job/143478645750) |
+| V2 installed Aquarium habitat | [46886408859](https://github.com/Garyu-tt/mojum/actions/runs/46886408859) | 4/4 | [143478645598](https://github.com/Garyu-tt/mojum/actions/runs/46886408859/job/143478645598) |
+| V2 installed Aquarium on Windows | [46886408822](https://github.com/Garyu-tt/mojum/actions/runs/46886408822) | 1/1 | [143478645888](https://github.com/Garyu-tt/mojum/actions/runs/46886408822/job/143478645888) |
+| V2 installed package | [46886408798](https://github.com/Garyu-tt/mojum/actions/runs/46886408798) | 3/3 | [143478645665](https://github.com/Garyu-tt/mojum/actions/runs/46886408798/job/143478645665) |
+
+The [Python 3.13 Habitat job](https://github.com/Garyu-tt/mojum/actions/runs/46886408859/job/143478645598)
+reported `AQUARIUM_EPOCH_AUDIT tests=1 skipped=0 unclosed_databases=0` and
+`AQUARIUM_HANDLES_AUDIT tests=1368 skipped=0 unclosed_databases=0`.
+The archived CLI, room and twin-study cases at their adapted paths and
+all eight installed infant-existing-journal cases identified in the
+remaining-path classification executed successfully in this job. The
+[3.13 installed Core job](https://github.com/Garyu-tt/mojum/actions/runs/46886408798/job/143478645665)
+ran the `test_world_room*.py` discovery containing the restored room
+immutability cases. The
+[3.13 transfer job](https://github.com/Garyu-tt/mojum/actions/runs/46886409221/job/143478646806)
+passed 24 migration tests and 12 archived local-cell policy tests.
+
+The [3.12 artifact producer](https://github.com/Garyu-tt/mojum/actions/runs/46886408859/job/143478645489)
+uploaded `mojum-aquarium-wheels-79dd38dcb905a7939de3d206392ba14be793b84a`
+(ID `15608501901`). The
+[same-run Windows consumer](https://github.com/Garyu-tt/mojum/actions/runs/46886408859/job/143485701465)
+reported the matching archive digest
+`sha256:72ecd4714cf49d19391742baaa4b71f09cfa3456b021d598e6dccfdfc62a547f`
+and `INSTALLED_AQUARIUM_WHEELHOUSE source=artifact os=nt wheels=3`.
+It verified the individual wheel hashes and used them without rebuilding.
+Its success markers include `INSTALLED_AQUARIUM_RESTART_OK os=nt ticks=5 events=6`,
+`INSTALLED_AQUARIUM_PACKAGE_CONTRACT_OK os=nt cases=4`,
+`INSTALLED_AQUARIUM_TRANSFER_OK os=nt cases=2` and
+`INSTALLED_AQUARIUM_REAL_VIEWER_OK os=nt mode=desktop`. The
+[separate native Windows job](https://github.com/Garyu-tt/mojum/actions/runs/46886408822/job/143478645888)
+also completed a local-build wheelhouse run.
+
+### Protected-main handoff
+
+The [main rules endpoint](https://api.github.com/repos/Garyu-tt/mojum/rules/branches/main)
+was checked again on 2026-12-02. Ruleset 27857245 requires the following
+nine GitHub Actions contexts (integration ID 15368), with strict up-to-date
+status checking.
+
+| Required context family | Versions | Producer on the pinned candidate |
+| --- | --- | --- |
+| `motor-gate-stdlib` | 3.11, 3.12, 3.13 | Present, three successful jobs |
+| `mesh-stdlib` | 3.11, 3.12, 3.13 | Present, three successful jobs |
+| `aquarium-stdlib` | 3.11, 3.12, 3.13 | Absent; the installed Habitat and companion workflows use other job names. |
+
+The same ruleset requires one approval, dismissal after a new push,
+independent approval of the last push, resolution of review threads and
+an extra approval for unattributed changes. The six required contexts with
+successful producers and 15 successful workflow families remain preview
+results. The three missing original Aquarium contexts require a separately
+reviewed maintainer decision. Preserve the existing protections until the
+approved resolution and final independent review. This refresh records
+path and selected assertion evidence and makes no gate or release decision.
+
+Before merging #1589, refresh the exact candidate, rules, all required
+checks and independent review. After an authorized protected merge, the
+installed package, Habitat, native Windows and local-cell transfer
+workflows must run on the resulting `main` SHA. All four pinned workflows
+already declare `main` push triggers. Verify the downloadable wheelhouse
+for that final SHA, its three wheel hashes and the same-run Windows replay.
+The preview artifact and its digest above apply only to the preview.
+
 ## Accepted integration evidence at 128f174, 2026-12-02
 
 This snapshot is pinned to accepted integration
