@@ -20,6 +20,10 @@ import sys
 class StdlibOnly:
     def find_spec(self, fullname, path=None, target=None):
         root = fullname.partition('.')[0]
+        # CPython 3.11's copy module probes Jython's PyStringMap, expecting
+        # ImportError when it is absent. Reject the import before any lookup.
+        if fullname == 'org':
+            raise ModuleNotFoundError("No module named 'org'", name=fullname)
         if root in {'tkinter', '_tkinter', 'turtle'} or (
             root != 'mojum_compat' and root not in sys.stdlib_module_names
         ):
