@@ -6,7 +6,8 @@ cutover history and independent product acceptance evidence remain available.
 Ordinary hosted CI, required checks and branch protection continue to apply.
 
 This inventory records the first cleanup against the pre-cleanup accepted
-integration `c898a539bad0e326b133dd25233c78fd2b7c5699`. The frozen V1
+integration `c898a539bad0e326b133dd25233c78fd2b7c5699` and its subsequent
+accepted update `f86c29b9a657d2ec9a4a86adcf38bea3995f92f7` (#1796). The frozen V1
 reference remains `074b14c152c8c5e3291e6e56595255386a751af9` and the GENESIS
 provider remains `5d8848103f3e3f11ea6735afb70209b4bce83212`. Paths are
 relative to the Mojum root. The accepted V2 restoration PR numbers below
@@ -59,7 +60,7 @@ and actual review/merge requirements are independent of that package module.
 | --- | --- |
 | [#1802](https://github.com/Garyu-tt/mojum/pull/1802), head `ac5ec61` | Proposed Spartan patch preflight in `src/mojum_compat/spartan_patch_preflight.py`, `tests/test_spartan_patch_preflight.py`, `integration_tests/installed_spartan_patch_preflight_smoke.py`, with `pyproject.toml`, `README.md`, `.github/workflows/v2-installed-package.yml` and `integration_tests/installed_aquarium_launcher_smoke.py` wiring. Entire delta is obsolete under #1804. Closed unmerged after scope verification. |
 | [#1803](https://github.com/Garyu-tt/mojum/pull/1803), head `be04b325` | Only changes `tests/test_spartan_inflight_audit.py`. Entire delta covers the retired #1800 tool. Closed unmerged after scope verification. |
-| [#1796](https://github.com/Garyu-tt/mojum/pull/1796) | Ordinary product archival regression and CI. Subject to normal acceptance and required checks. |
+| [#1796](https://github.com/Garyu-tt/mojum/pull/1796) | Ordinary product archival regression and CI. Independently accepted and merged at `f86c29b9a657d2ec9a4a86adcf38bea3995f92f7` after all 15 CI families and 63 Actions jobs passed. |
 
 Other V1 PRs in the [frozen cutover inventory](v1-cutover-pr-inventory.tsv)
 remain candidates for individual scope verification. Development-only
@@ -114,27 +115,27 @@ should not be restored to active V2.
 | Total frozen modules | 254 | 254 | 254 |
 | Retired paths still having a test counterpart | — | 14 | 0 |
 
-The first cleanup tree column is local path evidence checked against the
-implementation commit before publication. Regenerate the scoped TSV with
-the published immutable candidate SHA before recording it as release
-evidence. The `candidate_path` and `candidate_revision` columns continue
+The first cleanup tree column is verified against the published immutable
+source and generator commit `8228b497c9eb37794991d8ace9a845a2f0200d15` in
+the [scoped TSV](v1-test-module-migration-p0-8228b497c9eb37794991d8ace9a845a2f0200d15.tsv).
+All 28 retired rows have no remaining candidate test counterpart.
+The `candidate_path` and `candidate_revision` columns continue
 to report any actual matching path and tree, including a retired path
 still present in the input tree. A retired match does not count as a
 coverage requirement. The explicit `scope_rationale` column records the
 scope decision. Default invocation reproduces the original four-column
 historical table format byte-for-byte, with no retirement override.
 
-After the cleanup commit is published, generate a fresh scoped inventory
-from the checkout root using its full SHA and a new filename (the three
+Reproduce the published scoped inventory from the checkout root (the three
 pins must be present in the local repository).
 
 ```sh
 python docs/cutover-inventory/generate_test_module_inventory.py \
   --v1 074b14c152c8c5e3291e6e56595255386a751af9 \
-  --candidate "$PUBLISHED_CLEANUP_SHA" \
+  --candidate 8228b497c9eb37794991d8ace9a845a2f0200d15 \
   --provider 5d8848103f3e3f11ea6735afb70209b4bce83212 \
   --retire-development-automation > \
-  "docs/cutover-inventory/v1-test-module-migration-p0-${PUBLISHED_CLEANUP_SHA}.tsv"
+  docs/cutover-inventory/v1-test-module-migration-p0-8228b497c9eb37794991d8ace9a845a2f0200d15.tsv
 ```
 
 Use the same pins and flag with `--check <new-file>` to verify the generated
