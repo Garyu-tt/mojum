@@ -656,6 +656,68 @@ checks the frame checksum before enabling playback and runs offline.
 On Windows, the same three commands are installed as `.exe` files under
 `.venv-habitat\Scripts`. Existing Python module invocations remain available.
 
+### Inspect offline visual asset metadata and interpolate poses
+
+The installed library provides the character GLB manifest and file verifier,
+VRM metadata admission policy, and deterministic interpolation of measured
+visual poses. The following example uses a disposable, synthetic GLB fixture
+and two synthetic pose frames.
+
+```python
+import hashlib
+import struct
+import tempfile
+from pathlib import Path
+from mojum_aquarium.character_assets import (
+    CREDIT_TEXT, CREDIT_URL, SCHEMA as CHARACTER_SCHEMA, select_form, verify_files,
+)
+from mojum_aquarium.vrm_asset_policy import SCHEMA as VRM_SCHEMA, validate_manifest
+from mojum_aquarium.vrm_pose_interpolation import (
+    interpolate_measured_poses, verify_interpolated_pose,
+)
+
+payload = b'{"asset":{"version":"2.0"},"scenes":[{}]}'
+payload += b" " * (-len(payload) % 4)
+chunk = struct.pack("<I4s", len(payload), b"JSON") + payload
+glb = struct.pack("<4sII", b"glTF", 2, 12 + len(chunk)) + chunk
+digest = hashlib.sha256(glb).hexdigest()
+manifest = {
+    "schema": CHARACTER_SCHEMA, "organism_id": "visual-fixture",
+    "origin": "manual-bassy-export", "credits": {"text": CREDIT_TEXT, "url": CREDIT_URL},
+    "forms": [{"age_years": 9, "glb_path": "fixture.glb", "sha256": digest,
+               "bytes": len(glb), "height_mm": 1200, "skeleton_version": "rig-r1", "lod": 0}],
+}
+with tempfile.TemporaryDirectory() as work:
+    (Path(work) / "fixture.glb").write_bytes(glb)
+    assert verify_files(manifest, work)
+assert select_form(manifest, 10)["age_years"] == 9
+asset = {
+    "schema": VRM_SCHEMA, "provenance": "PUBLIC_SYNTHETIC",
+    "asset": {"path": "fixture.vrm", "sha256": digest, "size_bytes": len(glb),
+              "media_type": "model/gltf-binary", "source": "local-import", "license": "CC0-1.0"},
+    "dependencies": [],
+}
+policy = {"allowed_dependencies": [], "allowed_licenses": ["CC0-1.0"],
+          "allowed_media_types": ["model/gltf-binary"],
+          "max_asset_bytes": 1000, "max_dependencies": 8}
+assert validate_manifest(asset, policy)["accepted"]
+
+def frame(identity, timestamp, x):
+    return {"schema": "mojum.vrm-measured-pose/1", "classification": "PUBLIC_SYNTHETIC",
+            "frame_id": identity, "body_epoch": "body-1", "rig_revision": 1,
+            "coordinate_system": "METER_RIGHT_HANDED_Y_UP", "timestamp_ns": timestamp,
+            "joints": {"root": (x, 0.0, 0.0)}}
+
+pose = interpolate_measured_poses(frame("a", 100, 0.0), frame("b", 200, 1.0),
+                                  target_timestamp_ns=150)
+assert pose.coordinates == ((0.5, 0.0, 0.0),)
+assert verify_interpolated_pose(pose)
+```
+
+The manifest checks describe local immutable assets and are intended for
+locally controlled directories. VRM policy evaluates metadata, and the pose
+interpolator is a read-only visualization helper.
+
 ### Name a habitat resident
 
 Read the current identity with the installed Aquarium interpreter. To assign a
