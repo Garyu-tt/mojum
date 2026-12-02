@@ -22,7 +22,9 @@ from .aquarium import Aquarium, AquariumError, V4_MODE
 from .aquarium import MAX_REPLAY_EVENTS as AQUARIUM_REPLAY_EVENTS
 from .aquarium import MAX_MOTOR_REPLAY_EVENTS as MAX_REPLAY_EVENTS
 from mojum_core.graph import load_graph
+from mojum_core.graph import validate as validate_graph
 from .cli_seed import load_seed_file
+from mojum_compat.legacy_sim import PORTS
 from mojum_compat.noosphere import NoosphereError
 from .room_draft_runtime import load_runtime_room
 from .room_spec import RoomSpecError
@@ -183,6 +185,7 @@ def _load_inputs(genome_path, graph_path):
     try:
         seed = load_seed_file(genome_path)
         graph = load_graph(graph_path)
+        validate_graph(graph, ports=PORTS)
     except (OSError, ValueError, RecursionError) as exc:
         raise PortableHostError(f"invalid genome or graph input: {exc}") from exc
     return seed, graph
