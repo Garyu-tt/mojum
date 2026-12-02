@@ -40,4 +40,3 @@ namespaces = false
 
 [tool.setuptools.package-data]
 mojum_compat = ["data/first_loop.json", "data/optional_integrations.json", "data/vrm_pose_projector.mjs"]
-
