@@ -190,6 +190,20 @@ jobs:
           "$RUNNER_TEMP/wheel-env/bin/mojum-vizdoom-offline" --seed 42 --max-steps 32 > vizdoom-offline.json
           "$RUNNER_TEMP/wheel-env/bin/python" -I -c 'import json; report = json.load(open("vizdoom-offline.json", encoding="utf-8")); assert report["source"] == "PUBLIC_SYNTHETIC" and report["engine"] == "stdlib-grid-fixture" and report["success"] is True'
           "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/integration_tests/installed_offline_optional_smoke.py"
+      - name: Verify installed frozen VRM pose projector asset
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_vrm_pose_projector_asset.py" -v
+          "$RUNNER_TEMP/wheel-env/bin/mojum-vrm-projector-export" --output "$RUNNER_TEMP/vrm_pose_projector.mjs" > vrm-projector-receipt.json
+          "$RUNNER_TEMP/wheel-env/bin/python" -I -c 'import json; report = json.load(open("vrm-projector-receipt.json", encoding="utf-8")); assert report["visual_only"] is True and report["network_performed"] is False and report["simulation_mutated"] is False'
+      - name: Set up Node for the VRM projection contract
+        if: matrix.python-version == '3.12'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - name: Exercise the installed VRM projection contract
+        if: matrix.python-version == '3.12'
+        run: node "$GITHUB_WORKSPACE/integration_tests/installed_vrm_pose_projector_smoke.mjs" "$RUNNER_TEMP/vrm_pose_projector.mjs"
       - name: Test editable install from outside the checkout
         run: |
           set -eu
@@ -207,3 +221,4 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/integration_tests/aquarium_world_neural_replay.py"
+
