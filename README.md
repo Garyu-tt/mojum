@@ -1481,6 +1481,27 @@ head. The receipt reports the new head and the number of pending acquisitions.
 By default the change takes effect at the current tick. Supply
 `--valid-from-tick` to schedule it for a later tick.
 
+### Inspect a synthetic GENESIS timeline offline
+
+Pass a simulation ledger snapshot to the installed Aquarium helper. The report
+contains the virtual parameter values at tick zero and at each recorded change.
+It does not modify the ledger, simulate biology, or read a journal.
+
+```python
+import json
+from importlib.resources import files
+
+from mojum.genesis import GenomeLedger
+from mojum_aquarium.genesis_timeline import audit_timeline
+
+seed = json.loads(files("mojum_aquarium").joinpath(
+    "data", "genesis_seed.json").read_text(encoding="utf-8"))
+ledger = GenomeLedger(seed)
+report = audit_timeline(ledger.snapshot())
+assert [row["tick"] for row in report["boundaries"]] == [0]
+assert report["boundaries"][0]["parameters"]["heartbeat_bpm"] == 60
+```
+
 ### Inspect and advance synthetic development
 
 Read the current development age and journal head using the original habitat
