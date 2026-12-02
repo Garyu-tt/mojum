@@ -1117,11 +1117,15 @@ The run takes place in memory.
 ### Evaluate the isolated bounded-rest motor-play profile
 
 Run the archived deterministic profile on five fixed synthetic point-room
-fixtures with the Aquarium environment's Python interpreter:
+fixtures with the Aquarium environment's installed `mojum-motor-play-v2`
+command:
 
 ```bash
-python -I -m mojum_aquarium.motor_play_v2_eval --ticks 240
+mojum-motor-play-v2 --ticks 240
 ```
+
+The equivalent module invocation is
+`python -I -m mojum_aquarium.motor_play_v2_eval --ticks 240`.
 
 The JSON report includes attempts, measured blocked outcomes, successful moves,
 longest consecutive rest streak and trace digests. To select a single fixture,
@@ -1420,6 +1424,8 @@ If an interrupted session committed a prefix without returning a receipt,
 its current frame count may be higher than the last successful receipt. The
 host still replays the full journal against the original profile before appending.
 On Windows, the same inspector is `.venv-habitat\Scripts\mojum-aquarium-inspect.exe`.
+The historical `mojum-aquarium-wire` command is also installed and accepts the
+same inspection arguments as `mojum-aquarium-inspect`.
 
 ### Audit committed point-room mobility
 
@@ -1438,6 +1444,8 @@ checks measured position transitions and emits only aggregate mobility metrics.
 It is a synthetic point-room diagnostic, with full deterministic replay still
 performed by Aquarium when reopening the journal. On Windows the installed
 tool is `.venv-habitat\Scripts\mojum-aquarium-mobility.exe`.
+The historical `mojum-motor-mobility` command is also installed and accepts the
+same audit arguments as `mojum-aquarium-mobility`.
 
 ### Resume synthetic posture and load regulation
 

@@ -58,6 +58,11 @@ class InstallableAquariumTests(unittest.TestCase):
             ("mojum-aquarium", "2.0.0a0",
              {"mojum-core==2.0.0a0", "mojum-genesis-ledger==0.1.0"}, {
                  "mojum-aquarium": "mojum_aquarium.aquarium:main",
+                 "mojum-aquarium-inspect": "mojum_aquarium.aquarium_wire:main",
+                 "mojum-aquarium-wire": "mojum_aquarium.aquarium_wire:main",
+                 "mojum-aquarium-mobility": "mojum_aquarium.motor_mobility:main",
+                 "mojum-motor-mobility": "mojum_aquarium.motor_mobility:main",
+                 "mojum-motor-play-v2": "mojum_aquarium.motor_play_v2_eval:main",
                  "mojum-rigid-cloth-benchmark": "mojum_aquarium.rigid_cloth_benchmark:main",
                  "mojum-school-verify": "mojum_aquarium.school_verify:main",
              }, {"mojum_aquarium/data/first_loop.json",
