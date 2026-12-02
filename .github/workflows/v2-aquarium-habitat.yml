@@ -54,6 +54,13 @@ jobs:
           "$RUNNER_TEMP/habitat/bin/mojum-aquarium" --db v2.db --ticks 5 > control.json
           cmp continued.json control.json
           "$RUNNER_TEMP/habitat/bin/mojum-aquarium" --db disabled.db --ticks 5 --neural-mode disabled
+      - name: Compare installed twin study with the frozen GENESIS fixture
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_genesis_twin_study.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/examples/twin_study_demo.py" > twin-v2.json
+          PYTHONPATH="$GITHUB_WORKSPACE/legacy/src" python "$GITHUB_WORKSPACE/legacy/examples/twin_study_demo.py" > twin-v1.json
+          cmp twin-v1.json twin-v2.json
       - name: Verify installed CLI cold restart and room identity
         run: |
           cd "$RUNNER_TEMP"
