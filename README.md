@@ -474,6 +474,26 @@ assert verify_placement(proposal, jobs, nodes, local_node_id="local-fixture")
 These budgets are synthetic inputs, not measured capacity. Neither API
 discovers peers, establishes trust, allocates resources, or runs jobs.
 
+### Bound attempts from an authenticated local source
+
+The installed Core limiter applies a fixed window to source IDs that the
+caller has already authenticated. Time comes from the caller's monotonic
+clock.
+
+```python
+from mojum_compat.external_agent_ingress_limit import IngressRateLimiter
+
+limiter = IngressRateLimiter(limit=2, window_ns=10, max_sources=4)
+assert limiter.admit("worker-01", 0).allowed
+assert limiter.admit("worker-01", 1).allowed
+denied = limiter.admit("worker-01", 2)
+assert denied.reason == "rate_limited"
+assert denied.retry_after_ns == 8
+```
+
+The limiter keeps bounded process-local counters. It does not authenticate a
+source, open a server, persist decisions, or grant access.
+
 ### Estimate a local worker budget
 
 The installed Core advisory can estimate how many workers fit within stated
