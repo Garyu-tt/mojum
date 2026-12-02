@@ -24,6 +24,7 @@ from .aquarium import Aquarium, AquariumError, MAX_REPLAY_EVENTS, SCHEMA as FRAM
 from .aquarium import load_cli_room
 from .cli_seed import load_seed_file
 from .cli_sensory_scene import SENSORY_SCENE_CHOICES, resolve_sensory_scene
+from .cli_storage import journal_is_locked
 from mojum_core.graph import load_graph
 
 SCHEMA = "mojum.aquarium.trace-export/1"
@@ -315,6 +316,8 @@ def main():
             start_tick=args.start_tick, frame_limit=args.frame_limit,
         )
     except (ValueError, OSError, sqlite3.Error) as exc:
+        if journal_is_locked(exc):
+            parser.exit(1, f"{parser.prog}: cannot access --db SQLite journal: database is busy or locked\n")
         parser.error(str(exc))
     # Publication has already succeeded; keep its receipt encodable on legacy
     # stdout streams without changing the Unicode values or UTF-8 trace bytes.
