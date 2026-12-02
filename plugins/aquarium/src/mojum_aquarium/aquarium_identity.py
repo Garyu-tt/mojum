@@ -17,6 +17,7 @@ import stat
 from mojum_core._json_nesting import MAX_JSON_DEPTH, exceeds_json_depth
 from .aquarium import Aquarium, AquariumError, MOTOR_MODES, _safe_event_text, load_cli_room
 from .body_genetics import IDENTITY_SCHEMA, validate_human_name
+from .cli_storage import journal_is_locked
 from mojum.genesis import validate_seed
 from mojum_compat.legacy_sim import PORTS
 from mojum_core.graph import validate as validate_graph
@@ -201,6 +202,8 @@ def main(argv=None):
                                       display_name=args.display_name, actor_id=args.actor_id,
                                       expected_head=args.expected_head, **runtime)
     except (ValueError, OSError, sqlite3.Error, RecursionError) as exc:
+        if journal_is_locked(exc):
+            parser.exit(1, f"{parser.prog}: cannot access --db SQLite journal: database is busy or locked\n")
         parser.error(str(exc))
     # Names and organism IDs may contain Unicode on an ASCII/CP1251 terminal.
     print(json.dumps(receipt, sort_keys=True, ensure_ascii=True, allow_nan=False))
