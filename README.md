@@ -165,7 +165,7 @@ events still require the source database. Archive files contain plaintext.
 
 ```sh
 mkdir -m 700 sealed
-python -m mojum_compat.segment_archive_cli export --db journal.sqlite \
+mojum-noosphere-archive export --db journal.sqlite \
   --agent-id "$OWNER" --segment-size 4096 --archive-dir sealed \
   --expected-source-head "$SOURCE_HEAD" --include-private
 ```
@@ -174,11 +174,23 @@ Save the receipt's `sealed_head` separately. With the archive and that
 trusted value, verify the sealed history and restore it into a new SQLite file:
 
 ```sh
-python -m mojum_compat.segment_archive_cli verify --archive-dir sealed \
+mojum-noosphere-archive verify --archive-dir sealed \
   --expected-sealed-head "$SEALED_HEAD"
-python -m mojum_compat.segment_archive_cli restore --archive-dir sealed \
+mojum-noosphere-archive restore --archive-dir sealed \
   --expected-sealed-head "$SEALED_HEAD" --new-db recovered.sqlite
 ```
+
+The installed launcher is `mojum-noosphere-archive` in the virtual
+environment's executable directory. For example, with the trusted head in
+`$SEALED_HEAD`, run the verification on Windows in PowerShell:
+
+```powershell
+& .\.venv-habitat\Scripts\mojum-noosphere-archive.exe verify --archive-dir sealed --expected-sealed-head $SEALED_HEAD
+```
+
+The equivalent `python -m mojum_compat.segment_archive_cli` module commands
+remain available. Receipt JSON escapes Unicode identities so redirected
+output also works on ASCII and legacy consoles.
 
 ## Run the V2 Aquarium habitat
 

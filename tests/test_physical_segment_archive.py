@@ -566,5 +566,129 @@ class PhysicalArchiveUnitQA(unittest.TestCase):
         self.assertIn("regular file", result.stderr)
 
 
+class SegmentArchiveCLIStdoutTests(unittest.TestCase):
+    """Real sealed-archive receipts remain usable on non-UTF-8 consoles."""
+
+    owner = "fixture-星-🦋"
+    private_marker = "PRIVATE-PAYLOAD-NOT-A-RECEIPT"
+    encodings = ("ascii:strict", "cp1251:strict", "utf-8:strict")
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.source = self.root / "private-source.sqlite3"
+        self.archive = self.root / "sealed-archive"
+        self.archive.mkdir(mode=0o700)
+        events = [record(index) for index in range(64)]
+        for event in events:
+            event["agent_id"] = self.owner
+            event["payload"]["private_marker"] = self.private_marker
+        with SegmentedNoosphere(self.source, self.owner, segment_size=64) as journal:
+            self.head = journal.append_many(events, expected_head=ZERO)
+            export_sealed_segments(
+                journal, self.archive, include_nonpublic=True,
+                external_expected_head=self.head,
+            )
+        self.before = self.snapshot()
+
+    def snapshot(self):
+        return {
+            path.relative_to(self.root): path.read_bytes()
+            for path in self.root.rglob("*") if path.is_file()
+        }
+
+    def call_cli(self, encoding, *arguments):
+        env = os.environ.copy()
+        env["PYTHONIOENCODING"] = encoding
+        if sys.flags.isolated:
+            # The installed console script must see the selected encoding.
+            # Use its absolute path and remove inherited Python search paths
+            # instead of -I, which also ignores PYTHONIOENCODING.
+            executable = "mojum-noosphere-archive" + (".exe" if os.name == "nt" else "")
+            command = [str(Path(sys.executable).parent / executable)]
+            env.pop("PYTHONPATH", None)
+            env.pop("PYTHONHOME", None)
+            env["PYTHONNOUSERSITE"] = "1"
+        else:
+            # Source CI uses the same module API, outside the checkout.
+            src = Path(__file__).resolve().parents[1] / "src"
+            env["PYTHONPATH"] = str(src)
+            command = [sys.executable, "-B", "-m", "mojum_compat.segment_archive_cli"]
+        return subprocess.run(
+            [*command, *map(str, arguments)], cwd=self.root, env=env,
+            capture_output=True, timeout=30,
+        )
+
+    def verify(self, encoding, head):
+        return self.call_cli(
+            encoding, "verify", "--archive-dir", self.archive,
+            "--expected-sealed-head", head,
+        )
+
+    def assert_private_receipt(self, result):
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, b"")
+        self.assertTrue(result.stdout.isascii())
+        self.assertEqual(len(result.stdout.splitlines()), 1)
+        self.assertNotIn(self.private_marker.encode("ascii"), result.stdout)
+        self.assertNotIn(str(self.root), result.stdout.decode("ascii"))
+        for member in self.archive.iterdir():
+            self.assertNotIn(member.name, result.stdout.decode("ascii"))
+        return json.loads(result.stdout)
+
+    def test_unicode_identity_receipt_roundtrips_on_narrow_stdout(self):
+        expected = {"operation": "verify", **verify_sealed_archive(
+            self.archive, external_expected_head=self.head,
+        )}
+        for encoding in self.encodings:
+            with self.subTest(encoding=encoding):
+                receipt = self.assert_private_receipt(self.verify(encoding, self.head))
+                self.assertEqual(receipt, expected)
+                self.assertEqual(receipt["agent_id"], self.owner)
+                self.assertEqual(self.snapshot(), self.before)
+
+    def test_wrong_anchor_still_fails_without_a_receipt(self):
+        for encoding in self.encodings:
+            with self.subTest(encoding=encoding):
+                result = self.verify(encoding, ZERO)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertEqual(result.stdout, b"")
+                self.assertNotIn(b"Traceback", result.stderr)
+                self.assertEqual(self.snapshot(), self.before)
+
+    def test_cli_export_and_restore_preserve_anchored_history(self):
+        destination = self.root / "second-archive"
+        destination.mkdir(mode=0o700)
+        exported = self.assert_private_receipt(self.call_cli(
+            "ascii:strict", "export", "--db", self.source,
+            "--agent-id", self.owner, "--segment-size", "64",
+            "--archive-dir", destination, "--expected-source-head", self.head,
+            "--include-private",
+        ))
+        self.assertEqual(exported["operation"], "export")
+        self.assertEqual(exported["archived_events"], 64)
+        self.assertEqual(exported["sealed_head"], self.head)
+        self.assertEqual(
+            {path.name: path.read_bytes() for path in destination.iterdir()},
+            {path.name: path.read_bytes() for path in self.archive.iterdir()},
+        )
+        before_restore = self.snapshot()
+        recovered = self.root / "recovered.sqlite3"
+        restored = self.assert_private_receipt(self.call_cli(
+            "cp1251:strict", "restore", "--archive-dir", destination,
+            "--new-db", recovered, "--expected-sealed-head", self.head,
+        ))
+        self.assertEqual(restored["operation"], "restore")
+        self.assertEqual(restored["restored_events"], 64)
+        self.assertEqual(restored["sealed_head"], self.head)
+        with SegmentedNoosphere(recovered, self.owner, segment_size=64, read_only=True) as journal:
+            self.assertEqual(journal.verify_chain(external_expected_head=self.head)["count"], 64)
+            self.assertEqual(journal.event_at(64)["event"]["payload"]["private_marker"], self.private_marker)
+        after = self.snapshot()
+        self.assertEqual({key: after[key] for key in before_restore}, before_restore)
+        self.assertEqual({key: after[key] for key in self.before}, self.before)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -12,6 +12,9 @@ license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
 dependencies = []
 
+[project.scripts]
+mojum-noosphere-archive = "mojum_compat.segment_archive_cli:cli"
+
 [tool.setuptools]
 package-dir = {"" = "src"}
 
