@@ -432,6 +432,34 @@ It is a synthetic point-room diagnostic, with full deterministic replay still
 performed by Aquarium when reopening the journal. On Windows the installed
 tool is `.venv-habitat\Scripts\mojum-aquarium-mobility.exe`.
 
+### Audit offline synthetic joint samples
+
+The installed Aquarium library includes two standalone checks for caller-supplied
+synthetic scalar joint samples. The limit audit checks absolute bounds and
+returns the observed extrema. The continuity audit checks adjacent samples
+against declared per-tick angular-step limits and reports any violations. Both
+retain the fixture revision and deterministic report digest.
+
+```python
+from mojum_aquarium.joint_limits import audit_joint_limits
+from mojum_aquarium.joint_continuity import audit_joint_continuity
+
+samples = [(0, "fixture-r1", {"joint_a": 0.0}),
+           (1, "fixture-r1", {"joint_a": 0.2})]
+absolute = audit_joint_limits([("joint_a", -1.0, 1.0)], samples,
+                              rig_revision="fixture-r1")
+continuity = audit_joint_continuity(
+    [{"tick": tick, "revision": revision, "positions": positions}
+     for tick, revision, positions in samples],
+    {"joint_a": 0.25}, expected_revision="fixture-r1",
+)
+assert absolute.sample_count == 2 and continuity["ok"]
+```
+
+These offline synthetic-data reports do not send commands to devices or
+modify the Aquarium journal. The continuity audit expresses positions and
+step limits in radians and treats wraparound only when explicitly declared.
+
 ### Inspect and update the simulated GENESIS ledger
 
 For an existing scripted habitat, read the ledger status with the Aquarium
