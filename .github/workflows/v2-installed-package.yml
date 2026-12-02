@@ -97,6 +97,10 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_pettingzoo_episode.py" -v
+      - name: Verify installed offline delivery contract
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_nats_delivery_contract.py" -v
       - name: Test editable install from outside the checkout
         run: |
           set -eu

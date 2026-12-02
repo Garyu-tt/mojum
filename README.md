@@ -248,6 +248,30 @@ The boundary performs no filesystem or network access and requires no
 PettingZoo installation or environment execution. It accepts synthetic data
 only; the digest detects content changes and does not authenticate provenance.
 
+### Inspect a synthetic delivery plan offline
+
+The Core compatibility wheel validates mock NATS delivery metadata and returns
+an advisory decision. It does not connect to a broker, send a message,
+acknowledge a delivery, or persist a cursor.
+
+```python
+from mojum_compat.nats_delivery_contract import SCHEMA, PROVENANCE, admit_envelope, plan_delivery
+
+envelope = admit_envelope({
+    "schema": SCHEMA, "provenance": PROVENANCE, "node_id": "fixture",
+    "stream": "FIXTURE", "subject": "fixture.mock",
+    "event_id": "event-0001", "delivery_id": "delivery-0001",
+    "sequence": 1, "tick": 10, "payload_sha256": "a" * 64, "causation_id": None,
+})
+first = plan_delivery(envelope, last_sequence=0)
+assert first.state == "ACCEPT_CANDIDATE"
+repeated = plan_delivery(envelope, seen_delivery_keys=[first.delivery_key])
+assert repeated.state == "DUPLICATE"
+```
+
+A candidate is not an authenticated or committed delivery. This example uses a
+placeholder payload digest and has no payload or credentials.
+
 ### Roll back the bundled GENESIS provider offline
 
 The downloaded kit includes `mojum-genesis-rollback.pyz`. It packages the
