@@ -248,6 +248,33 @@ The boundary performs no filesystem or network access and requires no
 PettingZoo installation or environment execution. It accepts synthetic data
 only; the digest detects content changes and does not authenticate provenance.
 
+### Inspect a CI evidence snapshot offline
+
+The Core compatibility wheel checks that caller-supplied results cover the
+entire stated test matrix and refer to the same commit. This example uses a
+made-up commit, check and run:
+
+```python
+from mojum_compat.qa_ci_evidence import SCHEMA, evaluate_ci_evidence
+
+head = "a" * 40
+snapshot = {
+    "schema": SCHEMA, "complete": True, "pr_head_sha": head,
+    "observed_at": "2026-01-02T03:04:00Z",
+    "required_checks": ["unit / fixture"],
+    "checks": [{
+        "name": "unit / fixture", "head_sha": head, "run_id": 1,
+        "status": "completed", "conclusion": "success",
+        "completed_at": "2026-01-02T03:03:00Z",
+    }],
+}
+report = evaluate_ci_evidence(snapshot, now="2026-01-02T03:05:00Z")
+assert report.decision == "PASS" and report.successful_checks == 1
+```
+
+A passing report is not an approval. The evaluator does not fetch or
+authenticate GitHub results, determine branch rules, or authorize a merge.
+
 ### Inspect a synthetic delivery plan offline
 
 The Core compatibility wheel validates mock NATS delivery metadata and returns
