@@ -84,6 +84,10 @@ jobs:
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_developmental.py" -v
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_developmental_cli_acceptance.py" -v
+      - name: Evaluate installed isolated bounded-rest motor-play profile
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_motor_play_v2.py" -v
       - name: Verify installed virtual body and developmental controller contracts
         run: |
           cd "$RUNNER_TEMP"
