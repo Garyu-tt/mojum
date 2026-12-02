@@ -54,6 +54,12 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/wheel-env/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/tests" -p 'test_physical_segment_archive_100k.py' -v
+      - name: Verify installed portable checkpoint envelope
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/wheel-env/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/tests" -p 'test_checkpoint_bundle*.py' -v
+          "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_checkpoint_manifest.py" -v
+          "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_checkpoint_identity_r02.py" -v
       - name: Test editable install from outside the checkout
         run: |
           set -eu
