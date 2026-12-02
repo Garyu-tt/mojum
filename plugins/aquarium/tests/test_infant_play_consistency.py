@@ -80,14 +80,13 @@ class InfantConsistencyTests(unittest.TestCase):
             self.assertEqual(reopened.checkpoint(), before)
 
     def test_replay_keeps_the_reconstructed_prefix_after_later_append(self):
-        dataset = LocalNoosphere.dataset
+        iter_events = LocalNoosphere.iter_events
         with self.open() as writer:
             def read_then_advance(store, **kwargs):
-                rows = dataset(store, **kwargs)
+                yield from iter_events(store, **kwargs)
                 writer.step()
-                return rows
 
-            with patch.object(LocalNoosphere, "dataset", read_then_advance):
+            with patch.object(LocalNoosphere, "iter_events", read_then_advance):
                 reader = self.open()
             with reader:
                 self.assertEqual(reader.tick, 0)
@@ -96,6 +95,15 @@ class InfantConsistencyTests(unittest.TestCase):
                     reader.checkpoint()
             with self.open() as reopened:
                 self.assertEqual(reopened.checkpoint(), writer.checkpoint())
+
+    def test_cold_reopen_streams_multiple_batches_without_materializing_a_dataset(self):
+        with self.open() as writer:
+            for _ in range(130):
+                writer.step()
+            committed = writer.checkpoint()
+        with patch.object(LocalNoosphere, "dataset", side_effect=AssertionError("materialized")):
+            with self.open() as reader:
+                self.assertEqual(reader.checkpoint(), committed)
 
     def test_replay_rejects_tail_added_after_chain_verification(self):
         verify_chain = LocalNoosphere.verify_chain

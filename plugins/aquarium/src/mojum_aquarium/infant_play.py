@@ -6,6 +6,7 @@ Each frame is committed into a PRIVATE per-agent SQLite Noosphere journal.
 """
 
 import argparse
+from contextlib import closing
 import copy
 import json
 from importlib.resources import files
@@ -362,28 +363,33 @@ class InfantPlay:
         count = verified["count"]
         if count > MAX_EVENTS:
             raise InfantError("journal exceeds bounded replay capacity")
-        events = self.store.dataset(include_nonpublic=True, limit=MAX_EVENTS)["projection"]["items"]
-        if not events:
-            raise InfantError("incomplete infant memory")
-        if len(events) != count or events[-1]["event_hash"] != verified["head"]:
+        with closing(self.store.iter_events(include_nonpublic=True)) as events:
+            first = next(events, None)
+            if first is None:
+                raise InfantError("incomplete infant memory")
+            if first["event"] != self._event(
+                "infant.bootstrap", "infant-bootstrap", self.manifest, 0,
+            ):
+                raise InfantError("infant bootstrap does not match this organism")
+            last_hash = first["event_hash"]
+            for item in events:
+                if self.tick + 1 >= count:
+                    raise InfantError("infant journal advanced during replay, reopen the journal")
+                event = item["event"]
+                if event["topic"] != "infant.frame":
+                    raise InfantError("unexpected infant memory event")
+                payload, next_world, next_model = self._calculate()
+                expected = self._event(
+                    "infant.frame", f"infant-frame-{self.tick:012d}",
+                    payload, self.tick * self.dt_ns,
+                )
+                if event != expected:
+                    raise InfantError("infant experience replay mismatch")
+                self.world, self.model = next_world, next_model
+                self.tick += 1
+                last_hash = item["event_hash"]
+        if self.tick + 1 != count or last_hash != verified["head"]:
             raise InfantError("infant journal advanced during replay, reopen the journal")
-        if events[0]["event"] != self._event(
-            "infant.bootstrap", "infant-bootstrap", self.manifest, 0,
-        ):
-            raise InfantError("infant bootstrap does not match this organism")
-        for item in events[1:]:
-            event = item["event"]
-            if event["topic"] != "infant.frame":
-                raise InfantError("unexpected infant memory event")
-            payload, next_world, next_model = self._calculate()
-            expected = self._event(
-                "infant.frame", f"infant-frame-{self.tick:012d}",
-                payload, self.tick * self.dt_ns,
-            )
-            if event != expected:
-                raise InfantError("infant experience replay mismatch")
-            self.world, self.model = next_world, next_model
-            self.tick += 1
         self._committed_head = verified["head"]
 
     def checkpoint(self):
