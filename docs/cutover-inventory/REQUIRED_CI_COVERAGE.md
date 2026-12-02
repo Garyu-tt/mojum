@@ -2,6 +2,136 @@
 
 Evidence for #1589 and #1543, not a release or branch-protection decision.
 
+## Accepted integration evidence at 128f174, 2026-12-02
+
+This snapshot is pinned to accepted integration
+`128f1743cbb1428c486d9760f122b16bee083c27` (merge of #1729),
+frozen V1/main `074b14c152c8c5e3291e6e56595255386a751af9`, and the
+GENESIS provider `5d8848103f3e3f11ea6735afb70209b4bce83212`.
+The #1589 preview `22871f43bc9c9448c783cbb45ad2702d6d916475`
+has those main and integration parents, in that order. Its tree
+`529e6e3fe087d1f5e931cdc90f072554bad892a2` equals the integration
+tree. Earlier evidence below is preserved. Later merges, including #1730,
+are outside this snapshot and require evidence at their own revisions.
+
+All 15 PR workflow families completed successfully for this exact preview.
+The linked representative job in every family logged checkout of the preview
+SHA. The job counts below refer to the full run, including the compatibility
+matrix and the Windows consumer of the Habitat artifact.
+
+| Workflow family | Successful run | Successful jobs | Preview checkout evidence |
+| --- | --- | ---: | --- |
+| Core and GENESIS smoke | [46846577370](https://github.com/Garyu-tt/mojum/actions/runs/46846577370) | 3/3 | [143340316169](https://github.com/Garyu-tt/mojum/actions/runs/46846577370/job/143340316169) |
+| Core backward compatibility | [46846577209](https://github.com/Garyu-tt/mojum/actions/runs/46846577209) | 24/24 | [143340315849](https://github.com/Garyu-tt/mojum/actions/runs/46846577209/job/143340315849) |
+| Core checkpoint migration | [46846577215](https://github.com/Garyu-tt/mojum/actions/runs/46846577215) | 3/3 | [143340315530](https://github.com/Garyu-tt/mojum/actions/runs/46846577215/job/143340315530) |
+| Core executor extraction | [46846577424](https://github.com/Garyu-tt/mojum/actions/runs/46846577424) | 3/3 | [143340315610](https://github.com/Garyu-tt/mojum/actions/runs/46846577424/job/143340315610) |
+| Core graph extraction | [46846577533](https://github.com/Garyu-tt/mojum/actions/runs/46846577533) | 3/3 | [143340316744](https://github.com/Garyu-tt/mojum/actions/runs/46846577533/job/143340316744) |
+| Installed local-cell journal transfer | [46846577149](https://github.com/Garyu-tt/mojum/actions/runs/46846577149) | 3/3 | [143340315205](https://github.com/Garyu-tt/mojum/actions/runs/46846577149/job/143340315205) |
+| Mojum mesh contract independent QA | [46846577230](https://github.com/Garyu-tt/mojum/actions/runs/46846577230) | 3/3 | [143340317832](https://github.com/Garyu-tt/mojum/actions/runs/46846577230/job/143340317832) |
+| Mojum motor-gate independent QA | [46846577335](https://github.com/Garyu-tt/mojum/actions/runs/46846577335) | 3/3 | [143340317010](https://github.com/Garyu-tt/mojum/actions/runs/46846577335/job/143340317010) |
+| Plugin artifact loader contract | [46846577311](https://github.com/Garyu-tt/mojum/actions/runs/46846577311) | 3/3 | [143340316672](https://github.com/Garyu-tt/mojum/actions/runs/46846577311/job/143340316672) |
+| Plugin SDK contract | [46846577261](https://github.com/Garyu-tt/mojum/actions/runs/46846577261) | 3/3 | [143340315892](https://github.com/Garyu-tt/mojum/actions/runs/46846577261/job/143340315892) |
+| Portable GENESIS demo | [46846577402](https://github.com/Garyu-tt/mojum/actions/runs/46846577402) | 1/1 | [143340317028](https://github.com/Garyu-tt/mojum/actions/runs/46846577402/job/143340317028) |
+| Real GENESIS migration integration | [46846577462](https://github.com/Garyu-tt/mojum/actions/runs/46846577462) | 3/3 | [143340317096](https://github.com/Garyu-tt/mojum/actions/runs/46846577462/job/143340317096) |
+| V2 installed Aquarium habitat | [46846577554](https://github.com/Garyu-tt/mojum/actions/runs/46846577554) | 4/4 | [143340316805](https://github.com/Garyu-tt/mojum/actions/runs/46846577554/job/143340316805) |
+| V2 installed Aquarium on Windows | [46846577385](https://github.com/Garyu-tt/mojum/actions/runs/46846577385) | 1/1 | [143340316583](https://github.com/Garyu-tt/mojum/actions/runs/46846577385/job/143340316583) |
+| V2 installed package | [46846577515](https://github.com/Garyu-tt/mojum/actions/runs/46846577515) | 3/3 | [143340316750](https://github.com/Garyu-tt/mojum/actions/runs/46846577515/job/143340316750) |
+
+The [3.13 Habitat job](https://github.com/Garyu-tt/mojum/actions/runs/46846577554/job/143340316805)
+reported `AQUARIUM_EPOCH_AUDIT tests=1 skipped=0 unclosed_databases=0`
+and `AQUARIUM_HANDLES_AUDIT tests=1172 skipped=0 unclosed_databases=0`.
+All four graph/fixture assertions below executed successfully in the
+[3.11](https://github.com/Garyu-tt/mojum/actions/runs/46846577554/job/143340317246),
+[3.12](https://github.com/Garyu-tt/mojum/actions/runs/46846577554/job/143340317204)
+and 3.13 Habitat jobs. The
+[3.13 transfer job](https://github.com/Garyu-tt/mojum/actions/runs/46846577149/job/143340315905)
+completed 24 migration tests and 12 archived local-cell policy tests.
+
+The [3.12 artifact producer](https://github.com/Garyu-tt/mojum/actions/runs/46846577554/job/143340317204)
+uploaded `mojum-aquarium-wheels-22871f43bc9c9448c783cbb45ad2702d6d916475`
+(ID `15587712451`). The
+[same-run Windows consumer](https://github.com/Garyu-tt/mojum/actions/runs/46846577554/job/143345458744)
+reported the same archive digest as the producer,
+`sha256:7bcb35466a99a6aed543e633af9263f2cb0ceb348151e20365f039c9066acca4`,
+and `INSTALLED_AQUARIUM_WHEELHOUSE source=artifact os=nt wheels=3`.
+It checked the three wheel hashes without rebuilding. Its successful
+markers include `INSTALLED_AQUARIUM_RESTART_OK os=nt ticks=5 events=6`,
+`INSTALLED_AQUARIUM_INFANT_PLAY_OK os=nt ticks=5 events=6`,
+`INSTALLED_AQUARIUM_PACKAGE_CONTRACT_OK os=nt cases=4`,
+`INSTALLED_CORE_LEGACY_FIXTURE_OK os=nt ticks=2`,
+`INSTALLED_AQUARIUM_TRANSFER_OK os=nt cases=2` and
+`INSTALLED_AQUARIUM_REAL_VIEWER_OK os=nt mode=desktop`.
+The separate [native Windows job](https://github.com/Garyu-tt/mojum/actions/runs/46846577385/job/143340316583)
+also completed a local-build wheelhouse run. These artifacts and results apply
+to the preview.
+
+### Frozen test-module migration inventory
+
+The [128f174 inventory](v1-test-module-migration-20261202-128f174.tsv)
+contains all 254 frozen V1 test modules, using the same basename and four
+approved rename rules as both older inventories. The candidate contains 195
+test modules (64 under `tests/`, 125 under `plugins/aquarium/tests/`, six
+under `integration_tests/`); the provider contains eight. Neither has
+duplicate test basenames.
+
+| Inventory status | 2026-12-01 (`4840990`) | 2026-12-02 (`c5298d5`) | 2026-12-02 (`128f174`) |
+| --- | ---: | ---: | ---: |
+| Same basename under active V2 tests | 68 | 145 | 164 |
+| Explicit accepted rename (#1637, #1639) | 4 | 4 | 4 |
+| Same basename in the pinned separate GENESIS provider | 3 | 3 | 3 |
+| No listed match | 179 | 102 | 83 |
+| Total V1 modules | 254 | 254 | 254 |
+
+Nineteen previously unmatched paths acquired a same-basename counterpart,
+from #1713 through #1729. The accepted changes include the offline graph
+audit, synthetic fixtures and stand-alone runner, epoch diagnostics,
+installation contracts, offline storage declarations, and read-only CPU
+capacity advisory. All 27 frozen `test_aquarium*.py` modules still match.
+These counts describe paths; assertion-level equivalence and execution
+must be checked separately. For reproduction, use the three pinned revisions
+above and the procedure under the earlier snapshot. The same procedure
+reproduced the earlier 2026-12-02 TSV byte-for-byte before generating this
+new inventory. Retain the old inventories as evidence of their own snapshots.
+
+### Disposition of the two graph and fixture regression gaps
+
+| Frozen V1 assertion | Accepted implementation and installed test | Disposition |
+| --- | --- | --- |
+| Both file-based graph CLI entry points reject ambiguous graph JSON before execution. | #1719 restored `plugins/aquarium/tests/test_graph_cli_json.py::GraphCliJsonTests.test_both_clis_reject_duplicate_members_before_execution`. It invokes the installed fixture and Aquarium modules in an isolated temporary directory and retains the original return-code, diagnostic, empty stdout and no-journal assertions. | Same assertion contract, with adapted installed module paths and a bounded subprocess deadline. |
+| A graph without an episode sink can run two ticks and returns the last frame's clock with no last episode. | #1719 restored `GraphCliJsonTests.test_fixture_cli_runs_graph_without_episode_sink` in the same file. The packaged Core graph is byte-identical to frozen V1. | Same assertion contract. |
+| A legacy checkpoint identifies the pinned graph and can replay non-empty history on the original graph even if the caller changes its source. | #1666 added `plugins/aquarium/tests/test_sim_restore_replay.py::SimulationRestoreReplayTests.test_checkpoint_hash_uses_pinned_graph_after_caller_mutation`. It compares the pinned digest, frames and complete checkpoint with an independent control, checks a changed graph cannot restore the checkpoint, then compares restored continuation. | Equivalent native-JSON graph identity and replay evidence. |
+| A V1 dict subclass changes its graph during copying and the runner still pins the original graph. | The same accepted suite's `test_graph_subclass_rejected_before_custom_copy` checks that V2 rejects non-native graph subclasses before invoking a copy hook. | Deliberate stricter V2 input boundary, rather than a promise to execute custom mapping hooks. |
+
+The old `test_sim_pinned_graph_hash.py` basename therefore remains unmatched in
+the path inventory. The behavioral disposition is recorded here through the
+two tests in the installed replay suite. The explicit V2 changes include
+a 10,000-tick replay ceiling (#1719) and the native-JSON admission boundary.
+The historical tests do not establish parity beyond those documented
+contracts. Both suites remain wired into the installed Habitat matrix. The
+four named V2 tests also passed locally against the fresh installed 128f174
+wheelhouse.
+The restored `tests/test_mojum.py` baseline (#1725) additionally covers
+the installed Core-only graph and 120-tick fixture execution, replay and
+history isolation. The installed package suite (#1723) asserts the current
+three-wheel metadata, original resource contents and outside-checkout
+start/restart.
+
+### Protected cutover remains open
+
+The earlier 2026-12-02 observation of the main rules endpoint recorded nine
+required original contexts. The actual workflow job producers in this
+candidate still include `motor-gate-stdlib` and `mesh-stdlib`, each for
+3.11, 3.12 and 3.13. The original `aquarium-stdlib` family remains absent:
+the installed Habitat workflow and companion suites use different job names.
+Before cutover, refresh the rules endpoint and the exact head, resolve the
+three missing contexts through the separately reviewed maintainer decision,
+and independently review the last push. The path inventory's remaining
+83 unmatched rows are a migration review queue, not proof of 83 defects.
+No protection or workflow changes are proposed in this refresh.
+After an authorized main merge, verify the installed-package, Habitat,
+native Windows and local-cell transfer runs and downloadable wheel hashes on
+the actual resulting main commit.
+
 ## Accepted integration evidence and remaining handoff, 2026-12-02
 
 This refresh is pinned to accepted integration `c5298d5e52e2342f54e2e4bfeeafb49b4eb83630`
