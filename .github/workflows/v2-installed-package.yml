@@ -131,6 +131,11 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_independent_review_gate.py" -v
+      - name: Verify installed exact-head merge preflight
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/wheel-env/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/tests" -p 'test_merge_gate*.py' -v
+          "$RUNNER_TEMP/wheel-env/bin/mojum-merge-gate" --help
       - name: Verify installed offline delivery contract
         run: |
           cd "$RUNNER_TEMP"
