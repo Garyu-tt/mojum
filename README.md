@@ -796,6 +796,23 @@ requires secure POSIX descriptor flags and refuses verification when they are
 unavailable, including native Windows. Native Windows secure-handle support
 remains a separate legacy candidate in #1454.
 
+### Probe an already running local model server
+
+The installed `mojum-gpu-canary` command sends a fixed prompt to explicitly
+supplied numeric loopback endpoints and emits a redacted JSON receipt. It
+disables environment proxies and redirects, limits request counts and response
+sizes, and omits generated content.
+
+```sh
+mojum-gpu-canary \
+  --endpoint http://127.0.0.1:18880/v1/chat/completions \
+  --model gpt-oss-20b --samples 2 --parallel 2
+```
+
+The receipt measures HTTP response overlap and keeps GPU compute concurrency,
+model identity, artifact integrity, and deployment claims false. See
+`docs/GPU_LEGION_LOOPBACK_CANARY_R01.md` for limits and the evidence boundary.
+
 ### Authenticate an offline agent heartbeat envelope
 
 The installed Core compatibility package can sign and verify bounded,

@@ -659,6 +659,7 @@ def main():
             "--require-hashes", "-r", manifest, cwd=wheels)
         run(python, "-I", "-m", "pip", "check", cwd=work)
         run(python, "-I", checkout / "integration_tests/installed_gpu_placement_smoke.py", cwd=work)
+        run(python, "-I", checkout / "integration_tests/installed_gpu_canary_smoke.py", cwd=work)
 
         journal = work / "cold restart \u0436.sqlite3"
         first = checkpoint(launcher, work, journal, 2)
