@@ -405,6 +405,22 @@ It is a synthetic point-room diagnostic, with full deterministic replay still
 performed by Aquarium when reopening the journal. On Windows the installed
 tool is `.venv-habitat\Scripts\mojum-aquarium-mobility.exe`.
 
+### Evaluate synthetic contact and temporal range learning
+
+These standalone benchmarks compare measured toy-contact observations and
+range-bucket transitions against frozen untrained controls. Both construct
+their own deterministic point-room fixtures and emit finite JSON reports.
+Run them in the installed habitat Python interpreter:
+
+```sh
+.venv-habitat/bin/python -I -m mojum_aquarium.sensory_benchmark
+.venv-habitat/bin/python -I -m mojum_aquarium.temporal_range_benchmark
+```
+
+The reports distinguish prediction coverage from squared error, including
+contradictory cue and unseen-range cases. They are evaluation-only synthetic
+fixtures, with no change to the running Aquarium controller or its journal.
+
 ### Inspect and update the simulated GENESIS ledger
 
 For an existing scripted habitat, read the ledger status with the Aquarium
