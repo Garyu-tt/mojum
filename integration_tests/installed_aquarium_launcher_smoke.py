@@ -544,6 +544,11 @@ def main():
             run(python, "-I", tests / module, "-v", cwd=work)
         print(f"INSTALLED_AQUARIUM_SYNTHETIC_TIMING_OK os={os.name} suites=2")
 
+        # Run the recovered offline joint-sample audits against installed wheels.
+        for module in ("test_joint_limits.py", "test_joint_continuity.py"):
+            run(python, "-I", tests / module, "-v", cwd=work)
+        print(f"INSTALLED_AQUARIUM_SYNTHETIC_JOINT_AUDITS_OK os={os.name} suites=2")
+
         # Exercise the installed transfer's platform-specific publication
         # path with short synthetic v2B journals, without external fixtures.
         transfer_tests = checkout / "plugins" / "aquarium" / "tests" / "test_v2a_v2b_migration.py"
