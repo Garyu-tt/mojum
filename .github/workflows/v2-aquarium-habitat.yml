@@ -175,10 +175,11 @@ jobs:
           for suite in test_aquarium_trace_export test_trace_segment_export test_trace_export_cli_stdout; do
             "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/$suite.py" -v
           done
-      - name: Verify installed creative-school fixtures and catalog
+      - name: Verify installed creative-school and infant-play fixtures
         run: |
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p 'test_school_*.py' -v
+          "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p 'test_infant_play*.py' -v
       - name: Verify installed optional sensory fixture ledger
         run: |
           cd "$RUNNER_TEMP"

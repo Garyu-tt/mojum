@@ -500,6 +500,17 @@ validated = validate_virtual_physics_observation(sample)
 assert validated == sample and validated is not sample
 ```
 
+### Resume an infant-play session
+
+With the Aquarium wheel installed, run `mojum-infant-play --db infant.sqlite --ticks 25`
+twice. The second run replays the private SQLite history and continues the
+same synthetic motor experiments through tick 50. The final JSON line carries
+the checkpoint and event count. Use a dedicated database for this fixture.
+
+To inspect the observer trace locally, append `--watch` and redirect stdout to
+a private JSONL file. Open `examples/infant_observer.html` from the checkout
+and select the file.
+
 ### Run a deterministic point-room episode
 
 Use the Aquarium environment's Python interpreter to evaluate displacement
