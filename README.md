@@ -1001,6 +1001,25 @@ assert restored.frame(2)["deprivation_effect"] is None
 
 All inputs here are synthetic metadata and the diary stays in memory.
 
+### Use the experimental windowed contact model
+
+Offline fixtures can import the historical experimental contact model without
+changing the canonical Aquarium contact model. The two snapshot formats are
+distinct and must not be interchanged.
+
+```python
+from mojum_aquarium.contact_associations_v2 import ContactAssociationsV2, MODEL_SCHEMA_V2
+
+model = ContactAssociationsV2()
+snapshot = model.snapshot()
+assert snapshot["schema"] == MODEL_SCHEMA_V2
+assert ContactAssociationsV2.from_snapshot(snapshot).snapshot() == snapshot
+```
+
+The model uses caller-supplied synthetic contacts, caps the cue table, and
+switches to exponential smoothing after 64 observations per cue. It does not
+read devices or start a habitat.
+
 ### Measure synthetic PCM frame energy
 
 The installed Aquarium library exposes a bounded, scalar energy measurement
