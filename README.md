@@ -1366,14 +1366,18 @@ with open("school_catalog_r01.json", "xb") as output:
     output.write(catalog.read_bytes())
 ```
 
-Then run the standalone command with a new output directory for each fixture:
+Then run the installed producer and verifier commands with a new output
+directory for each fixture:
 
 ```sh
-python -I -m mojum_aquarium.school --catalog school_catalog_r01.json --section visual_arts --out art-fixture
-python -I -m mojum_aquarium.school --catalog school_catalog_r01.json --section music --mode frozen_control --out rhythm-control
+mojum-school --catalog school_catalog_r01.json --section visual_arts --out art-fixture
+mojum-school --catalog school_catalog_r01.json --section music --mode frozen_control --out rhythm-control
 mojum-school-verify --catalog school_catalog_r01.json --fixture art-fixture
 mojum-school-verify --catalog school_catalog_r01.json --fixture rhythm-control
 ```
+
+The producer is also available as `python -I -m mojum_aquarium.school` with
+the same arguments.
 
 The first directory contains baseline and revised PPM images. The second
 contains two rhythm JSON files from an independent no-change control. Each

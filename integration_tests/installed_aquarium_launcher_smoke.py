@@ -77,8 +77,8 @@ def check_infant_play(launcher, work):
     print(f"INSTALLED_AQUARIUM_INFANT_PLAY_OK os={os.name} ticks=5 events=6")
 
 
-def check_school_fixtures(python, verifier, work):
-    """Produce both scripted fixture kinds, then verify the installed output cold."""
+def check_school_fixtures(python, producer, verifier, work):
+    """Compare installed producer and module fixtures, then verify the console output cold."""
     catalog = work / "school catalog \u0436.json"
     run(python, "-I", "-c",
         "from importlib.resources import files; from pathlib import Path; import sys; "
@@ -90,10 +90,10 @@ def check_school_fixtures(python, verifier, work):
             ("visual_arts", "revision", "ppm", 80),
             ("music", "frozen_control", "json", 120)):
         target = work / f"school {section} \u0436"
-        produce = ("-I", "-m", "mojum_aquarium.school", "--catalog", catalog,
-                   "--section", section, "--mode", mode,
-                   "--start-tick", start_tick, "--out", target)
-        created = installed_command_result(python, work, *produce)
+        control = work / f"school {section} module \u0436"
+        options = ("--catalog", catalog, "--section", section, "--mode", mode,
+                   "--start-tick", start_tick)
+        created = installed_command_result(producer, work, *options, "--out", target)
         if (created.returncode or created.stderr or json.loads(created.stdout) != {
                 "status": "SYNTHETIC_FIXTURE_ONLY", "visibility": "PRIVATE",
                 "mode": mode, "phase_count": 5,
@@ -104,6 +104,11 @@ def check_school_fixtures(python, verifier, work):
         if (set(before) != {"events.json", baseline, revised}
                 or (before[baseline] == before[revised]) != (mode == "frozen_control")):
             raise RuntimeError("Installed school output did not match the scripted fixture mode")
+        module = installed_command_result(python, work, "-I", "-m", "mojum_aquarium.school",
+                                          *options, "--out", control)
+        if (module.returncode or module.stderr or module.stdout != created.stdout
+                or {path.name: path.read_bytes() for path in control.iterdir()} != before):
+            raise RuntimeError("Installed school producer disagreed with the isolated module")
 
         checked = installed_command_result(verifier, work, "--catalog", catalog, "--fixture", target)
         if (checked.returncode or checked.stderr or json.loads(checked.stdout) != {
@@ -114,13 +119,14 @@ def check_school_fixtures(python, verifier, work):
                 "physical_actuation": False, "trust": "local_integrity_only_not_authenticated",
         } or {path.name: path.read_bytes() for path in target.iterdir()} != before):
             raise RuntimeError(f"Installed school verification disagreed: {checked.stderr!r}")
-        repeated = installed_command_result(python, work, *produce)
+        repeated = installed_command_result(producer, work, *options, "--out", target)
         if (repeated.returncode != 2 or repeated.stdout
                 or "school output already exists" not in repeated.stderr
                 or {path.name: path.read_bytes() for path in target.iterdir()} != before
                 or catalog.read_bytes() != catalog_bytes):
             raise RuntimeError("Installed school fixtures changed on repeated use")
     print(f"INSTALLED_AQUARIUM_SCHOOL_FIXTURES_OK os={os.name} cases=2 files=6")
+    print(f"INSTALLED_AQUARIUM_SCHOOL_PRODUCER_OK os={os.name} cases=2 module_parity=yes")
 
 
 def check_mobility_audit(audit, legacy_audit, aquarium, work):
@@ -653,6 +659,7 @@ def main():
         checker = scripts / ("mojum-room-check" + executable_suffix)
         mobility = scripts / ("mojum-aquarium-mobility" + executable_suffix)
         rigid_cloth_benchmark = scripts / ("mojum-rigid-cloth-benchmark" + executable_suffix)
+        school = scripts / ("mojum-school" + executable_suffix)
         school_verify = scripts / ("mojum-school-verify" + executable_suffix)
         host = scripts / ("mojum-host.exe" if os.name == "nt" else "mojum-host")
         run(python, "-I", "-m", "pip", "install", "--no-index",
@@ -676,7 +683,7 @@ def main():
         print(f"INSTALLED_AQUARIUM_RESTART_OK os={os.name} ticks=5 events=6")
         infant_play = scripts / ("mojum-infant-play" + executable_suffix)
         check_infant_play(infant_play, work)
-        check_school_fixtures(python, school_verify, work)
+        check_school_fixtures(python, school, school_verify, work)
         # Reuse the standalone sensory journal's positive cold-replay contracts
         # against the same installed wheels, including the exact-size graph.
         run(python, "-I", checkout / "plugins/aquarium/tests/test_sensory_curiosity_lab.py", "-v",
