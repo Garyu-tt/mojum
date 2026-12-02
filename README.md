@@ -1086,6 +1086,23 @@ contains aggregate counts without the learner reference, notes, content or
 artifact hashes. This example does not model learning or transfer and the
 runner performs no persistence, rendering or audio playback.
 
+### Run the synthetic twin lab
+
+From an installed Aquarium environment, create two fresh journals in an
+existing directory. Both start from the packaged GENESIS template and graph.
+The second command advances only the left twin. A zero-tick command reads
+the current state of the right twin.
+
+```sh
+python -I -m mojum_aquarium.twin_lab pair --left-db left.sqlite3 --left-id twin-a --right-db right.sqlite3 --right-id twin-b
+python -I -m mojum_aquarium.twin_lab mentor --db left.sqlite3 --agent-id twin-a --ticks 8 --dx 0.05 --dy 0
+python -I -m mojum_aquarium.twin_lab mentor --db right.sqlite3 --agent-id twin-b --ticks 0
+```
+
+Each command prints a JSON receipt. The two mentor receipts report ticks 8
+and 0 respectively. Creation reserves each journal name separately. If
+creation is interrupted, inspect both paths before retrying with fresh names.
+
 ### Run a paced foreground habitat
 
 Use a separate new journal for the developmental fixture profile:
