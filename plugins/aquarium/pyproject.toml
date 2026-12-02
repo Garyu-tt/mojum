@@ -23,4 +23,4 @@ mojum-room-check = "mojum_aquarium.room_spec:main"
 mojum-room-designer = "mojum_aquarium.room_designer:main"
 
 [tool.setuptools.package-data]
-mojum_aquarium = ["data/*.json", "data/aquarium_trace_viewer.html", "data/room_designer.html", "data/vrm_pose_projector.mjs", "data/sensory_observer.html"]
+mojum_aquarium = ["data/*.json", "data/aquarium_trace_viewer.html", "data/room_designer.html", "data/vrm_pose_projector.mjs", "data/sensory_observer.html", "data/infant_observer.html"]

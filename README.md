@@ -275,6 +275,23 @@ assert report.decision == "PASS" and report.successful_checks == 1
 A passing report is not an approval. The evaluator does not fetch or
 authenticate GitHub results, determine branch rules, or authorize a merge.
 
+### Validate a hypothetical QA state transition offline
+
+This Core compatibility check validates the shape and order of a
+caller-proposed state transition. It does not check GitHub, run CI, approve
+changes or authorize a merge. The example creates no real claim.
+
+```python
+from mojum_compat.qa_lifecycle import propose_transition
+
+transition = propose_transition(
+    "DISCOVERED", "CLAIMED", reason="fixture worker selected",
+    evidence={"worker_id": "fixture-worker"},
+)
+assert transition.current == "CLAIMED"
+assert len(transition.digest) == 64
+```
+
 ### Evaluate independent review evidence offline
 
 The installed Core compatibility package can evaluate a caller-supplied
@@ -515,6 +532,25 @@ assert verify_profile(profile)
 
 The digest checks consistency of the declaration only. It does not authenticate
 the source, check key access, verify an archive, or encrypt or decrypt data.
+
+### Inspect archive export-key metadata offline
+
+Validate a list of caller-supplied export-key declarations without reading
+any keys. This example uses a made-up identifier and timestamps:
+
+```python
+from mojum_compat.noosphere_key_lifecycle import validate_keyring
+
+report = validate_keyring([{
+    "key_id": "example-export-key", "purpose": "noosphere-export",
+    "algorithm": "AES-256-GCM", "created_at": 10, "activated_at": 20,
+    "retired_at": None, "revoked_at": None, "material_available": True,
+}], now=30)
+assert len(report["digest"]) == 64
+```
+
+This checks declarations only. It does not retrieve material, operate a
+keyring, encrypt or decrypt data, or grant access.
 
 ### Plan and verify a local synthetic CPU placement
 
@@ -801,9 +837,28 @@ twice. The second run replays the private SQLite history and continues the
 same synthetic motor experiments through tick 50. The final JSON line carries
 the checkpoint and event count. Use a dedicated database for this fixture.
 
-To inspect the observer trace locally, append `--watch` and redirect stdout to
-a private JSONL file. Open `examples/infant_observer.html` from the checkout
-and select the file.
+For a new local session with an observer trace, run both commands from a new
+working directory:
+
+```sh
+mojum-infant-play --db infant.sqlite --ticks 25 --watch > infant-private.jsonl
+mojum-infant-play --db infant.sqlite --ticks 25 --watch >> infant-private.jsonl
+```
+
+The JSONL file is private. The packaged offline observer accepts consecutive
+frames from both invocations and their checkpoint summaries. Copy the page
+using the installed Aquarium environment's Python interpreter:
+
+```python
+from importlib.resources import files
+
+page = files("mojum_aquarium").joinpath("data", "infant_observer.html")
+with open("infant_observer.html", "xb") as output:
+    output.write(page.read_bytes())
+```
+
+Open the copied HTML in a browser and select `infant-private.jsonl` to inspect
+and replay the synthetic observations locally without network access.
 
 ### Resume a standalone sensory-curiosity session
 

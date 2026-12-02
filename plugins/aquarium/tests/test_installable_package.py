@@ -40,6 +40,12 @@ class InstallableAquariumTests(unittest.TestCase):
         self.assertEqual(json.loads(core_graph.read_text(encoding="utf-8")),
                          packaged["first_loop.json"])
 
+        # The frozen infant observer is a standalone HTML artifact. Normalize
+        # platform checkout line endings when comparing the installed content.
+        observer = DATA.joinpath("infant_observer.html").read_text(encoding="utf-8")
+        self.assertEqual(hashlib.sha256(observer.encode("utf-8")).hexdigest(),
+                         "16e514bfeb4e6e7f07116d0a94fa98428ce864da091a4b9533b7cc1e2845d53c")
+
     def test_package_metadata_and_console_scripts_are_declared(self):
         contracts = (
             ("mojum-core", "2.0.0a0", set(), {
@@ -51,7 +57,8 @@ class InstallableAquariumTests(unittest.TestCase):
              }, {"mojum_aquarium/data/first_loop.json",
                  "mojum_aquarium/data/genesis_seed.json",
                  "mojum_aquarium/data/aquarium_trace_viewer.html",
-                 "mojum_aquarium/data/room_designer.html"}),
+                 "mojum_aquarium/data/room_designer.html",
+                 "mojum_aquarium/data/infant_observer.html"}),
             ("mojum-genesis-ledger", "0.1.0", set(), {}, set()),
         )
         for name, version, requirements, scripts, resources in contracts:
