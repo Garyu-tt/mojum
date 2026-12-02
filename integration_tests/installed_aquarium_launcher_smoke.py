@@ -684,6 +684,7 @@ def main():
         infant_play = scripts / ("mojum-infant-play" + executable_suffix)
         check_infant_play(infant_play, work)
         check_school_fixtures(python, school, school_verify, work)
+        run(python, "-I", checkout / "integration_tests/installed_spartan_inflight_audit_smoke.py")
         # Reuse the standalone sensory journal's positive cold-replay contracts
         # against the same installed wheels, including the exact-size graph.
         run(python, "-I", checkout / "plugins/aquarium/tests/test_sensory_curiosity_lab.py", "-v",
