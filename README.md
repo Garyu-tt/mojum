@@ -192,6 +192,19 @@ python mojum-genesis.pyz --episodes --ledger slowdown.ledger.json --resume tick2
 After each command succeeds, the three files contain ticks 0–11, 12–23 and
 24–35 respectively. Use fresh output paths for each segment.
 
+These cursors are specific to the packaged GENESIS heartbeat and episode
+demos. To continue, use the same archive bytes, trace mode, and external
+ledger, if one was supplied. The cursor identifies the next tick and checks
+the archive and ledger revision; its checksum detects corruption, not
+authenticity. A fresh process computes the requested continuation from the
+packaged inputs. It does not restore arbitrary Python objects or replay
+external writes.
+
+The generic `mojum_core` executor has no public portable snapshot or restore
+API. The legacy fixture checkpoint adapter, the GENESIS demo cursor, and the
+in-memory checkpoint envelope below are separate formats and are not
+interchangeable.
+
 ### Transfer a portable in-memory checkpoint envelope
 
 The installed Core compatibility package can encode and verify a frozen V1
