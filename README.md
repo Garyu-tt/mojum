@@ -890,6 +890,40 @@ Aquarium development command retains its month-based semantics, and the
 reported observation status describes timestamp/sequence consistency of the
 supplied fixture data.
 
+### Inspect virtual epoch timing and capacity
+
+The installed Core compatibility package exposes the historical synthetic
+proprioception `/4` record and a separate, arithmetic-only capacity witness
+for the pinned Local Cell v4 journal format.
+
+```python
+from mojum_compat.epoch_sense import EpochProprioception, split_tick, observed_at_ns
+from mojum_compat.epoch_capacity_witness import plan_epoch_capacity
+
+assert split_tick(9999) == (1, 0)
+assert observed_at_ns(10000) > observed_at_ns(9999)
+frame = EpochProprioception.at(10000, "a" * 64, 1, 2, False).public()
+assert frame["absolute_tick"] == 10000 and frame["local_tick"] == 1
+
+pending = plan_epoch_capacity(absolute_tick=9999, epoch_index=0,
+                              stored_events=10000, steps=1)
+durable = plan_epoch_capacity(absolute_tick=9999, epoch_index=1,
+                              stored_events=10001, steps=1)
+assert pending["marker_absolute_ticks"] == [9999]
+assert durable["marker_absolute_ticks"] == []
+assert pending["stored_events_after"] == durable["stored_events_after"] == 10002
+```
+
+The capacity witness is available as an installed module command:
+
+```sh
+python -I -m mojum_compat.epoch_capacity_witness --absolute-tick 9999 --epoch-index 0 --stored-events 10000 --steps 1
+```
+
+These are standalone historical fixture contracts. The witness calculates
+capacity from caller-supplied counts and does not authenticate a journal or
+permit writes. Actual replay and admission remain with Aquarium.
+
 ### Evaluate synthetic contact and temporal range learning
 
 These standalone benchmarks compare measured toy-contact observations and
