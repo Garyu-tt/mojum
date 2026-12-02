@@ -13,8 +13,8 @@ import unittest
 
 from mojum_aquarium.aquarium import Aquarium, AquariumError
 from mojum.genesis import ACQUISITION_SCHEMA
-from mojum_core.graph import validate
-from mojum_compat.legacy_sim import PORTS
+from mojum_core.graph import GraphError, validate
+from mojum_compat.legacy_sim import PORTS, digest
 
 
 DATA = files("mojum_aquarium").joinpath("data")
@@ -145,6 +145,54 @@ class AquariumGraphExecutionAdmissionTests(unittest.TestCase):
         with Aquarium(path, SEED, graph) as reopened:
             self.assertEqual(reopened.checkpoint(), expected)
             self.assertEqual(reopened.step()["phenotype"]["parameters"]["heartbeat_bpm"], 90)
+
+    def test_graph_reader_and_caller_cannot_change_pinned_execution(self):
+        original = self.graph_with_light("dark")
+        original["revision"] = "custom-pinned-light"
+        caller = copy.deepcopy(original)
+        path = self.root / "pinned.sqlite3"
+        control_path = self.root / "control.sqlite3"
+        with Aquarium(control_path, SEED, original) as control, \
+                Aquarium(path, SEED, caller) as aquarium:
+            self.assertEqual(aquarium.graph_sha256, digest(original))
+            self.assertEqual(aquarium.step(), control.step())
+            # Neither the original caller-owned input nor the exposed graph
+            # can change the configuration used by subsequent frames.
+            next(node for node in caller["nodes"]
+                 if node["kind"] == "world.room")["config"]["light"] = "dim"
+            inspected = aquarium.graph
+            next(node for node in inspected["nodes"]
+                 if node["kind"] == "world.room")["config"]["light"] = "bright"
+            inspected["revision"] = "uncommitted-light-change"
+            self.assertNotEqual(digest(caller), digest(original))
+            self.assertNotEqual(digest(inspected), digest(original))
+            frame = aquarium.step()
+            self.assertEqual(frame["brain"]["world_light"], "dark")
+            self.assertEqual(frame, control.step())
+            self.assertEqual(aquarium.graph, original)
+            self.assertEqual(aquarium.graph_sha256, digest(original))
+            with self.assertRaises(AttributeError):
+                aquarium.graph = inspected
+            expected = aquarium.checkpoint()
+            self.assertEqual(expected, control.checkpoint())
+            continuation = control.step()
+            continued = control.checkpoint()
+        with Aquarium(path, SEED, original,
+                      external_expected_head=expected["journal_head"]) as reopened:
+            self.assertEqual(reopened.checkpoint(), expected)
+            self.assertEqual(reopened.step(), continuation)
+            self.assertEqual(reopened.checkpoint(), continued)
+
+    def test_non_native_graph_is_rejected_before_copy_or_journal_creation(self):
+        class NonNativeGraph(dict):
+            def __deepcopy__(self, memo):
+                raise AssertionError("non-native graph must not be copied")
+
+        graph = NonNativeGraph(GRAPH)
+        path = self.root / "not-native.sqlite3"
+        with self.assertRaisesRegex(GraphError, "native root object"):
+            Aquarium(path, SEED, graph)
+        self.assertFalse(path.exists())
 
     def test_published_mode_journal_heads_and_cold_replay_remain_unchanged(self):
         # Real three-frame journals captured on accepted main 61c48dcf before
