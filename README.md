@@ -1567,6 +1567,26 @@ assert Lifecycle.from_snapshot(ledger.snapshot()).snapshot() == ledger.snapshot(
 All counts and signals are caller-supplied fixture numbers. These APIs do not
 model biological development or control a device.
 
+### Step historical lifecycle counters offline
+
+This standalone V1 fixture updates small integer counters from an explicit
+per-region 0/1 input. It has its own snapshot format, distinct from the two
+historical counter APIs above and the Aquarium clock. It does not simulate
+real biology, run a neural system or write a journal.
+
+```python
+from mojum_aquarium.development import (
+    REGIONS, advance, initial_state, restore, snapshot, synthetic_program,
+)
+
+program = synthetic_program()
+state = initial_state(program, "fixture", "synthetic-revision")
+next_state = advance(state, program, {region: 0 for region in REGIONS})
+assert next_state["elapsed_ticks"] == 1
+assert next_state["regions"] == state["regions"]
+assert restore(snapshot(next_state, program), program) == next_state
+```
+
 ### Audit standalone virtual timing fixtures
 
 For offline synthetic experiments, the fixed-point development projection
