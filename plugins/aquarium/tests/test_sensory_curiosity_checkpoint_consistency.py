@@ -80,21 +80,20 @@ class SensoryCheckpointConsistencyTests(unittest.TestCase):
             with self.open() as recovered:
                 self.assertEqual(recovered.checkpoint(), writer.checkpoint())
 
-    def test_open_rejects_append_after_projection_is_materialized(self):
+    def test_open_rejects_append_after_stream_is_consumed(self):
         with self.open() as writer:
             writer.step()
-            original_dataset = LocalNoosphere.dataset
+            original_iter = LocalNoosphere.iter_events
             fired = False
 
             def project_then_advance(store, **kwargs):
                 nonlocal fired
-                projection = original_dataset(store, **kwargs)
+                yield from original_iter(store, **kwargs)
                 if store is not writer.store and not fired:
                     fired = True
                     writer.step()
-                return projection
 
-            with patch.object(LocalNoosphere, "dataset", project_then_advance):
+            with patch.object(LocalNoosphere, "iter_events", project_then_advance):
                 with self.assertRaises(CuriosityError):
                     with self.open():
                         pass
@@ -107,24 +106,33 @@ class SensoryCheckpointConsistencyTests(unittest.TestCase):
         with self.open() as writer:
             writer.step()
             before = writer.checkpoint()
-            original_dataset = LocalNoosphere.dataset
+            original_iter = LocalNoosphere.iter_events
             fired = False
 
             def change_tail_hash(store, **kwargs):
                 nonlocal fired
-                projection = original_dataset(store, **kwargs)
-                if store is not writer.store:
-                    fired = True
-                    projection["projection"]["items"][-1]["event_hash"] = "0" * 64
-                return projection
+                for row in original_iter(store, **kwargs):
+                    if store is not writer.store and row["event_hash"] == before["head"]:
+                        fired = True
+                        row["event_hash"] = "0" * 64
+                    yield row
 
-            with patch.object(LocalNoosphere, "dataset", change_tail_hash):
+            with patch.object(LocalNoosphere, "iter_events", change_tail_hash):
                 with self.assertRaises(CuriosityError):
                     with self.open():
                         pass
             self.assertTrue(fired)
             self.assertEqual(writer.checkpoint(), before)
             self.assertEqual(writer.store.verify_chain()["head"], before["head"])
+
+    def test_cold_restart_streams_across_batches(self):
+        with self.open() as writer:
+            for _ in range(130):
+                writer.step()
+            expected = writer.checkpoint()
+        with patch.object(LocalNoosphere, "dataset", side_effect=AssertionError("full projection")):
+            with self.open() as reader:
+                self.assertEqual(reader.checkpoint(), expected)
 
     def test_checkpoint_rechecks_head_after_association_snapshot(self):
         with self.open() as writer, self.open() as reader:

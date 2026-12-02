@@ -7,6 +7,7 @@ and private deterministic journal replay remain separate from that runtime.
 
 from __future__ import annotations
 
+from contextlib import closing
 import argparse
 import copy
 import json
@@ -176,28 +177,30 @@ class SensoryPlay:
         n = verified["count"]
         if n > MAX_EVENTS:
             raise CuriosityError("oversized sensory replay journal")
-        rows = self.store.dataset(include_nonpublic=True, limit=MAX_EVENTS)["projection"]["items"]
-        if not rows:
-            raise CuriosityError("incomplete sensory journal")
-        # Verification and projection are separate reads. Never rebuild state
-        # from a different revision than the chain that was actually checked.
-        if len(rows) != n or rows[-1]["event_hash"] != verified["head"]:
-            raise CuriosityError("sensory journal advanced during replay; reopen")
-        if canonical(rows[0]["event"]) != canonical(self._event(
-            "sensory.bootstrap", "sensory-bootstrap", self.manifest, 0,
-        )):
-            raise CuriosityError("incompatible sensory play bootstrap")
-        for row in rows[1:]:
-            payload, world, model, rng = self._calculate()
-            expected = self._event(
-                "sensory.frame", f"sensory-frame-{self.tick:012d}",
-                payload, self.tick * self.dt_ns,
-            )
-            if canonical(row["event"]) != canonical(expected):
-                raise CuriosityError("sensory experience replay mismatch")
-            self.world, self.model, self.rng = world, model, rng
-            self.tick += 1
-        if self.store.head() != verified["head"]:
+        with closing(self.store.iter_events(include_nonpublic=True)) as rows:
+            first = next(rows, None)
+            if first is None:
+                raise CuriosityError("incomplete sensory journal")
+            if canonical(first["event"]) != canonical(self._event(
+                "sensory.bootstrap", "sensory-bootstrap", self.manifest, 0,
+            )):
+                raise CuriosityError("incompatible sensory play bootstrap")
+            last_hash = first["event_hash"]
+            for row in rows:
+                if self.tick + 1 >= n:
+                    raise CuriosityError("sensory journal advanced during replay; reopen")
+                payload, world, model, rng = self._calculate()
+                expected = self._event(
+                    "sensory.frame", f"sensory-frame-{self.tick:012d}",
+                    payload, self.tick * self.dt_ns,
+                )
+                if canonical(row["event"]) != canonical(expected):
+                    raise CuriosityError("sensory experience replay mismatch")
+                self.world, self.model, self.rng = world, model, rng
+                self.tick += 1
+                last_hash = row["event_hash"]
+        if (self.tick + 1 != n or last_hash != verified["head"]
+                or self.store.head() != verified["head"]):
             raise CuriosityError("sensory journal advanced during replay; reopen")
         self._committed_head = verified["head"]
 
