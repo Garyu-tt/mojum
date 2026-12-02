@@ -511,6 +511,15 @@ index = stage_public_index(view)
 assert [entry["event_id"] for entry in index["entries"]] == ["e2"]
 ```
 
+## Run the standalone Noosphere persistence demo
+
+With Core installed, run `mojum-noosphere-demo` to append 12 synthetic public
+records to a temporary SQLite journal. The command closes the journal, reopens
+it read-only, verifies the saved head and dataset, and removes all temporary
+files. It prints a deterministic receipt with the record count and both SHA-256
+digests. The command takes no input journal or records; its hashes verify this
+local synthetic fixture, without authenticating it.
+
 ## Reopen a segmented Noosphere journal
 
 The Core wheel includes the historical `mojum.noosphere.segmented-sqlite/1`
