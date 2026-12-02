@@ -16,6 +16,7 @@ dependencies = []
 mojum-fixture = "mojum_compat.fixture_cli:main"
 mojum-graph-audit = "mojum_compat.graph_audit_cli:main"
 mojum-merge-gate = "mojum_core.merge_gate:main"
+mojum-optional-integrations = "mojum_compat.optional_integrations:main"
 mojum-planar-kinematics = "mojum_compat.planar_kinematics_cli:main"
 mojum-noosphere-archive = "mojum_compat.segment_archive_cli:cli"
 mojum-pr-queue-triage = "mojum_compat.pr_queue_triage:main"
@@ -29,4 +30,4 @@ include = ["mojum_core", "mojum_compat"]
 namespaces = false
 
 [tool.setuptools.package-data]
-mojum_compat = ["data/first_loop.json"]
+mojum_compat = ["data/first_loop.json", "data/optional_integrations.json"]
