@@ -789,6 +789,26 @@ loopback endpoints as an operational plan while leaving `deploy_performed` and
 `live_replicas` at their inactive values. See
 `docs/GPU_LEGION_CAPPED_PLACEMENT_R01.md` for the optimization contract.
 
+### Verify a pinned offline GGUF artifact
+
+The installed `mojum-gpu-artifact-check` command checks a regular file against
+an expected byte count, SHA-256 digest and GGUF magic using bounded read-only
+descriptor I/O. Try it on a disposable synthetic fixture:
+
+```sh
+fixture_dir="$(mktemp -d)"
+printf 'GGUFsynthetic-fixture' > "$fixture_dir/fixture.gguf"
+mojum-gpu-artifact-check --file "$fixture_dir/fixture.gguf" --bytes 21 \
+  --sha256 7484afb54c9bbf332e0e486d2f8794436116aa641fc0d646ece37ecc27973f4a
+```
+
+Provide independently obtained expected sizes and digests for actual artifacts.
+The successful receipt sets `launch_performed`, `runtime_compatible` and
+`independent_source_authenticated` to false. The frozen V1 implementation
+requires secure POSIX descriptor flags and refuses verification when they are
+unavailable, including native Windows. Native Windows secure-handle support
+remains a separate legacy candidate in #1454.
+
 ### Authenticate an offline agent heartbeat envelope
 
 The installed Core compatibility package can sign and verify bounded,
@@ -1110,11 +1130,15 @@ The run takes place in memory.
 ### Evaluate the isolated bounded-rest motor-play profile
 
 Run the archived deterministic profile on five fixed synthetic point-room
-fixtures with the Aquarium environment's Python interpreter:
+fixtures with the Aquarium environment's installed `mojum-motor-play-v2`
+command:
 
 ```bash
-python -I -m mojum_aquarium.motor_play_v2_eval --ticks 240
+mojum-motor-play-v2 --ticks 240
 ```
+
+The equivalent module invocation is
+`python -I -m mojum_aquarium.motor_play_v2_eval --ticks 240`.
 
 The JSON report includes attempts, measured blocked outcomes, successful moves,
 longest consecutive rest streak and trace digests. To select a single fixture,
@@ -1413,6 +1437,8 @@ If an interrupted session committed a prefix without returning a receipt,
 its current frame count may be higher than the last successful receipt. The
 host still replays the full journal against the original profile before appending.
 On Windows, the same inspector is `.venv-habitat\Scripts\mojum-aquarium-inspect.exe`.
+The historical `mojum-aquarium-wire` command is also installed and accepts the
+same inspection arguments as `mojum-aquarium-inspect`.
 
 ### Audit committed point-room mobility
 
@@ -1431,6 +1457,8 @@ checks measured position transitions and emits only aggregate mobility metrics.
 It is a synthetic point-room diagnostic, with full deterministic replay still
 performed by Aquarium when reopening the journal. On Windows the installed
 tool is `.venv-habitat\Scripts\mojum-aquarium-mobility.exe`.
+The historical `mojum-motor-mobility` command is also installed and accepts the
+same audit arguments as `mojum-aquarium-mobility`.
 
 ### Resume synthetic posture and load regulation
 
