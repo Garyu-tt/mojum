@@ -67,20 +67,18 @@ class IngressRateLimiter:
                 return Admission(False, "clock_rollback", 0, 0)
             self._last_now_ns = now_ns
 
-            expired = [
-                key for key, value in self._windows.items()
-                if now_ns - value.started_ns >= self.window_ns
-            ]
-            for key in expired:
-                del self._windows[key]
+            # Fixed windows start in monotonic order. Reusing one does not
+            # extend its lifetime, so only the expired prefix needs removal.
+            while self._windows:
+                oldest = next(iter(self._windows.values()))
+                if now_ns - oldest.started_ns < self.window_ns:
+                    break
+                self._windows.popitem(last=False)
 
             window = self._windows.get(source_id)
             if window is None:
                 if len(self._windows) >= self.max_sources:
-                    retry = min(
-                        value.started_ns + self.window_ns - now_ns
-                        for value in self._windows.values()
-                    )
+                    retry = oldest.started_ns + self.window_ns - now_ns
                     return Admission(False, "capacity_exhausted", 0, retry)
                 self._windows[source_id] = _Window(now_ns, 1)
                 return Admission(True, "allowed", self.limit - 1, 0)
@@ -90,7 +88,6 @@ class IngressRateLimiter:
                 return Admission(False, "rate_limited", 0, retry)
 
             window.used += 1
-            self._windows.move_to_end(source_id)
             return Admission(True, "allowed", self.limit - window.used, 0)
 
     @property
