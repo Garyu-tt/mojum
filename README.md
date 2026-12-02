@@ -236,6 +236,58 @@ The equivalent `python -m mojum_compat.segment_archive_cli` module commands
 remain available. Receipt JSON escapes Unicode identities so redirected
 output also works on ASCII and legacy consoles.
 
+### Inspect storage metadata offline
+
+The installed Core compatibility package offers a metadata-only SQLite schema
+fingerprint for stable local databases in trusted directories, and a separate
+advisory retention planner for caller-supplied synthetic sealed segment metadata.
+The fingerprint includes only a schema identifier, entry count and digest.
+
+```python
+import sqlite3
+import tempfile
+from contextlib import closing
+from pathlib import Path
+from mojum_compat.sqlite_schema_fingerprint import fingerprint
+from mojum_compat.archive_retention import SCHEMA, plan_retention
+
+with tempfile.TemporaryDirectory() as work:
+    path = Path(work) / "fixture.sqlite3"
+    with closing(sqlite3.connect(path)) as db:
+        with db:
+            db.execute("CREATE TABLE fixture(value TEXT)")
+    report = fingerprint(path)
+    assert report["entries"] == 1
+    assert len(report["sha256"]) == 64
+
+heads = [str(i) * 64 for i in range(4)]
+segments = [{
+    "segment_id": f"segment-{i}", "start_sequence": 10 * i - 9,
+    "end_sequence": 10 * i, "sealed_tick": 10 * i,
+    "content_sha256": "a" * 64, "previous_head_sha256": heads[i - 1],
+    "head_sha256": heads[i], "failure_domains": ["fixture-a", "fixture-b"],
+    "verified": True,
+} for i in range(1, 4)]
+plan = plan_retention({
+    "schema": SCHEMA, "consent": "PUBLIC_SYNTHETIC", "current_tick": 100,
+    "minimum_age_ticks": 20, "minimum_retained_segments": 2,
+    "minimum_failure_domains": 2, "restore_anchor": {"sequence": 20, "head_sha256": heads[2]},
+    "restore_head": heads[3], "segments": segments,
+})
+assert plan.eligible_segment_ids == ("segment-1",)
+assert [item.action for item in plan.decisions] == ["ELIGIBLE_FOR_OPERATOR_REVIEW", "KEEP", "KEEP"]
+```
+
+The schema fingerprint can also be inspected from the installed module:
+
+```sh
+python -I -m mojum_compat.sqlite_schema_fingerprint fixture.sqlite3
+```
+
+Supply trusted, stable snapshots and independently verified archive metadata.
+Retention results are candidates for operator review. The planner performs no
+file operations or deletion.
+
 ## Run the V2 Aquarium habitat
 
 For an offline installation, download the `mojum-aquarium-wheels-<commit>`
