@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -193,6 +194,14 @@ function loadViewer() {
 """
 
 
+def _run_viewer_driver(argv, *, cwd):
+    """The viewer test driver reads Node's UTF-8 output, not host locale."""
+    return subprocess.run(
+        argv, cwd=cwd, env=dict(os.environ), encoding="utf-8", errors="strict",
+        capture_output=True, check=False, timeout=30,
+    )
+
+
 class OfflineViewerPlaybackQA(unittest.TestCase):
     def test_missing_node_fails_ci_but_skips_optional_local_run(self):
         with mock.patch("shutil.which", return_value=None):
@@ -202,6 +211,14 @@ class OfflineViewerPlaybackQA(unittest.TestCase):
             with mock.patch.dict(os.environ, {"CI": "", "GITHUB_ACTIONS": ""}):
                 with self.assertRaises(unittest.SkipTest):
                     self.test_play_pause_speed_seek_visibility_and_file_replace()
+
+    def test_driver_stdout_and_stderr_require_valid_utf8(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for stream in ("stdout", "stderr"):
+                with self.subTest(stream=stream):
+                    invalid = f"import sys; sys.{stream}.buffer.write(bytes([255]))"
+                    with self.assertRaises(UnicodeDecodeError):
+                        _run_viewer_driver([sys.executable, "-I", "-c", invalid], cwd=tmp)
 
     def test_play_pause_speed_seek_visibility_and_file_replace(self):
         node = shutil.which("node")
@@ -223,11 +240,8 @@ class OfflineViewerPlaybackQA(unittest.TestCase):
                 source, output, SEED, GRAPH, allow_private_export=True,
                 motor_mode="developmental_fixture", sensory_mode="toy_probe",
             )
-            run = subprocess.run(
-                [node, "-e", NODE_CONTROLS,
-                 str(viewer), str(output)],
-                cwd=tmp, env=dict(os.environ), encoding="utf-8",
-                capture_output=True, check=False, timeout=30,
+            run = _run_viewer_driver(
+                [node, "-e", NODE_CONTROLS, str(viewer), str(output)], cwd=tmp,
             )
             self.assertEqual(run.returncode, 0, run.stderr)
             report = json.loads(run.stdout)

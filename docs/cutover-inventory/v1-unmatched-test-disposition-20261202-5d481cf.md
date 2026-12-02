@@ -44,6 +44,25 @@ installed-package workflow discovers the Core room suite through
 The viewer-controls and room-designer packaging suites have redesigned
 test methods and need separate assertion comparison.
 
+### Viewer and room-designer assertion comparison after the pinned inventory
+
+The installed playback-controls suite covers Node required in CI, optional
+local skip, play/pause, seek, speed, visibility and file replacement. It now
+explicitly checks strict UTF-8 decoding of both driver streams. The existing
+real desktop/mobile Chromium checks verify numerical touch, prediction and
+range telemetry separately; the Node harness exercises the controls.
+
+The installed room-designer suite checks the bundled HTML digest, offline
+scripts, complete exclusive publish and symlink preservation. The frozen V1
+`tools/package_room_designer.py` was a **source builder**: its template/tag
+validation and `.html` destination suffix rule apply to that builder. The V1
+installed exporter `src/mojum/room_designer.py` and the V2 installed exporter
+both copy a bundled resource to an unoccupied path without a suffix check.
+Use `.html` to open the result as HTML in a browser. The source-builder
+assertions do not describe the installed exporter, and this comparison does
+not add the original builder to distribution scope or change the historical
+inventory counts.
+
 ## Existing documented assertion disposition (1)
 
 `test_sim_pinned_graph_hash.py` has the previously documented disposition
