@@ -1,5 +1,6 @@
 """Fail-closed, CPU-only tests for provider-boundary concurrency auditing."""
 import contextlib
+from decimal import Decimal, Inexact, Rounded, localcontext
 import io
 import json
 import os
@@ -92,6 +93,28 @@ class SpartanInflightAuditTests(unittest.TestCase):
     def test_decimal_cost_exact(self):
         self.write([start(1, 'a'), end(2, 'a'), start(3, 'b'), end(4, 'b')])
         self.assertEqual(audit(self.path)['cost_usd'], '0.002468')
+
+    def test_decimal_cost_ignores_caller_rounding_and_traps(self):
+        costs = ('0.123456789', '2.100', '0.000000001')
+        events = []
+        for i, cost in enumerate(costs):
+            request = f'cost-{i}'
+            events.extend((start(2 * i, request),
+                           {**end(2 * i + 1, request), 'cost_usd': cost}))
+        path = self.write(events)
+        original = path.read_bytes()
+        with localcontext() as ctx:
+            ctx.prec = 2
+            ctx.traps[Inexact] = ctx.traps[Rounded] = True
+            ctx.clear_flags()
+            self.assertEqual(audit(path)['cost_usd'], '2.223456790')
+            self.assertEqual((ctx.prec, ctx.traps[Inexact], ctx.traps[Rounded]),
+                             (2, True, True))
+            self.assertFalse(any(ctx.flags.values()))
+            # Verify that the caller's rounding trap still applies to its own work.
+            with self.assertRaises(Inexact):
+                Decimal('1.234') + Decimal('0')
+        self.assertEqual(path.read_bytes(), original)
 
     def test_reject_replay_duplicate_response_or_request(self):
         fixtures = [
