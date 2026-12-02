@@ -246,6 +246,30 @@ On Windows, the same room tools are installed as
 `.venv-habitat\Scripts\mojum-room-check.exe`. The existing Python module
 invocations remain available.
 
+### Audit offline room geometry
+
+The installed Aquarium package also provides deterministic integer-millimetre
+geometry diagnostics. They can be used to calculate distances from authored
+points to room boundaries and to detect positive-area obstacle overlaps before
+constructing a simulation. Run the following in the installed habitat Python
+interpreter (a 4 m by 4 m example):
+
+```python
+from mojum_aquarium.room_wall_clearance import audit_wall_clearance
+from mojum_aquarium.obstacle_geometry_audit import audit_obstacles
+
+clearance = audit_wall_clearance((0, 0, 4000, 4000), [("start", 1000, 2000)])
+obstacles = audit_obstacles([
+    {"id": "wall", "x_min": 2000, "y_min": 1000, "x_max": 2100, "y_max": 3000},
+])
+print(clearance["points"], obstacles["metrics"], obstacles["overlaps"])
+```
+
+Both reports include a SHA-256 digest of their deterministic geometry metrics.
+The functions operate on explicitly supplied integer millimetres. Room-draft
+validation and runtime coordinates continue to use their existing metre-based
+contracts.
+
 ### Run a deterministic point-room episode
 
 Use the Aquarium environment's Python interpreter to evaluate displacement
