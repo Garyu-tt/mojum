@@ -147,17 +147,19 @@ def plan(jobs, nodes, *, local_node_id, trusted_remote_ids=frozenset()):
         (all_nodes[i] for i in trusted_remote_ids if all_nodes[i].online),
         key=lambda x: x.node_id,
     )
+    candidates = [(node.node_id, frozenset(node.capabilities)) for node in eligible]
     assignments = []
     deferred = []
     for job in sorted(jobs, key=lambda x: (-x.priority, x.job_id)):
-        choice = next((n for n in eligible
-                       if set(job.required_capabilities) <= set(n.capabilities)
-                       and available[n.node_id][0] >= job.cpu_slots
-                       and available[n.node_id][1] >= job.memory_mib), None)
+        required = frozenset(job.required_capabilities)
+        choice = next((node_id for node_id, capabilities in candidates
+                       if required <= capabilities
+                       and available[node_id][0] >= job.cpu_slots
+                       and available[node_id][1] >= job.memory_mib), None)
         if choice is None:
             deferred.append(job.job_id)
             continue
-        available[choice.node_id][0] -= job.cpu_slots
-        available[choice.node_id][1] -= job.memory_mib
-        assignments.append(Assignment(job.job_id, choice.node_id))
+        available[choice][0] -= job.cpu_slots
+        available[choice][1] -= job.memory_mib
+        assignments.append(Assignment(job.job_id, choice))
     return PlacementPlan(tuple(assignments), tuple(deferred))
