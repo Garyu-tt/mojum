@@ -566,6 +566,8 @@ def main():
         run(python, "-I", tests / "test_world_objects.py", "-v", cwd=work)
         print(f"INSTALLED_AQUARIUM_WORLD_OBJECTS_OK os={os.name}")
         check_backup_trace(backup_launcher, trace_launcher, launcher, work, journal, resumed)
+        run(python, "-I", tests / "test_audio_energy.py", "-v", cwd=work)
+        print(f"INSTALLED_AQUARIUM_AUDIO_ENERGY_OK os={os.name}")
         check_room_geometry(python, work, checkout)
         check_offline_assets(designer, viewer, work, checkout, from_artifact=options.wheelhouse is not None)
         check_authored_room(checker, host, launcher, work)
