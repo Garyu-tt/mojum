@@ -139,6 +139,27 @@ python mojum-genesis-rollback.pyz --episodes --ledger slowdown.ledger.json --tic
 Each archive has its own cursors. This cold rollback starts a fresh run and
 leaves the input ledger intact.
 
+## Prepare public episode records for indexing
+
+For an in-memory collection of synthetic episodes, select the allowed sources,
+project their public observations, and stage the resulting records with stable
+index keys. Conflicting records with the same ID raise an error even when one
+copy is private. Staging verifies the projection checksum; the caller supplies
+the trusted source and visibility labels.
+
+```python
+from mojum_compat.dataset_view import project_episodes
+from mojum_compat.public_index_staging import stage_public_index
+
+episodes = [
+    dict(id="e1", source="room", visibility="PRIVATE", tick=1, observation="draft"),
+    dict(id="e2", source="room", visibility="PUBLIC", tick=2, observation="bell"),
+]
+view = project_episodes(episodes, allowed_sources={"room"})
+index = stage_public_index(view)
+assert [entry["event_id"] for entry in index["entries"]] == ["e2"]
+```
+
 ## Reopen a segmented Noosphere journal
 
 The Core wheel includes the historical `mojum.noosphere.segmented-sqlite/1`
