@@ -2134,7 +2134,9 @@ mojum-spartan-inflight-audit --input collector.jsonl --target 300 --require-targ
 ```
 
 The command accepts at most the configured event count, limits every input
-line, rejects duplicate identities, nonmonotonic clocks, symlinks and
-non-regular files, and leaves the source unchanged. A passing receipt proves
-only what the supplied collector log states. Independent provider-side
-collection and authentication remain the caller's responsibility.
+line, rejects duplicate identities, nonmonotonic clocks and non-regular files,
+and leaves the source unchanged. It rejects final-component symbolic links on
+platforms with `O_NOFOLLOW`; use an ordinary, trusted local file on native
+Windows, where that flag is unavailable. A passing receipt describes only
+what the supplied collector log states. Independent provider-side collection
+and authentication remain the caller's responsibility.
