@@ -133,19 +133,37 @@ class InfantExistingJournalTests(unittest.TestCase):
                         infant.step()
                     self.assertEqual(infant.checkpoint(), resumed)
 
-    def _cli(self, path, ticks):
+    def _cli(self, path, ticks, *options):
         return subprocess.run(
             [sys.executable, "-I", "-m", "mojum_aquarium.infant_play", "--db", str(path),
-             "--ticks", str(ticks)],
+             "--ticks", str(ticks), *options],
             cwd=self.directory, capture_output=True, text=True, timeout=30,
         )
+
+    def test_cli_rejects_ambiguous_and_oversized_graphs_before_creating_journal(self):
+        graph = self.directory / "input.json"
+        journal = self.directory / "new.sqlite3"
+        wire = json.dumps(GRAPH)
+        for label, content in (
+            ("duplicate revision", '{"revision": null,' + wire[1:]),
+            ("oversized file", wire + " " * (256 * 1024)),
+        ):
+            with self.subTest(label=label):
+                graph.write_text(content, encoding="utf-8")
+                result = self._cli(journal, 0, "--graph", str(graph))
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertEqual(result.stdout, "")
+                self.assertNotIn("Traceback", result.stderr)
+                self.assertFalse(journal.exists())
 
     def test_cli_zero_ticks_preserves_unrelated_database(self):
         path = self.directory / "application.sqlite3"
         self._foreign_database(path)
         before = path.read_bytes()
         result = self._cli(path, 0)
-        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("bootstrap", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
         self.assertEqual(result.stdout, "")
         self.assertEqual(path.read_bytes(), before)
         self.assertFalse(Path(str(path) + "-wal").exists())
