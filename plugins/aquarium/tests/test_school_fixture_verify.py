@@ -270,13 +270,20 @@ class SchoolColdVerifyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             target = self._create(temp, section="visual_arts", mode="frozen_control")
             env = os.environ.copy()
-            src = str(Path(__file__).resolve().parents[1] / "src")
-            env["PYTHONPATH"] = src + os.pathsep + env.get("PYTHONPATH", "")
+            command = [sys.executable]
+            if sys.flags.isolated:
+                command.append("-I")
+            else:
+                # Preserve the parent's package origin for source-only runs.
+                src = str(Path(school_verify.__file__).resolve().parents[1])
+                env["PYTHONPATH"] = src + os.pathsep + env.get("PYTHONPATH", "")
             proc = subprocess.run(
-                [sys.executable, "-m", "mojum_aquarium.school_verify", "--catalog", str(self.catalog_path),
+                [*command, "-m", "mojum_aquarium.school_verify", "--catalog", str(self.catalog_path),
                  "--fixture", str(target)],
-                env=env, capture_output=True, text=True, check=True,
+                cwd=temp, env=env, capture_output=True, text=True, encoding="utf-8",
+                check=True, timeout=60,
             )
+            self.assertEqual(proc.stderr, "")
             output = json.loads(proc.stdout)
             self.assertEqual(output["privacy"], "PRIVATE")
             self.assertEqual(output["mode"], "frozen_control")

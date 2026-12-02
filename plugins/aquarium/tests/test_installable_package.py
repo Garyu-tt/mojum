@@ -21,6 +21,7 @@ DATA = files("mojum_aquarium").joinpath("data")
 V1_FIXTURE_DIGESTS = {
     "first_loop.json": "2eaabb70c47895a9dc72e020c0412025ee4eb8b79e9b1f048133857a6b5e65d2",
     "genesis_seed.json": "ed27521e4bbffa9b8d2fdf4bca8ec06096c9a0b621e9af88fa37248547773088",
+    "school_catalog_r01.json": "56501c494e4cd22ba8e83575df872324837693ee4529a2a57c4df8ef4130317f",
 }
 
 
@@ -40,11 +41,14 @@ class InstallableAquariumTests(unittest.TestCase):
         self.assertEqual(json.loads(core_graph.read_text(encoding="utf-8")),
                          packaged["first_loop.json"])
 
-        # The frozen infant observer is a standalone HTML artifact. Normalize
+        # The frozen observers are standalone HTML artifacts. Normalize
         # platform checkout line endings when comparing the installed content.
-        observer = DATA.joinpath("infant_observer.html").read_text(encoding="utf-8")
-        self.assertEqual(hashlib.sha256(observer.encode("utf-8")).hexdigest(),
-                         "16e514bfeb4e6e7f07116d0a94fa98428ce864da091a4b9533b7cc1e2845d53c")
+        for name, digest in (
+                ("infant_observer.html", "16e514bfeb4e6e7f07116d0a94fa98428ce864da091a4b9533b7cc1e2845d53c"),
+                ("sensory_observer.html", "94874d8d9e093b4e7605163d2b476eee660021e9b87db1d8a65ec12064038758")):
+            with self.subTest(name=name):
+                observer = DATA.joinpath(name).read_text(encoding="utf-8")
+                self.assertEqual(hashlib.sha256(observer.encode("utf-8")).hexdigest(), digest)
 
     def test_package_metadata_and_console_scripts_are_declared(self):
         contracts = (
@@ -55,11 +59,14 @@ class InstallableAquariumTests(unittest.TestCase):
              {"mojum-core==2.0.0a0", "mojum-genesis-ledger==0.1.0"}, {
                  "mojum-aquarium": "mojum_aquarium.aquarium:main",
                  "mojum-rigid-cloth-benchmark": "mojum_aquarium.rigid_cloth_benchmark:main",
+                 "mojum-school-verify": "mojum_aquarium.school_verify:main",
              }, {"mojum_aquarium/data/first_loop.json",
                  "mojum_aquarium/data/genesis_seed.json",
                  "mojum_aquarium/data/aquarium_trace_viewer.html",
                  "mojum_aquarium/data/room_designer.html",
-                 "mojum_aquarium/data/infant_observer.html"}),
+                 "mojum_aquarium/data/infant_observer.html",
+                 "mojum_aquarium/data/sensory_observer.html",
+                 "mojum_aquarium/data/school_catalog_r01.json"}),
             ("mojum-genesis-ledger", "0.1.0", set(), {}, set()),
         )
         for name, version, requirements, scripts, resources in contracts:
