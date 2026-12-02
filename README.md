@@ -844,6 +844,26 @@ routes and takes a snapshot while both deliveries are pending. The resumed queue
 delivers C5 at tick 2 and C6 at tick 4, matching the uninterrupted run.
 The example profile supplies the route delays in simulation ticks.
 
+### Validate a synthetic neural proposal
+
+The installed Core accepts the frozen `mojum.neural-proposal/1` packet format.
+Use `shadow` mode for sensory samples alone, or `proposal` for an optional
+two-dimensional displacement of magnitude at most 0.25. Validation returns
+a detached copy and leaves the simulation state untouched.
+
+```python
+from mojum_compat.neural_proposal import validate_neural_proposal
+
+packet = {
+    "schema": "mojum.neural-proposal/1", "tick": 11, "observed_at_ns": 110_000_000,
+    "backend": "fixture", "mode": "proposal", "learning_revision": "a" * 64,
+    "sensory": [{"port": "interoception.pulse", "value": 0.3}],
+    "motor_proposal": {"dx": 0.1, "dy": 0.0},
+}
+accepted = validate_neural_proposal(packet)
+assert accepted == packet and accepted["sensory"] is not packet["sensory"]
+```
+
 ### Replay a bilateral waveform as virtual joint targets
 
 With the Core wheel installed, the following example advances a synthetic oscillator
