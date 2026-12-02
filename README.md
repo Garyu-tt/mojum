@@ -215,6 +215,39 @@ manifest checks every component digest and the bundle requires the canonical
 wire format. The envelope is an in-memory integrity check without durable
 storage or authentication guarantees.
 
+### Admit an offline synthetic episode trace
+
+The installed Core compatibility package accepts caller-supplied
+`PUBLIC_SYNTHETIC` numeric episode records through the frozen PettingZoo
+episode schema. The admission function validates the complete record and
+returns a detached, immutable receipt with a SHA-256 consistency digest.
+
+```python
+from mojum_compat.pettingzoo_episode import SCHEMA, PROVENANCE, admit_episode
+
+record = {
+    "schema": SCHEMA, "provenance": PROVENANCE, "seed": 7,
+    "agents": ["b", "a"],
+    "steps": [{
+        "tick": 0,
+        "observations": {"a": [0, 1], "b": [1, 0]},
+        "actions": {"a": 0, "b": 1},
+        "rewards": {"a": 0.5, "b": 0.5},
+        "terminations": {"a": False, "b": False},
+        "truncations": {"a": False, "b": False},
+    }],
+}
+receipt = admit_episode(record)
+assert receipt.agents == ("a", "b") and receipt.step_count == 1
+record["steps"][0]["observations"]["a"][0] = 9
+assert receipt.steps[0][1][0][1] == (0, 1)
+print(receipt.digest)
+```
+
+The boundary performs no filesystem or network access and requires no
+PettingZoo installation or environment execution. It accepts synthetic data
+only; the digest detects content changes and does not authenticate provenance.
+
 ### Roll back the bundled GENESIS provider offline
 
 The downloaded kit includes `mojum-genesis-rollback.pyz`. It packages the
