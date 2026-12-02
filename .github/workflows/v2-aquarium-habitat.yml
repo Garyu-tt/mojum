@@ -180,6 +180,10 @@ jobs:
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p 'test_school_*.py' -v
           "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p 'test_infant_play*.py' -v
+      - name: Verify installed goal-free action learning and witness
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_goal_free_affordance.py" -v
       - name: Verify installed optional sensory fixture ledger
         run: |
           cd "$RUNNER_TEMP"

@@ -517,6 +517,16 @@ validated = validate_virtual_physics_observation(sample)
 assert validated == sample and validated is not sample
 ```
 
+### Compare learned actions in two rooms
+
+With Aquarium installed, run `python -I -m mojum_aquarium.affordance_witness`.
+The witness starts the same untrained action model in two synthetic rooms.
+Both models first try moving along positive X. In the clear room that movement
+succeeds and is repeated. In the obstructed room the model records the blockage
+and tries negative X on its next tick. The JSON report includes each action and
+its measured outcome. Use `AffordanceMemory.snapshot()` and `from_snapshot()`
+from `mojum_aquarium.goal_free_affordance` to save and resume the learned counts.
+
 ### Resume an infant-play session
 
 With the Aquarium wheel installed, run `mojum-infant-play --db infant.sqlite --ticks 25`
