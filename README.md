@@ -275,6 +275,23 @@ assert report.decision == "PASS" and report.successful_checks == 1
 A passing report is not an approval. The evaluator does not fetch or
 authenticate GitHub results, determine branch rules, or authorize a merge.
 
+### Validate a hypothetical QA state transition offline
+
+This Core compatibility check validates the shape and order of a
+caller-proposed state transition. It does not check GitHub, run CI, approve
+changes or authorize a merge. The example creates no real claim.
+
+```python
+from mojum_compat.qa_lifecycle import propose_transition
+
+transition = propose_transition(
+    "DISCOVERED", "CLAIMED", reason="fixture worker selected",
+    evidence={"worker_id": "fixture-worker"},
+)
+assert transition.current == "CLAIMED"
+assert len(transition.digest) == 64
+```
+
 ### Inspect a synthetic delivery plan offline
 
 The Core compatibility wheel validates mock NATS delivery metadata and returns
