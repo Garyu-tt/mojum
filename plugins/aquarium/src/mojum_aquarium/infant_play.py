@@ -367,9 +367,10 @@ class InfantPlay:
             first = next(events, None)
             if first is None:
                 raise InfantError("incomplete infant memory")
-            if first["event"] != self._event(
+            bootstrap = self._event(
                 "infant.bootstrap", "infant-bootstrap", self.manifest, 0,
-            ):
+            )
+            if canonical(first["event"]) != canonical(bootstrap):
                 raise InfantError("infant bootstrap does not match this organism")
             last_hash = first["event_hash"]
             for item in events:
@@ -383,7 +384,7 @@ class InfantPlay:
                     "infant.frame", f"infant-frame-{self.tick:012d}",
                     payload, self.tick * self.dt_ns,
                 )
-                if event != expected:
+                if canonical(event) != canonical(expected):
                     raise InfantError("infant experience replay mismatch")
                 self.world, self.model = next_world, next_model
                 self.tick += 1

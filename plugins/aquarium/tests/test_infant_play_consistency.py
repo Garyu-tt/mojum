@@ -39,6 +39,21 @@ class InfantConsistencyTests(unittest.TestCase):
         with self.open() as reopened:
             self.assertEqual(reopened.checkpoint(), after)
 
+    def test_replay_requires_the_recorded_json_types(self):
+        with self.open() as reference:
+            reference.step()
+            _, frame = reference.store.iter_events(include_nonpublic=True)
+        for value in (False, 0.0):
+            with self.subTest(value=value), tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / "journal.sqlite3"
+                with InfantPlay(path, GRAPH) as infant:
+                    frame["event"]["payload"]["tick"] = value
+                    head = infant.store.append(frame["event"], expected_head=infant.store.head())
+                    self.assertEqual(infant.store.verify_chain()["head"], head)
+                with self.assertRaisesRegex(InfantError, "experience replay mismatch"):
+                    with InfantPlay(path, GRAPH):
+                        pass
+
     def test_checkpoint_rechecks_after_building_local_state(self):
         with self.open() as writer, self.open() as stale:
             snapshot = stale.model.snapshot
