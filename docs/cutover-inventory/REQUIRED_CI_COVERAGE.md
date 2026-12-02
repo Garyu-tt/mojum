@@ -2,6 +2,148 @@
 
 Evidence for #1589 and #1543, not a release or branch-protection decision.
 
+## Accepted integration evidence and remaining handoff, 2026-12-02
+
+This refresh is pinned to accepted integration `c5298d5e52e2342f54e2e4bfeeafb49b4eb83630`
+(merge of #1712), frozen V1/main `074b14c152c8c5e3291e6e56595255386a751af9`,
+and the same GENESIS provider `5d8848103f3e3f11ea6735afb70209b4bce83212`.
+It preserves the historical snapshots below. Later PRs must be assessed at
+their own revisions.
+
+All 15 workflow families reported success for the [#1589](https://github.com/Garyu-tt/mojum/pull/1589)
+cutover preview `c8adebf577528be7ff24d47666deefa6095cadbe`. The preview has the
+frozen main and accepted integration commits as parents, and its tree
+`dbff345b167eca710223f9dde2d2f1149b0ba455` equals the accepted integration tree.
+At least one job log from each of the 15 families confirms checkout of this
+preview. The runs verify the candidate before cutover. Release verification
+still requires runs on the resulting commit in `main`.
+
+| Workflow family | Successful run and relevant results |
+| --- | --- |
+| Mojum Motor Gate | [46827289154](https://github.com/Garyu-tt/mojum/actions/runs/46827289154), all three `motor-gate-stdlib` jobs |
+| Mojum Mesh | [46827289191](https://github.com/Garyu-tt/mojum/actions/runs/46827289191), all three `mesh-stdlib` jobs |
+| V2 installed package | [46827289939](https://github.com/Garyu-tt/mojum/actions/runs/46827289939), all three Python versions |
+| V2 installed Aquarium habitat | [46827289251](https://github.com/Garyu-tt/mojum/actions/runs/46827289251), all three Python versions and Windows wheelhouse replay |
+| V2 installed Aquarium on Windows | [46827289129](https://github.com/Garyu-tt/mojum/actions/runs/46827289129), native build and restart/transfer smoke |
+| Installed local-cell journal transfer | [46827289124](https://github.com/Garyu-tt/mojum/actions/runs/46827289124), transfer matrix on all three Python versions |
+| Core backward compatibility | [46827289464](https://github.com/Garyu-tt/mojum/actions/runs/46827289464), 24/24 jobs |
+| Core and GENESIS smoke | [46827289409](https://github.com/Garyu-tt/mojum/actions/runs/46827289409) |
+| Real GENESIS migration integration | [46827289469](https://github.com/Garyu-tt/mojum/actions/runs/46827289469) |
+| Core checkpoint migration | [46827289127](https://github.com/Garyu-tt/mojum/actions/runs/46827289127) |
+| Core graph extraction | [46827289257](https://github.com/Garyu-tt/mojum/actions/runs/46827289257) |
+| Core executor extraction | [46827289104](https://github.com/Garyu-tt/mojum/actions/runs/46827289104) |
+| Plugin SDK contract | [46827289574](https://github.com/Garyu-tt/mojum/actions/runs/46827289574) |
+| Plugin artifact loader contract | [46827289226](https://github.com/Garyu-tt/mojum/actions/runs/46827289226) |
+| Portable GENESIS demo | [46827289141](https://github.com/Garyu-tt/mojum/actions/runs/46827289141) |
+
+The [Python 3.13 habitat job](https://github.com/Garyu-tt/mojum/actions/runs/46827289251/job/143275373814)
+reported `AQUARIUM_EPOCH_AUDIT tests=1 skipped=0 unclosed_databases=0` and
+`AQUARIUM_HANDLES_AUDIT tests=1100 skipped=0 unclosed_databases=0`.
+The dedicated [Python 3.13 transfer job](https://github.com/Garyu-tt/mojum/actions/runs/46827289124/job/143275372647)
+passed 24 migration tests and 12 historical local-cell policy tests against
+the pinned archive revisions in the workflow. The
+[Windows wheelhouse consumer](https://github.com/Garyu-tt/mojum/actions/runs/46827289251/job/143280296482)
+downloaded artifact `mojum-aquarium-wheels-c8adebf577528be7ff24d47666deefa6095cadbe`
+(ID `15578866759`) from its own run. The
+[Python 3.12 producer](https://github.com/Garyu-tt/mojum/actions/runs/46827289251/job/143275373320)
+and the consumer logs record the matching upload and download archive digest
+`sha256:c8eaba1cb8589eb26ba3df8a9b187c571372ea83c876220a6d0f45f45fa19338`.
+The installed launcher smoke verified the three wheels using the supplied hash
+manifest without rebuilding, and reported `INSTALLED_PACED_HOST_OK os=nt ticks=5 events=6 stale_anchor_rejected=1`
+and `INSTALLED_AQUARIUM_TRANSFER_OK os=nt cases=2`.
+The artifact digest identifies this preview's archive, while its wheel
+manifest provides the individual wheel hashes.
+
+### Refreshed frozen test-module migration inventory
+
+The [2026-12-02 inventory](v1-test-module-migration-20261202.tsv) maps every
+frozen V1 test module with the same method as the earlier inventory. The
+candidate contains 176 Python `test*.py` modules, with 53 under `tests/`, 117 under
+`plugins/aquarium/tests/` and six under `integration_tests/`. The provider
+contains eight. There are no duplicate basenames in the candidate or provider
+test directories.
+
+| Inventory status | 2026-12-01 (`4840990`) | 2026-12-02 (`c5298d5`) |
+| --- | ---: | ---: |
+| Same basename under active V2 tests | 68 | 145 |
+| Explicit accepted rename (#1637, #1639) | 4 | 4 |
+| Same basename in the pinned separate GENESIS provider | 3 | 3 |
+| No listed match | 179 | 102 |
+| Total V1 modules | 254 | 254 |
+
+All 27 frozen V1 `test_aquarium*.py` files now have same-basename counterparts,
+including `test_aquarium_cell_policy_v3.py` from #1628. Other accepted surfaces
+since the earlier snapshot include the sensory associations, developmental
+controller, sensory-scene export, cold CLI continuity and room walk parity
+listed in its outstanding work. The path inventory also reflects later
+restorations such as private creative-school activities, checkpoint envelopes,
+storage diagnostics and the offline graph editor.
+
+The rows still describe path correspondence only. In particular,
+`test_graph_cli_json.py` and `test_sim_pinned_graph_hash.py` have no listed
+match. #1666 integrated related assertions into existing suites
+`test_graph_v1_lossless_json.py` and `test_sim_restore_replay.py`. The original
+modules still require assertion-level comparison. Similarly,
+a matching provider basename establishes source correspondence at a pinned
+dependency revision. Provider suite execution needs separate workflow evidence.
+The 1100 executed Aquarium cases and the 176 source modules are different counts.
+
+To reproduce the new TSV, use the three full revisions at the start of this
+section and the three-step path inventory procedure below. Use the same four
+explicit rename mappings from `v1-test-module-migration.tsv`. Each target
+remains present in the new candidate. Sort rows by V1 path, preserve the
+four-column header and status strings, and record `c5298d5...` in full for
+candidate matches, the provider revision for provider matches and `-` for
+unmatched paths and revisions. The previous TSV remains immutable evidence of
+the earlier snapshot.
+
+### Remaining decision on the protected cutover
+
+The [main rules endpoint](https://api.github.com/repos/Garyu-tt/mojum/rules/branches/main)
+observed on 2026-12-02 still requires the nine original status contexts, each
+with the GitHub Actions integration ID 15368 and strict up-to-date checks.
+
+| Required status family | Python versions | Actual producer on this candidate |
+| --- | --- | --- |
+| `motor-gate-stdlib` | 3.11, 3.12, 3.13 | Present and successful |
+| `mesh-stdlib` | 3.11, 3.12, 3.13 | Present and successful |
+| `aquarium-stdlib` | 3.11, 3.12, 3.13 | Absent. The `installed-habitat` family and its companion checks use different job names. |
+
+The same rule requires one approval, dismissal after new pushes, independent
+approval of the last push, resolution of review threads and an extra approval
+when changes are unattributed. Three original contexts remain missing alongside
+the six successful original contexts and the additional V2 evidence.
+
+The remaining maintainer decision concerns the original Aquarium gate, which
+discovered the full V1 test tree and also performed its separate lifecycle
+checks. The 102 unmatched rows include separate synthetic runners and scripted
+fixtures, alternate test entry points, packaging and optional integrations,
+and operational tooling. Some may already have assertion-level replacements,
+while other surfaces need migration or an explicit deferral decision. Each
+disposition requires evidence beyond path correspondence. For each remaining
+relevant V1 contract, record its accepted candidate suite and assertion/result evidence,
+an equivalent replacement with reviewed evidence, or an intentional deferral
+with the product consequence. Then separately review whether to retain the
+original Aquarium gate with behaviorally equivalent evidence or approve new
+V2-specific required checks. Use behaviorally equivalent evidence for every
+retained job name.
+
+At this refresh, the installed package, habitat and native Windows workflows
+already listen to pushes to `main`. The local-cell transfer workflow listened
+to PRs targeting `main` but to pushes only on the integration branch. This
+handoff also adds `main` to that workflow's push trigger to run the historical
+journal conversion matrix on the resulting protected main commit. The job
+names, checks and protection rules are untouched.
+
+Before merging #1589, maintainers must fetch the current rules and final head,
+check all required names against the actual candidate, confirm independent
+approval of the last push and resolved review threads, and use the protected
+merge route. After an authorized cutover, require the four installed workflow
+families above to complete successfully on the resulting `main` SHA, including
+local-cell transfer and Windows no-rebuild replay. Verify the downloadable
+`mojum-aquarium-wheels-<main-sha>` archive and its three wheel hashes. The
+preview artifact cited here cannot be used as evidence for that final release.
+
 ## Maintainer handoff, 2026-12-01
 
 This section records what remains before [#1589](https://github.com/Garyu-tt/mojum/pull/1589)
@@ -189,12 +331,13 @@ not evidence for behavior of the V2 merge candidate.
 
 5. Before announcing release, verify the installed package and habitat checks
    on the exact resulting commit in `main` and verify the matching downloadable
-   offline wheelhouse and its recorded SHA-256 hashes. Both workflows currently
-   run on PRs targeting `main`, but their push triggers name only
-   `integration/v2-cutover`. The habitat artifact is keyed to the workflow
-   commit SHA, so a cutover PR preview is not proof of an artifact for the final
-   `main` commit. Establish a reviewed way to run these workflows on that
-   revision independently of any required-check-name decision.
+   offline wheelhouse and its recorded SHA-256 hashes. At the earlier accepted
+   snapshot (`4840990`), the installed-package and habitat workflows ran on PRs targeting `main`
+   but their push triggers named only `integration/v2-cutover`. The 2026-12-02
+   refresh above records the updated main-push coverage. The habitat artifact
+   is keyed to the workflow commit SHA, so a cutover PR preview is not proof
+   of an artifact for the final `main` commit. Require successful checks on
+   that revision independently of any required-check-name decision.
 
 ## Mesh compatibility in V2
 
