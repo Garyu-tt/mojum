@@ -2,6 +2,7 @@
 
 import copy
 from contextlib import closing
+import gc
 from importlib.resources import files
 import json
 from pathlib import Path
@@ -9,8 +10,10 @@ import sqlite3
 import tempfile
 import unittest
 from unittest.mock import patch
+import weakref
 
 from mojum_aquarium.aquarium import Aquarium, AquariumError
+from mojum_aquarium import motor_mobility
 from mojum_aquarium.motor_mobility import MobilityAuditError, audit_journal, summarize, _verify_motion_transitions
 from mojum_compat.noosphere import NoosphereError
 
@@ -256,6 +259,42 @@ class JournalAuditTests(unittest.TestCase):
         unanchored = audit_journal(self.db)
         self.assertEqual(unanchored["integrity"], "chain-checked-not-authenticated")
         self.assertEqual(unanchored["verdict"], report["verdict"])
+
+    def test_audit_releases_unused_frame_payload_before_next_verified_frame(self):
+        with Aquarium(self.db, SEED, GRAPH, motor_mode="developmental_fixture") as aquarium:
+            for _ in range(3):
+                aquarium.step()
+            head = aquarium.checkpoint()["journal_head"]
+
+        wire = self.db.read_bytes()
+        expected = audit_journal(self.db, external_expected_head=head)
+        refs = []
+        verify_chain = motor_mobility._verify_chain
+
+        class FrameMarker:
+            pass
+
+        def track_chain(db, owner, *, inspect_event, **options):
+            def track_frame(seq, event):
+                if event["topic"] == "aquarium.frame":
+                    if refs:
+                        gc.collect()
+                        self.assertIsNone(refs[-1](), "previous decoded frame is still retained")
+                    # Attach a marker in memory after the real verifier checks
+                    # the event. The mobility report never uses this metadata.
+                    marker = FrameMarker()
+                    event["payload"]["brain"] = marker
+                    refs.append(weakref.ref(marker))
+                inspect_event(seq, event)
+
+            return verify_chain(db, owner, inspect_event=track_frame, **options)
+
+        with patch.object(motor_mobility, "_verify_chain", side_effect=track_chain):
+            self.assertEqual(audit_journal(self.db, external_expected_head=head), expected)
+        self.assertEqual(len(refs), 3)
+        gc.collect()
+        self.assertTrue(all(ref() is None for ref in refs))
+        self.assertEqual(self.db.read_bytes(), wire)
 
     def test_current_controller_and_range_guidance_report_matches_live_frames(self):
         options = dict(motor_mode="developmental_fixture",
