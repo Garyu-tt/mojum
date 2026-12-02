@@ -763,9 +763,28 @@ twice. The second run replays the private SQLite history and continues the
 same synthetic motor experiments through tick 50. The final JSON line carries
 the checkpoint and event count. Use a dedicated database for this fixture.
 
-To inspect the observer trace locally, append `--watch` and redirect stdout to
-a private JSONL file. Open `examples/infant_observer.html` from the checkout
-and select the file.
+For a new local session with an observer trace, run both commands from a new
+working directory:
+
+```sh
+mojum-infant-play --db infant.sqlite --ticks 25 --watch > infant-private.jsonl
+mojum-infant-play --db infant.sqlite --ticks 25 --watch >> infant-private.jsonl
+```
+
+The JSONL file is private. The packaged offline observer accepts consecutive
+frames from both invocations and their checkpoint summaries. Copy the page
+using the installed Aquarium environment's Python interpreter:
+
+```python
+from importlib.resources import files
+
+page = files("mojum_aquarium").joinpath("data", "infant_observer.html")
+with open("infant_observer.html", "xb") as output:
+    output.write(page.read_bytes())
+```
+
+Open the copied HTML in a browser and select `infant-private.jsonl` to inspect
+and replay the synthetic observations locally without network access.
 
 ### Resume a standalone sensory-curiosity session
 
