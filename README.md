@@ -411,6 +411,28 @@ assert verify_profile(profile)
 The digest checks consistency of the declaration only. It does not authenticate
 the source, check key access, verify an archive, or encrypt or decrypt data.
 
+### Estimate a local worker budget
+
+The installed Core advisory can estimate how many workers fit within stated
+CPU and RAM limits while keeping a reserve. This example uses synthetic
+figures and never starts a worker.
+
+```python
+from mojum_compat.cpu_legion_capacity import plan
+
+budget = plan(
+    {"cpu_millicores": 4000, "available_memory_mib": 8192},
+    target=10, worker_mib=512, worker_millicores=650,
+    reserve_mib=2048, reserve_millicores=1000,
+)
+assert budget["safe_budget_slots"] == 4
+```
+
+Run `python -I -m mojum_compat.cpu_legion_capacity --help` for CLI options.
+The CLI reads local Linux cgroup-v2 metrics without changing them, and reports
+unavailable when metrics are incomplete. This is not a scheduler or a measure
+of model or service capacity.
+
 ## Run the V2 Aquarium habitat
 
 For an offline installation, download the `mojum-aquarium-wheels-<commit>`
