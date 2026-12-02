@@ -335,9 +335,9 @@ committed WAL pages. Choose a new output filename. Save the JSON receipt
 separately so you can check the copied file before resuming it.
 
 ```sh
-.venv-habitat/bin/python -m mojum_aquarium.aquarium_cold_copy export \
+.venv-habitat/bin/mojum-aquarium-backup export \
   --db habitat.sqlite --output habitat-backup.sqlite
-.venv-habitat/bin/python -m mojum_aquarium.aquarium_cold_copy verify \
+.venv-habitat/bin/mojum-aquarium-backup verify \
   --db habitat-backup.sqlite --expected-head "$JOURNAL_HEAD" \
   --expected-sha256 "$DB_SHA256" --expected-tick "$TICK"
 ```
@@ -358,7 +358,7 @@ and writes the selected frames and a checksum footer to a new local JSONL file.
 Use the receipt's `next_tick` for the next segment when `has_more` is true.
 
 ```sh
-.venv-habitat/bin/python -m mojum_aquarium.aquarium_trace_export \
+.venv-habitat/bin/mojum-aquarium-trace-export \
   --db habitat.sqlite --expected-head "$JOURNAL_HEAD" --output segment.jsonl \
   --start-tick 0 --frame-limit 100 --allow-private-export
 ```
@@ -369,11 +369,14 @@ command exports the entire history, up to 5,000 frames and 24 MiB.
 To inspect the export locally, write the bundled viewer to a new file:
 
 ```sh
-.venv-habitat/bin/python -m mojum_aquarium.trace_viewer --output viewer.html
+.venv-habitat/bin/mojum-aquarium-viewer --output viewer.html
 ```
 
 Open `viewer.html` in a browser and select the exported JSONL file. The viewer
 checks the frame checksum before enabling playback and runs offline.
+
+On Windows, the same three commands are installed as `.exe` files under
+`.venv-habitat\Scripts`. Existing Python module invocations remain available.
 
 ### Name a habitat resident
 

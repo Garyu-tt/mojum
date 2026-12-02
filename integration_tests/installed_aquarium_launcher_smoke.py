@@ -39,11 +39,11 @@ def checkpoint(launcher, workspace, journal, ticks, *options):
     return json.loads(result.stdout)
 
 
-def inspector_result(inspector, work, *options):
+def installed_command_result(launcher, work, *options):
     env = {key: value for key, value in os.environ.items()
            if key.upper() not in {"PYTHONHOME", "PYTHONPATH"}}
     return subprocess.run(
-        [str(inspector), *map(str, options)], cwd=work, capture_output=True,
+        [str(launcher), *map(str, options)], cwd=work, capture_output=True,
         encoding="utf-8", env=env, timeout=60,
     )
 
@@ -51,7 +51,7 @@ def inspector_result(inspector, work, *options):
 def check_journal_inspection(inspector, work, journal, head):
     """The installed read-only launcher identifies the recoverable journal."""
     original = journal.read_bytes()
-    listing = inspector_result(inspector, work, "--list-policies")
+    listing = installed_command_result(inspector, work, "--list-policies")
     if listing.returncode or listing.stderr:
         raise RuntimeError(f"Installed inspector could not list policies: {listing.stderr}")
     catalog = json.loads(listing.stdout)
@@ -62,7 +62,7 @@ def check_journal_inspection(inspector, work, journal, head):
 
     for anchor, integrity in (((), "chain-checked-not-authenticated"),
                               (("--expected-head", head), "chain-and-independent-head-checked")):
-        result = inspector_result(inspector, work, "--db", journal, *anchor)
+        result = installed_command_result(inspector, work, "--db", journal, *anchor)
         if result.returncode or result.stderr:
             raise RuntimeError(f"Installed inspector failed after the host lock: {result.stderr}")
         report = json.loads(result.stdout)
@@ -128,7 +128,7 @@ def check_paced_host(host, aquarium, inspector, work):
                             "--expected-head", first["journal_head"])
     if stale.returncode != 2 or stale.stdout:
         raise RuntimeError("The installed host did not reject the stale anchor")
-    rejected_inspection = inspector_result(inspector, work, "--db", journal, *anchor)
+    rejected_inspection = installed_command_result(inspector, work, "--db", journal, *anchor)
     if (rejected_inspection.returncode != 2 or rejected_inspection.stdout
             or "independent external anchor" not in rejected_inspection.stderr):
         raise RuntimeError("Installed inspector accepted a stale anchor")
@@ -244,39 +244,34 @@ def check_lifecycle(python, launcher, work):
     print(f"INSTALLED_AQUARIUM_LIFECYCLE_OK os={os.name} ticks=4 events=8")
 
 
-def check_backup_trace(python, launcher, work, journal, saved):
+def check_backup_trace(backup_launcher, trace_launcher, launcher, work, journal, saved):
     """Export, verify, inspect and resume the installed launcher's own journal."""
-    def invoke(module, *options, reject=False):
-        result = subprocess.run(
-            [str(python), "-I", "-m", module, *map(str, options)],
-            cwd=work, capture_output=True, timeout=60,
-        )
+    def invoke(command, *options, reject=False):
+        result = installed_command_result(command, work, *options)
         if reject:
             if result.returncode != 2 or result.stdout:
-                raise RuntimeError(f"{module} did not reject the existing output")
+                raise RuntimeError(f"{command.name} did not reject the existing output")
             return None
         if result.returncode:
-            raise RuntimeError(f"{module} failed: {result.stderr!r}")
+            raise RuntimeError(f"{command.name} failed: {result.stderr!r}")
         return json.loads(result.stdout)
 
-    copy_module = "mojum_aquarium.aquarium_cold_copy"
-    trace_module = "mojum_aquarium.aquarium_trace_export"
     backup = work / "backup # % \u0436.sqlite3"
     head = saved["journal_head"]
     original_bytes = journal.read_bytes()
     export = ("export", "--db", journal, "--output", backup)
-    receipt = invoke(copy_module, *export)
+    receipt = invoke(backup_launcher, *export)
     backup_bytes = backup.read_bytes()
     digest = hashlib.sha256(backup_bytes).hexdigest()
     if ((receipt["journal_head"], receipt["tick"], receipt["event_count"], receipt["db_sha256"])
             != (head, 5, 6, digest)):
         raise RuntimeError("Cold-copy receipt does not identify the committed launcher journal")
-    verified = invoke(copy_module, "verify", "--db", backup, "--expected-head", head,
+    verified = invoke(backup_launcher, "verify", "--db", backup, "--expected-head", head,
                       "--expected-sha256", digest, "--expected-tick", "5")
     if ((verified["journal_head"], verified["tick"], verified["event_count"],
          verified["db_sha256_before_replay"]) != (head, 5, 6, digest)):
         raise RuntimeError("Cold verification did not match the independently held checkpoint")
-    invoke(copy_module, *export, reject=True)
+    invoke(backup_launcher, *export, reject=True)
     if backup.read_bytes() != backup_bytes:
         raise RuntimeError("Cold verification or repeated export modified the published backup")
 
@@ -285,7 +280,7 @@ def check_backup_trace(python, launcher, work, journal, saved):
                            (backup, work / "copy trace \u0436.jsonl")):
         options = ("--db", source, "--output", output, "--allow-private-export",
                    "--expected-head", head, "--start-tick", "1", "--frame-limit", "3")
-        trace = invoke(trace_module, *options)
+        trace = invoke(trace_launcher, *options)
         payload = output.read_bytes()
         lines = payload.splitlines(keepends=True)
         footer = json.loads(lines[-1])
@@ -301,7 +296,7 @@ def check_backup_trace(python, launcher, work, journal, saved):
                     "byte_length": len(frames), "frame_count": 3,
                 }):
             raise RuntimeError("Private trace segment does not match the verified journal")
-        invoke(trace_module, *options, reject=True)
+        invoke(trace_launcher, *options, reject=True)
         if output.read_bytes() != payload:
             raise RuntimeError("Repeated trace export modified the published segment")
         traces.append(payload)
@@ -317,16 +312,17 @@ def check_backup_trace(python, launcher, work, journal, saved):
     print(f"INSTALLED_AQUARIUM_BACKUP_TRACE_OK os={os.name} ticks=7 frames=3")
 
 
-def check_offline_assets(python, work, checkout, *, from_artifact):
+def check_offline_assets(python, viewer, work, checkout, *, from_artifact):
     """Verify both published HTML tools through their installed CLI entry."""
     data = Path("plugins/aquarium/src/mojum_aquarium/data")
     cases = (
-        ("trace_viewer", "aquarium_trace_viewer.html", "mojum.trace-viewer.export/1"),
-        ("room_designer", "room_designer.html", "mojum.room-designer.export/1"),
+        ("trace_viewer", (str(viewer),), "aquarium_trace_viewer.html", "mojum.trace-viewer.export/1"),
+        ("room_designer", (str(python), "-I", "-m", "mojum_aquarium.room_designer"),
+         "room_designer.html", "mojum.room-designer.export/1"),
     )
-    for module, filename, schema in cases:
+    for module, executable, filename, schema in cases:
         output = work / f"{module} # % \u0436.html"
-        command = [str(python), "-I", "-m", f"mojum_aquarium.{module}", "--output", str(output)]
+        command = [*executable, "--output", str(output)]
         result = subprocess.run(command, cwd=work, capture_output=True, timeout=60)
         if result.returncode:
             raise RuntimeError(f"{module} export failed: {result.stderr!r}")
@@ -422,6 +418,10 @@ def main():
         python = scripts / ("python.exe" if os.name == "nt" else "python")
         launcher = scripts / ("mojum-aquarium.exe" if os.name == "nt" else "mojum-aquarium")
         inspector = scripts / ("mojum-aquarium-inspect.exe" if os.name == "nt" else "mojum-aquarium-inspect")
+        executable_suffix = ".exe" if os.name == "nt" else ""
+        backup_launcher = scripts / ("mojum-aquarium-backup" + executable_suffix)
+        trace_launcher = scripts / ("mojum-aquarium-trace-export" + executable_suffix)
+        viewer = scripts / ("mojum-aquarium-viewer" + executable_suffix)
         host = scripts / ("mojum-host.exe" if os.name == "nt" else "mojum-host")
         run(python, "-I", "-m", "pip", "install", "--no-index",
             "--require-hashes", "-r", manifest, cwd=wheels)
@@ -449,8 +449,8 @@ def main():
             cwd=work)
         print(f"INSTALLED_AQUARIUM_TRANSFER_OK os={os.name} cases=2")
         check_lifecycle(python, launcher, work)
-        check_backup_trace(python, launcher, work, journal, resumed)
-        check_offline_assets(python, work, checkout, from_artifact=options.wheelhouse is not None)
+        check_backup_trace(backup_launcher, trace_launcher, launcher, work, journal, resumed)
+        check_offline_assets(python, viewer, work, checkout, from_artifact=options.wheelhouse is not None)
         check_authored_room(python, host, launcher, work)
 
         if options.real_viewer:
