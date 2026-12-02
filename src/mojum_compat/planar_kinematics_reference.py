@@ -8,6 +8,7 @@ import math
 # cannot overflow even when callers provide finite but absurd magnitudes.
 _MAX_ABS = 1e100
 _MIN_LINK_LENGTH = 1e-150
+_LIMIT_TOLERANCE = 1e-12
 
 
 def _finite_number(value: object, field: str) -> float:
@@ -72,7 +73,7 @@ def _validate_lengths(link1_m: float, link2_m: float) -> None:
         raise ValueError("link lengths must be at least 1e-150 metres")
 
 
-def within_limits(joints: JointState, limits: JointLimits, *, tolerance: float = 1e-12) -> bool:
+def within_limits(joints: JointState, limits: JointLimits, *, tolerance: float = _LIMIT_TOLERANCE) -> bool:
     if type(joints) is not JointState or type(limits) is not JointLimits:
         raise ValueError("joints and limits must use the reference dataclasses")
     tol = _finite_number(tolerance, "tolerance")
@@ -113,6 +114,15 @@ def inverse_kinematics(link1_m: float, link2_m: float, target: Point2, *,
     elbow = magnitude if branch == "elbow_up" else -magnitude
     shoulder = math.atan2(target.y, target.x) - math.atan2(
         link2_m * math.sin(elbow), link1_m + link2_m * math.cos(elbow))
+    if limits is not None:
+        # atan2 differences can describe a valid shoulder pose one turn
+        # outside the caller's interval. Choose the closest equivalent angle.
+        lower = limits.shoulder_min - _LIMIT_TOLERANCE
+        upper = limits.shoulder_max + _LIMIT_TOLERANCE
+        if shoulder < lower:
+            shoulder += math.ceil((lower - shoulder) / math.tau) * math.tau
+        elif shoulder > upper:
+            shoulder -= math.ceil((shoulder - upper) / math.tau) * math.tau
     joints = JointState(shoulder, elbow)
     if limits is not None and not within_limits(joints, limits):
         return None
