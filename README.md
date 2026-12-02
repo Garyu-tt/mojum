@@ -540,6 +540,30 @@ For a custom virtual timestep, pass the same `--dt-ns` value to habitat creation
 resume, backup export and verification. For example, `--dt-ns 20000000`
 selects 20 ms per tick. The default is 10 ms.
 
+### Measure synthetic PCM frame energy
+
+The installed Aquarium library exposes a bounded, scalar energy measurement
+for explicitly supplied mono 16 kHz PCM16LE frames (320 samples, 20 ms).
+For example, measure a synthetic silent frame and a synthetic alternating tone:
+
+```python
+import struct
+from mojum_aquarium.audio_energy import PCM_BYTES, measure_pcm16_frame
+
+silence = measure_pcm16_frame(bytes(PCM_BYTES), observed_at_ns=0)
+tone = measure_pcm16_frame(
+    struct.pack("<320h", *([16384, -16384] * 160)),
+    observed_at_ns=20_000_000,
+)
+assert silence["rms_normalized"] == 0.0
+assert tone["rms_normalized"] == 0.5
+assert not silence["energy_gate_open"] and tone["energy_gate_open"]
+assert not tone["raw_audio_retained"]
+```
+
+The result describes frame energy, time and provenance only. It includes no
+recording or speech transcript and requires no audio device or external service.
+
 ### Export a private trace for offline inspection
 
 Use the habitat's original profile and tick duration. The exporter replays a
