@@ -124,6 +124,29 @@ python mojum-genesis.pyz --episodes --ledger slowdown.ledger.json --resume tick2
 After each command succeeds, the three files contain ticks 0–11, 12–23 and
 24–35 respectively. Use fresh output paths for each segment.
 
+### Transfer a portable in-memory checkpoint envelope
+
+The installed Core compatibility package can encode and verify a frozen V1
+checkpoint manifest and canonical JSON bundle. The five components are opaque
+caller-provided byte payloads. The example uses only synthetic fixture strings.
+
+```python
+from mojum_compat.checkpoint_bundle import NAMES, pack, dumps, loads, unpack
+from mojum_compat.checkpoint_manifest import verify_manifest
+
+parts = {name: ("fixture-" + name).encode("ascii") for name in NAMES}
+bundle = pack("synthetic-fixture", 7, parts)
+assert verify_manifest(bundle["manifest"], parts, expected_revision=7)
+wire = dumps(bundle)
+received = loads(wire, expected_revision=7, expected_organism_id="synthetic-fixture")
+assert unpack(received, expected_revision=7, expected_organism_id="synthetic-fixture") == parts
+```
+
+Supply the expected identity and revision at the receiving boundary. The
+manifest checks every component digest and the bundle requires the canonical
+wire format. The envelope is an in-memory integrity check without durable
+storage or authentication guarantees.
+
 ### Roll back the bundled GENESIS provider offline
 
 The downloaded kit includes `mojum-genesis-rollback.pyz`. It packages the
