@@ -49,6 +49,17 @@ class IngressRateLimiterTests(unittest.TestCase):
         # Once the earliest window expires, capacity becomes available.
         self.assertTrue(limiter.admit("agent-c", 10).allowed)
 
+    def test_reuse_preserves_first_expiry_and_partial_pruning(self):
+        limiter = IngressRateLimiter(limit=3, window_ns=10, max_sources=3)
+        for source, now in (("a", 0), ("b", 0), ("c", 3), ("a", 7)):
+            self.assertTrue(limiter.admit(source, now).allowed)
+        self.assertEqual(limiter.admit("d", 8).retry_after_ns, 2)
+        self.assertTrue(limiter.admit("d", 10).allowed)
+        self.assertEqual(limiter.tracked_sources, 2)
+        self.assertEqual(limiter.admit("c", 10).remaining, 1)
+        self.assertEqual(limiter.admit("a", 10).remaining, 2)
+        self.assertEqual(limiter.admit("e", 11).retry_after_ns, 2)
+
     def test_clock_rollback_does_not_mutate(self):
         limiter = IngressRateLimiter(limit=2, window_ns=10)
         self.assertTrue(limiter.admit("agent-a", 5).allowed)
