@@ -216,7 +216,8 @@ class InfantPlay:
         self.start = tuple(float(v) for v in start)
         self.world = initial_state(self.room, *self.start)
         self.model = MotorExperience(seed=seed)
-        self.agent_id, self.dt_ns = agent_id, dt_ns
+        self.agent_id = agent_id
+        self._dt_ns = dt_ns
         self.tick = 0
         self.manifest = {
             "schema": SCHEMA, "agent_id": agent_id, "graph_sha256": self.graph_hash,
@@ -269,6 +270,11 @@ class InfantPlay:
             "source": "mojum.infant.synthetic", "source_revision": SCHEMA,
             "payload": payload,
         }
+
+    @property
+    def dt_ns(self):
+        """Virtual tick duration committed in the journal bootstrap."""
+        return self._dt_ns
 
     def _append(self, topic, eid, payload, now):
         if self.store.count() >= MAX_EVENTS:

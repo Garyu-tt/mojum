@@ -59,7 +59,7 @@ class SensoryPlay:
         self.start = tuple(float(x) for x in start)
         self.world = initial_state(self.scene.room, *self.start)
         self.agent_id = agent_id
-        self.dt_ns = dt_ns
+        self._dt_ns = dt_ns
         self.model = ContactAssociations()
         self.rng = rng_seed
         self.tick = 0
@@ -115,6 +115,11 @@ class SensoryPlay:
             "visibility": "PRIVATE", "source": "mojum.sensory-play.fixture",
             "source_revision": SCHEMA, "payload": payload,
         }
+
+    @property
+    def dt_ns(self):
+        """Virtual tick duration committed in the journal bootstrap."""
+        return self._dt_ns
 
     def _append(self, topic, eid, payload, clock_ns):
         if self.store.count() >= MAX_EVENTS:
