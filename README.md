@@ -473,6 +473,30 @@ The CLI reads local Linux cgroup-v2 metrics without changing them, and reports
 unavailable when metrics are incomplete. This is not a scheduler or a measure
 of model or service capacity.
 
+### Authenticate an offline agent heartbeat envelope
+
+The installed Core compatibility package can sign and verify bounded,
+caller-supplied lifecycle metadata without contacting an agent or service.
+
+```python
+from mojum_compat.agent_heartbeat import sign_heartbeat, verify_heartbeat
+
+key = b"example-local-fixture-key-32bytes!"
+envelope = sign_heartbeat(
+    agent_id="worker-01", run_id="run-01", sequence=1, event="heartbeat",
+    issued_at_ns=1_000_000_000, expires_at_ns=11_000_000_000, key=key,
+)
+receipt = verify_heartbeat(envelope, key=key, now_ns=2_000_000_000)
+assert receipt.agent_id == "worker-01"
+assert receipt.sequence == 1
+```
+
+Verification authenticates one canonical envelope and returns metadata without
+the key or signature. It does not prove process liveness, contact a worker,
+persist replay state, or admit a sequence atomically. Callers must store and
+compare `(agent_id, run_id, sequence)` under their own transaction if they need
+replay protection.
+
 ## Run the V2 Aquarium habitat
 
 For an offline installation, download the `mojum-aquarium-wheels-<commit>`
