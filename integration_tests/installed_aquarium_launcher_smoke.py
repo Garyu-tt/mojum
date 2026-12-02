@@ -548,6 +548,8 @@ def main():
         for module in ("test_joint_limits.py", "test_joint_continuity.py"):
             run(python, "-I", tests / module, "-v", cwd=work)
         print(f"INSTALLED_AQUARIUM_SYNTHETIC_JOINT_AUDITS_OK os={os.name} suites=2")
+        run(python, "-I", tests / "test_physics_observation.py", "-v", cwd=work)
+        print(f"INSTALLED_AQUARIUM_PASSIVE_PHYSICS_OK os={os.name}")
 
         # Exercise the installed transfer's platform-specific publication
         # path with short synthetic v2B journals, without external fixtures.
