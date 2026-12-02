@@ -571,6 +571,10 @@ def main():
         run(python, "-I", tests / "test_audio_energy.py", "-v", cwd=work)
         print(f"INSTALLED_AQUARIUM_AUDIO_ENERGY_OK os={os.name}")
         check_room_geometry(python, work, checkout)
+        for module in ("test_character_assets.py", "test_vrm_asset_policy.py",
+                       "test_vrm_pose_interpolation.py", "test_vrm_pose_endpoint_precision.py"):
+            run(python, "-I", tests / module, "-v", cwd=work)
+        print(f"INSTALLED_AQUARIUM_VISUAL_CONTRACTS_OK os={os.name} suites=4")
         check_offline_assets(designer, viewer, work, checkout, from_artifact=options.wheelhouse is not None)
         check_authored_room(checker, host, launcher, work)
         for module in ("test_cloth_contact_telemetry.py", "test_cloth_damage.py",
