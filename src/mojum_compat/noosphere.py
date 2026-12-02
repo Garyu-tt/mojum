@@ -163,6 +163,27 @@ def _open_readonly(path):
         raise NoosphereError("cannot read SQLite event journal") from exc
 
 
+def _require_empty_schema(db):
+    # A new store can start in a blank SQLite file, but the absence of
+    # Noosphere tables by itself does not establish ownership of a database.
+    if db.execute(
+        "SELECT 1 FROM sqlite_schema WHERE substr(name, 1, 7) <> 'sqlite_' LIMIT 1"
+    ).fetchone():
+        raise NoosphereError("refusing to initialize an unrelated SQLite database")
+
+
+def _check_writable_owner(db, agent_id):
+    if db.execute(
+        "SELECT 1 FROM sqlite_schema "
+        "WHERE type IN ('table','view') AND name='metadata' COLLATE NOCASE"
+    ).fetchone():
+        saved = dict(db.execute("SELECT k,v FROM metadata"))
+        if saved != {"schema": STORE_SCHEMA, "owner": agent_id}:
+            raise NoosphereError("database schema or agent owner does not match")
+    else:
+        _require_empty_schema(db)
+
+
 def _read_first_event(path, agent_id, *, external_expected_head=None):
     """Inspect existing bootstrap before any writable SQLite initialization."""
     path = Path(path)
@@ -275,6 +296,7 @@ class LocalNoosphere:
         self.read_only = read_only
         if read_only and not path.is_file():
             raise NoosphereError("read-only journal must already exist")
+        self._path = path
         source = path.absolute().as_uri() + "?mode=ro" if read_only else str(path)
         self._db = sqlite3.connect(source, uri=read_only, timeout=5.0, isolation_level=None)
         # An exception inside __init__ never reaches __exit__/close() of a
@@ -290,26 +312,15 @@ class LocalNoosphere:
                 if saved != {"schema": STORE_SCHEMA, "owner": self.agent_id}:
                     raise NoosphereError("read-only journal owner or schema mismatch")
             else:
-                # Refuse an existing foreign/incompatible journal before
-                # changing its persistent journal mode or file permissions.
-                # _setup still rechecks inside its write transaction because
-                # another connection can change metadata after this read.
-                if self._db.execute(
-                    "SELECT 1 FROM sqlite_schema "
-                    "WHERE type IN ('table','view') AND name='metadata' COLLATE NOCASE"
-                ).fetchone():
-                    saved = dict(self._db.execute("SELECT k,v FROM metadata"))
-                    if saved and saved != {"schema": STORE_SCHEMA, "owner": self.agent_id}:
-                        raise NoosphereError("database schema or agent owner does not match")
+                # Reject existing unowned schemas before any persistent
+                # initialization; _setup repeats admission in its transaction.
+                _check_writable_owner(self._db, self.agent_id)
                 self._db.execute("PRAGMA synchronous=FULL")
-                self._db.execute("PRAGMA journal_mode=WAL")
                 self._db.execute("PRAGMA foreign_keys=ON")
-                if os.name == "posix":
-                    try:
-                        path.chmod(0o600)
-                    except OSError:
-                        pass  # Caller must enforce host filesystem policy.
                 self._setup()
+                # Only change the persistent mode once ownership has been
+                # established by the successful setup transaction.
+                self._db.execute("PRAGMA journal_mode=WAL")
         except BaseException:
             self._db.close()
             raise
@@ -326,6 +337,14 @@ class LocalNoosphere:
     def _setup(self):
         self._db.execute("BEGIN IMMEDIATE")
         try:
+            _check_writable_owner(self._db, self.agent_id)
+            # The write reservation protects admission while applying the
+            # private file mode, before storing any owner or journal data.
+            if os.name == "posix":
+                try:
+                    self._path.chmod(0o600)
+                except OSError:
+                    pass  # Caller must enforce host filesystem policy.
             self._db.execute("CREATE TABLE IF NOT EXISTS metadata (k TEXT PRIMARY KEY, v TEXT NOT NULL)")
             self._db.execute("""CREATE TABLE IF NOT EXISTS events (
                 seq INTEGER PRIMARY KEY AUTOINCREMENT,
