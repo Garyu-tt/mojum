@@ -546,6 +546,22 @@ Aquarium development command retains its month-based semantics, and the
 reported observation status describes timestamp/sequence consistency of the
 supplied fixture data.
 
+### Evaluate synthetic contact and temporal range learning
+
+These standalone benchmarks compare measured toy-contact observations and
+range-bucket transitions against frozen untrained controls. Both construct
+their own deterministic point-room fixtures and emit finite JSON reports.
+Run them in the installed habitat Python interpreter:
+
+```sh
+.venv-habitat/bin/python -I -m mojum_aquarium.sensory_benchmark
+.venv-habitat/bin/python -I -m mojum_aquarium.temporal_range_benchmark
+```
+
+The reports distinguish prediction coverage from squared error, including
+contradictory cue and unseen-range cases. They are evaluation-only synthetic
+fixtures, with no change to the running Aquarium controller or its journal.
+
 ### Back up and verify a running Aquarium
 
 Use the habitat environment to export a consistent SQLite copy, including

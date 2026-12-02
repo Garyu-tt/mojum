@@ -558,6 +558,9 @@ def main():
             cwd=work)
         print(f"INSTALLED_AQUARIUM_TRANSFER_OK os={os.name} cases=2")
         check_room_observations(python, work, checkout)
+        for module in ("test_frozen_heldout_sensory.py", "test_temporal_range_benchmark.py"):
+            run(python, "-I", tests / module, "-v", cwd=work)
+        print(f"INSTALLED_AQUARIUM_SENSORY_BENCHMARKS_OK os={os.name} suites=2")
         check_lifecycle(python, launcher, work)
         # Run the recovered point-object state/replay contract on installed wheels.
         run(python, "-I", tests / "test_world_objects.py", "-v", cwd=work)
