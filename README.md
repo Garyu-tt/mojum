@@ -275,6 +275,44 @@ assert report.decision == "PASS" and report.successful_checks == 1
 A passing report is not an approval. The evaluator does not fetch or
 authenticate GitHub results, determine branch rules, or authorize a merge.
 
+### Evaluate independent review evidence offline
+
+The installed Core compatibility package can evaluate a caller-supplied
+snapshot of review identity, exact head and base revisions, unresolved threads,
+and required job outcomes. This example uses synthetic metadata:
+
+```python
+from mojum_compat.independent_review_gate import evaluate_review_evidence
+
+head = "a" * 40
+base = "b" * 40
+result = evaluate_review_evidence({
+    "pr_number": 42,
+    "target_branch": "main",
+    "draft": False,
+    "author_login": "author",
+    "last_pusher_login": "author",
+    "reviewer_login": "reviewer",
+    "review_state": "APPROVED",
+    "reviewed_head_sha": head,
+    "current_head_sha": head,
+    "reviewed_base_sha": base,
+    "current_base_sha": base,
+    "required_jobs": ["unit / fixture"],
+    "job_runs": [{
+        "name": "unit / fixture",
+        "head_sha": head,
+        "status": "completed",
+        "conclusion": "success",
+    }],
+    "unresolved_threads": 0,
+})
+assert result.decision == "REVIEW_READY"
+```
+
+The caller remains responsible for authenticated and current GitHub evidence.
+The result is an advisory receipt and grants no review or merge authority.
+
 ### Inspect a synthetic delivery plan offline
 
 The Core compatibility wheel validates mock NATS delivery metadata and returns

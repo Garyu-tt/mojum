@@ -124,6 +124,10 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_qa_ci_evidence.py" -v
+      - name: Verify installed independent review evidence evaluator
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_independent_review_gate.py" -v
       - name: Verify installed offline delivery contract
         run: |
           cd "$RUNNER_TEMP"
