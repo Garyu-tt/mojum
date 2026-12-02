@@ -40,6 +40,11 @@ jobs:
           "$RUNNER_TEMP/wheel-env/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/tests" -p 'test_neural*.py'
           "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_aquarium_sensory_wires.py" -v
           "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_aquarium_cell_policy_v4.py" -v
+      - name: Verify installed offline graph audit and editor envelopes
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/wheel-env/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/tests" -p 'test_graph_v2*.py' -v
+          "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_graph_editor_nested.py" -v
       - name: Verify installed segmented journal boundaries and 100k-event cold reopen
         env:
           MOJUM_SEGMENTED_100K_STRESS: '1'
