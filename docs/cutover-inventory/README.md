@@ -32,3 +32,6 @@ snapshots and reproducible local Git inventory procedure. The
 [5d481cf TSV](v1-test-module-migration-20261202-5d481cf.tsv) and its
 [remaining-path classification](v1-unmatched-test-disposition-20261202-5d481cf.md)
 identify the accepted test paths and remaining migration review.
+
+See the [55e1e8e follow-up](POST_5D481CF_TEST_EVIDENCE.md) for a later
+pinned snapshot and the controller wire assertion disposition.
