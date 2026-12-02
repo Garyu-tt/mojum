@@ -1114,6 +1114,8 @@ Then run the standalone command with a new output directory for each fixture:
 ```sh
 python -I -m mojum_aquarium.school --catalog school_catalog_r01.json --section visual_arts --out art-fixture
 python -I -m mojum_aquarium.school --catalog school_catalog_r01.json --section music --mode frozen_control --out rhythm-control
+mojum-school-verify --catalog school_catalog_r01.json --fixture art-fixture
+mojum-school-verify --catalog school_catalog_r01.json --fixture rhythm-control
 ```
 
 The first directory contains baseline and revised PPM images. The second
@@ -1122,6 +1124,10 @@ directory also contains `events.json`, recording logical ticks, scripted
 measurements, artifact hashes and private provenance. The command emits one
 summary receipt and refuses an existing output directory. Both modes are
 synthetic fixtures; their artifacts and manifest remain local and private.
+The verifier opens the cold fixture read-only, regenerates the expected PRIVATE
+manifest and artifacts from the trusted catalog, and emits only a local
+integrity summary. Its result is not an authenticated signature or evidence of
+human learning.
 
 ### Run the synthetic twin lab
 
