@@ -155,6 +155,7 @@ class GpuLegionPlanTests(unittest.TestCase):
             os.mkfifo(fifo)
             script = (
                 "import sys\n"
+                "sys.path.insert(0, sys.argv[2])\n"
                 "from mojum_compat import gpu_legion_plan as gpu\n"
                 "try:\n"
                 "    gpu.load_inventory(sys.argv[1])\n"
@@ -165,7 +166,8 @@ class GpuLegionPlanTests(unittest.TestCase):
                 "raise SystemExit('FIFO unexpectedly accepted')\n"
             )
             completed = subprocess.run(
-                [sys.executable, "-c", script, str(fifo)],
+                [sys.executable, "-I", "-c", script, str(fifo),
+                 str(Path(gpu.__file__).resolve().parents[1])],
                 cwd=REPO_ROOT, capture_output=True, text=True,
                 timeout=5, check=False,
             )
