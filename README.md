@@ -330,6 +330,39 @@ assert result.decision == "REVIEW_READY"
 The caller remains responsible for authenticated and current GitHub evidence.
 The result is an advisory receipt and grants no review or merge authority.
 
+### Preflight an exact-head merge snapshot
+
+The installed `mojum-merge-gate` command produces a deterministic
+`ready`, `defer`, or `reject` receipt. The Python API can evaluate an offline
+GitHub-shaped snapshot without network access:
+
+```python
+from mojum_core.merge_gate import CheckOutcome, PullRequestFacts, evaluate
+
+head = "a" * 40
+base = "b" * 40
+facts = PullRequestFacts(
+    head_sha=head, base_ref="integration/v2-cutover", base_sha=base,
+    current_base_sha=base, checks=(
+        CheckOutcome(
+            name="fixture", workflow="unit", status="COMPLETED",
+            conclusion="SUCCESS",
+        ),
+    ), number=42, is_draft=False, mergeable="MERGEABLE",
+    merge_state_status="CLEAN",
+)
+result = evaluate(
+    facts, expected_head_sha=head, expected_base="integration/v2-cutover",
+    expected_base_sha=base, required=("unit / fixture",), waivers={},
+)
+assert result.verdict == "ready"
+```
+
+Using `--pr` invokes the caller-provided `gh` executable for read-only PR and
+base snapshots. The command never submits a review, changes protection, or
+calls a merge endpoint. The caller must still authenticate the evidence and
+merge the same head under repository protection.
+
 ### Inspect a synthetic delivery plan offline
 
 The Core compatibility wheel validates mock NATS delivery metadata and returns
