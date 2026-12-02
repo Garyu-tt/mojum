@@ -659,6 +659,7 @@ def main():
             "--require-hashes", "-r", manifest, cwd=wheels)
         run(python, "-I", "-m", "pip", "check", cwd=work)
         run(python, "-I", checkout / "integration_tests/installed_gpu_placement_smoke.py", cwd=work)
+        run(python, "-I", checkout / "integration_tests/installed_local_cpu_capacity_smoke.py", cwd=work)
         run(python, "-I", checkout / "integration_tests/installed_gpu_canary_smoke.py", cwd=work)
 
         journal = work / "cold restart \u0436.sqlite3"
@@ -705,6 +706,8 @@ def main():
             "-p", "test_physical_segment_archive.py", "-k", "SegmentArchiveCLIStdoutTests",
             "-v", cwd=work)
         print(f"INSTALLED_NOOSPHERE_ARCHIVE_CLI_OK os={os.name} cases=3")
+
+        run(python, "-I", checkout / "integration_tests/installed_offline_optional_smoke.py", cwd=work)
 
         graph_cli = scripts / ("mojum-graph-audit" + executable_suffix)
         graph_fixture = checkout / "plugins" / "aquarium" / "src" / "mojum_aquarium" / "data" / "first_loop.json"
