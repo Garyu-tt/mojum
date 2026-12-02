@@ -26,6 +26,20 @@ from test_segmented_noosphere import OWNER, ZERO, record
 
 
 class PhysicalArchiveUnitQA(unittest.TestCase):
+    def call_cli(self, *arguments, timeout):
+        command = [sys.executable]
+        env = os.environ.copy()
+        if sys.flags.isolated:
+            command.append("-I")
+        else:
+            # Source-tree jobs use a relative PYTHONPATH. Resolve it before
+            # moving the child process into the temporary journal directory.
+            env["PYTHONPATH"] = str(Path(__file__).resolve().parents[1] / "src")
+        return subprocess.run(
+            [*command, "-m", "mojum_compat.segment_archive_cli", *map(str, arguments)],
+            cwd=self.root, env=env, capture_output=True, text=True, timeout=timeout,
+        )
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -356,12 +370,7 @@ class PhysicalArchiveUnitQA(unittest.TestCase):
         source_head = self.build(64)
 
         def call(*arguments):
-            return subprocess.run(
-                [sys.executable, "-I", "-m", "mojum_compat.segment_archive_cli",
-                 *map(str, arguments)],
-                cwd=self.root, capture_output=True, text=True,
-                timeout=20,
-            )
+            return self.call_cli(*arguments, timeout=20)
 
         base = (
             "export", "--db", self.source,
@@ -551,12 +560,8 @@ class PhysicalArchiveUnitQA(unittest.TestCase):
         member = self.archive / data
         member.unlink()
         os.mkfifo(member, mode=0o600)
-        result = subprocess.run(
-            [sys.executable, "-I", "-m", "mojum_compat.segment_archive_cli", "verify",
-             "--archive-dir", str(self.archive),
-             "--expected-sealed-head", receipt["sealed_head"]],
-            capture_output=True, text=True, timeout=10,
-        )
+        result = self.call_cli("verify", "--archive-dir", self.archive,
+                               "--expected-sealed-head", receipt["sealed_head"], timeout=10)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("regular file", result.stderr)
 
