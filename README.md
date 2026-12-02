@@ -628,7 +628,13 @@ assert plan.eligible_segment_ids == ("segment-1",)
 assert [item.action for item in plan.decisions] == ["ELIGIBLE_FOR_OPERATOR_REVIEW", "KEEP", "KEEP"]
 ```
 
-The schema fingerprint can also be inspected from the installed module:
+Use the installed command to inspect the schema fingerprint:
+
+```sh
+mojum-sqlite-schema-fingerprint fixture.sqlite3
+```
+
+The isolated module invocation remains available with the same argument:
 
 ```sh
 python -I -m mojum_compat.sqlite_schema_fingerprint fixture.sqlite3
@@ -815,7 +821,8 @@ loopback endpoints as an operational plan while leaving `deploy_performed` and
 
 The installed `mojum-gpu-artifact-check` command checks a regular file against
 an expected byte count, SHA-256 digest and GGUF magic using bounded read-only
-descriptor I/O. Try it on a disposable synthetic fixture:
+file I/O on Linux and native Windows. Try it on a disposable synthetic fixture
+in a POSIX shell:
 
 ```sh
 fixture_dir="$(mktemp -d)"
@@ -826,10 +833,10 @@ mojum-gpu-artifact-check --file "$fixture_dir/fixture.gguf" --bytes 21 \
 
 Provide independently obtained expected sizes and digests for actual artifacts.
 The successful receipt sets `launch_performed`, `runtime_compatible` and
-`independent_source_authenticated` to false. The frozen V1 implementation
-requires secure POSIX descriptor flags and refuses verification when they are
-unavailable, including native Windows. Native Windows secure-handle support
-remains a separate legacy candidate in #1454.
+`independent_source_authenticated` to false. Windows verification requires an
+ordinary file on a local drive without reparse points along the path. On POSIX,
+the checker still refuses verification when secure descriptor flags are
+unavailable. The separate GPU placement command's supported inputs are unchanged.
 
 ### Probe an already running local model server
 
@@ -847,6 +854,27 @@ mojum-gpu-canary \
 The receipt measures HTTP response overlap and keeps GPU compute concurrency,
 model identity, artifact integrity, and deployment claims false. See
 `docs/GPU_LEGION_LOOPBACK_CANARY_R01.md` for limits and the evidence boundary.
+
+### Fan out bounded work across two local model replicas
+
+The installed `mojum-gpu-fanout` command reads live `/health` and `/slots`
+responses from the fixed loopback ports `18180` and `18181`, then plans or
+dispatches a bounded JSON workload. Planning is the default. Inference requires
+both `--execute` and a new output path. On Windows, choose a directory
+with access already restricted to the intended users: the command does not
+set or audit Windows access-control lists.
+
+```sh
+mojum-gpu-fanout --status
+mojum-gpu-fanout --tasks tasks.json
+mojum-gpu-fanout --tasks tasks.json --execute --output replies.json
+```
+
+Two-clone tasks are admitted only when both physical backends have a free
+slot. The command never launches a model server, retries an uncertain request,
+uses generated text as a command, or prints generated content during execution.
+See `docs/GPU_LEGION_FANOUT_R01.md` for task limits, output guarantees and the
+partial-failure contract.
 
 ### Authenticate an offline agent heartbeat envelope
 
@@ -1345,14 +1373,18 @@ with open("school_catalog_r01.json", "xb") as output:
     output.write(catalog.read_bytes())
 ```
 
-Then run the standalone command with a new output directory for each fixture:
+Then run the installed producer and verifier commands with a new output
+directory for each fixture:
 
 ```sh
-python -I -m mojum_aquarium.school --catalog school_catalog_r01.json --section visual_arts --out art-fixture
-python -I -m mojum_aquarium.school --catalog school_catalog_r01.json --section music --mode frozen_control --out rhythm-control
+mojum-school --catalog school_catalog_r01.json --section visual_arts --out art-fixture
+mojum-school --catalog school_catalog_r01.json --section music --mode frozen_control --out rhythm-control
 mojum-school-verify --catalog school_catalog_r01.json --fixture art-fixture
 mojum-school-verify --catalog school_catalog_r01.json --fixture rhythm-control
 ```
+
+The producer is also available as `python -I -m mojum_aquarium.school` with
+the same arguments.
 
 The first directory contains baseline and revised PPM images. The second
 contains two rhythm JSON files from an independent no-change control. Each
@@ -1878,6 +1910,23 @@ bounded stationary control. Reports identify their source as
 explicitly call `require_vizdoom()` must install the optional `vizdoom` package
 separately.
 
+### Export the visual-only VRM pose projector
+
+The installed Core wheel carries the frozen V1 JavaScript projection boundary.
+Export its exact bytes to a new local module before importing it into an
+application that already loaded a VRM avatar and `three-vrm`:
+
+```sh
+mojum-vrm-projector-export --output ./vrm_pose_projector.mjs
+```
+
+The receipt identifies the frozen baseline, byte count and SHA-256. The module
+validates complete monotonic measured-pose snapshots before changing avatar
+bone rotations, rolls back a failed renderer assignment, and resets replay to
+the avatar pose captured during setup. It performs no network request, avatar
+download, simulation mutation or actuator control. See
+`docs/VRM_POSE_PROJECTOR_R01.md` for the binding and evidence boundary.
+
 ### Replay optional synthetic sensory experiences
 
 The installed Aquarium library includes an opt-in fixture diary for scripted
@@ -2094,3 +2143,23 @@ destination. The source journal remains available for rollback.
 
 For an archived v2A journal, use `mojum_aquarium.migration_v2a_v2b` first.
 Use its receipt's `destination_head` as the anchor for the second transfer.
+
+### Audit completed model-call concurrency from local telemetry
+
+The installed Core command reads a bounded JSONL snapshot from a trusted
+provider-boundary collector and reports only matched start/finish intervals.
+It distinguishes concurrent requests from distinct workers, excludes failed
+calls from the successful peak, and totals the declared tokens and decimal
+cost without contacting a provider.
+
+```sh
+mojum-spartan-inflight-audit --input collector.jsonl --target 300 --require-target
+```
+
+The command accepts at most the configured event count, limits every input
+line, rejects duplicate identities, nonmonotonic clocks and non-regular files,
+and leaves the source unchanged. It rejects final-component symbolic links on
+platforms with `O_NOFOLLOW`; use an ordinary, trusted local file on native
+Windows, where that flag is unavailable. A passing receipt describes only
+what the supplied collector log states. Independent provider-side collection
+and authentication remain the caller's responsibility.

@@ -64,6 +64,7 @@ class InstallableAquariumTests(unittest.TestCase):
                  "mojum-motor-mobility": "mojum_aquarium.motor_mobility:main",
                  "mojum-motor-play-v2": "mojum_aquarium.motor_play_v2_eval:main",
                  "mojum-rigid-cloth-benchmark": "mojum_aquarium.rigid_cloth_benchmark:main",
+                 "mojum-school": "mojum_aquarium.school:main",
                  "mojum-school-verify": "mojum_aquarium.school_verify:main",
              }, {"mojum_aquarium/data/first_loop.json",
                  "mojum_aquarium/data/genesis_seed.json",
