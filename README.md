@@ -361,6 +361,51 @@ Coordinates use metres; echo path lengths are reported in millimetres. These
 are standalone synthetic geometry reports, separate from Aquarium's existing
 recorded sensor profile and without waveform or physical contact simulation.
 
+### Inspect offline synthetic cloth fixtures
+
+Aquarium includes solver-independent cloth fixture contracts for bounded
+contact aggregates, geometric stretch audits, update planning, conservative
+triangle AABB candidates, and canonical snapshot replay. These APIs consume
+caller-provided synthetic values and do not require a physics engine or device.
+
+```python
+import hashlib
+from mojum_aquarium.cloth_contact_telemetry import reduce_contacts
+from mojum_aquarium.cloth_damage import SCHEMA, audit_damage
+from mojum_aquarium.cloth_schedule import PROFILES, plan_step
+from mojum_aquarium.cloth_self_intersection import audit_self_intersection_candidates
+from mojum_aquarium.cloth_snapshot import encode_snapshot, decode_snapshot, verify_replay
+
+contact = reduce_contacts([{
+    "tick": 1, "contact": "world", "normal_force_mn": 100, "strain_ue": 25,
+}])
+assert contact.sample_count == 1
+assert plan_step(PROFILES["LOW"], 4).run
+report = audit_damage({
+    "schema": SCHEMA, "provenance": "PUBLIC_SYNTHETIC", "consent": True,
+    "profile_revision": "fabric-r1", "threshold": 1.25,
+    "samples": [{"tick": 1, "edge_id": "e1", "stretch_ratio": 1.3}],
+})
+assert report.exceeded_count == 1
+vertices = [(0, 0, 0), (1, 0, 0), (0, 1, 0)]
+assert audit_self_intersection_candidates(
+    vertices, [(0, 1, 2)], provenance="PUBLIC_SYNTHETIC",
+).candidate_pairs == ()
+state = {
+    "tick": 0, "time_ns": 0, "dt_ns": 10_000_000,
+    "mesh_sha256": hashlib.sha256(b"synthetic-mesh").hexdigest(),
+    "rig_revision": "rig-r1", "profile_revision": "fabric-r1",
+    "solver_id": "synthetic-proxy/1", "provenance": "PUBLIC_SYNTHETIC",
+    "consent": True, "positions": [[0, 0, 0]], "velocities": [[0, 0, 0]],
+}
+encoded = encode_snapshot(state)
+assert decode_snapshot(encoded).tick == 0
+assert len(verify_replay([encoded])) == 1
+```
+
+The reports retain the frozen synthetic fixture and digest semantics. The
+AABB candidates are broadphase results for offline geometric inspection.
+
 ### Run a paced foreground habitat
 
 Use a separate new journal for the developmental fixture profile:
