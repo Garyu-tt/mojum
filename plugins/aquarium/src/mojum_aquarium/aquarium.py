@@ -209,8 +209,8 @@ class Aquarium:
         self.brain_mode = brain_mode
         self.dt_ns = dt_ns
         self.agent_id = agent_id
-        self.seed = validate_seed(seed)
-        if self.seed["genome_id"] != agent_id:
+        self._seed = validate_seed(seed)
+        if self._seed["genome_id"] != agent_id:
             raise AquariumError("genome_id must match local agent_id")
         validate_graph(graph, ports=PORTS)
         self._graph = copy.deepcopy(graph)
@@ -218,8 +218,8 @@ class Aquarium:
         kinds = [node["kind"] for node in self._graph["nodes"]]
         if sorted(kinds) != sorted(KINDS):
             raise AquariumError("aquarium requires exactly six known fixture graph kinds")
-        self.kind_ids = {node["kind"]: node["id"] for node in self._graph["nodes"]}
-        self.graph_sha256 = digest(self._graph)
+        self._kind_ids = {node["kind"]: node["id"] for node in self._graph["nodes"]}
+        self._graph_sha256 = digest(self._graph)
         self.room = room if room is not None else Room(4, 4, ((2, 1, .1, 2),))
         if not isinstance(self.room, Room) or type(start) not in (tuple, list) or len(start) != 2:
             raise AquariumError("invalid room or start")
@@ -248,51 +248,51 @@ class Aquarium:
             self._execute_graph(self.genome.phenotype(0), 0)
         except GraphError as exc:
             raise AquariumError(f"graph cannot execute: {exc}") from exc
-        self.manifest = {
+        self._manifest = {
             "schema": MANIFEST_SCHEMA, "agent_id": agent_id,
-            "dt_ns": dt_ns, "genotype_sha256": genome_sha256(self.seed),
-            "graph_sha256": self.graph_sha256,
+            "dt_ns": dt_ns, "genotype_sha256": genome_sha256(self._seed),
+            "graph_sha256": self._graph_sha256,
             "neural_mode": self.neural_mode,
             "neural_model_schema": "mojum.neural.delayed-pulse/1" if self.learner is not None else None,
             "room": _room_manifest(self.room, self.start),
             "source_classification": "synthetic_only_brain_unimplemented_no_mujoco",
         }
         if self.brain_mode == "developmental_controller":
-            self.manifest.update({
+            self._manifest.update({
                 "brain_mode": self.brain_mode,
                 "brain_model_schema": DEVELOPMENTAL_BRAIN_SCHEMA,
                 "source_classification": "synthetic_only_developmental_controller_no_neural_brain_no_mujoco",
             })
         # Do not modify the legacy scripted bootstrap for existing journals.
         if self._local_cell:
-            self.manifest["exploration_mode"] = "goal_free"
+            self._manifest["exploration_mode"] = "goal_free"
             if self._archive_v2a:
-                self.manifest["developmental_schema"] = V2A_SCHEMA
-                self.manifest["motor_policy"] = "local_cell_v2"
-                self.manifest["motor_policy_schema"] = V2A_SCHEMA
+                self._manifest["developmental_schema"] = V2A_SCHEMA
+                self._manifest["motor_policy"] = "local_cell_v2"
+                self._manifest["motor_policy_schema"] = V2A_SCHEMA
             else:
                 if self._epoch_v4:
-                    self.manifest["developmental_schema"] = V4_SCHEMA
-                    self.manifest["developmental_policy"] = V4_MODE
-                    self.manifest["epoch_transition_schema"] = EPOCH_EVENT_SCHEMA
-                    self.manifest["epoch_ticks"] = EPOCH_TICKS
-                    self.manifest["proprioception_schema"] = EPOCH_SENSE_SCHEMA
-                    self.manifest["max_absolute_ticks"] = MAX_ABSOLUTE_TICKS
+                    self._manifest["developmental_schema"] = V4_SCHEMA
+                    self._manifest["developmental_policy"] = V4_MODE
+                    self._manifest["epoch_transition_schema"] = EPOCH_EVENT_SCHEMA
+                    self._manifest["epoch_ticks"] = EPOCH_TICKS
+                    self._manifest["proprioception_schema"] = EPOCH_SENSE_SCHEMA
+                    self._manifest["max_absolute_ticks"] = MAX_ABSOLUTE_TICKS
                 elif motor_mode == V3_ESCAPE_MODE:
-                    self.manifest["developmental_schema"] = V3_ESCAPE_SCHEMA
-                    self.manifest["developmental_policy"] = V3_ESCAPE_MODE
-                    self.manifest["max_consecutive_rests"] = (
+                    self._manifest["developmental_schema"] = V3_ESCAPE_SCHEMA
+                    self._manifest["developmental_policy"] = V3_ESCAPE_MODE
+                    self._manifest["max_consecutive_rests"] = (
                         V3_ESCAPE_MAX_CONSECUTIVE_RESTS
                     )
                 else:
-                    self.manifest["developmental_schema"] = V3_SCHEMA if motor_mode == V3_MODE else V2B_SCHEMA
-                    self.manifest["developmental_policy"] = V3_MODE if motor_mode == V3_MODE else V2B_WIRE_MODE
+                    self._manifest["developmental_schema"] = V3_SCHEMA if motor_mode == V3_MODE else V2B_SCHEMA
+                    self._manifest["developmental_policy"] = V3_MODE if motor_mode == V3_MODE else V2B_WIRE_MODE
         elif self.motor is not None:
-            self.manifest["motor_mode"] = self.motor_mode
-            self.manifest["motor_policy_schema"] = MOTOR_SCHEMA
+            self._manifest["motor_mode"] = self.motor_mode
+            self._manifest["motor_policy_schema"] = MOTOR_SCHEMA
         if self.sensory_bridge is not None:
             versioned = self.sensory_mode == "toy_probe_v2"
-            self.manifest.update({
+            self._manifest.update({
                 "sensory_mode": sensory_mode,
                 "sensory_schema": SENSE_SCHEMA,
                 "sensory_model_schema": MODEL_V2_SCHEMA if versioned else MODEL_SCHEMA,
@@ -301,9 +301,9 @@ class Aquarium:
                 "occlusion_schema": OCCLUSION_SCHEMA,
             })
             if versioned:
-                self.manifest["sensory_reprobe_period_ticks"] = REPROBE_PERIOD_V2
+                self._manifest["sensory_reprobe_period_ticks"] = REPROBE_PERIOD_V2
         if self.range_model is not None:
-            self.manifest.update({
+            self._manifest.update({
                 "temporal_mode": temporal_mode,
                 "temporal_schema": RANGE_SCHEMA,
                 "motor_guidance_schema": GUIDANCE_SCHEMA,
@@ -336,15 +336,15 @@ class Aquarium:
             # Validate the *actual* bootstrap event before opening writable
             # SQLite, so an invalid new room leaves no empty PRIVATE journal.
             _validate_event(self._record(
-                "aquarium.bootstrap", "aquarium-bootstrap", self.manifest,
-                0, self.graph_sha256,
+                "aquarium.bootstrap", "aquarium-bootstrap", self._manifest,
+                0, self._graph_sha256,
             ), self.agent_id)
         self.store = LocalNoosphere(db_path, agent_id, read_only=self._read_only)
         try:
             if self.store.count() == 0:
                 if self._read_only or legacy_v2b:
                     raise AquariumError("this motor selector requires an existing journal")
-                self._append_record("aquarium.bootstrap", "aquarium-bootstrap", self.manifest, 0, self.graph_sha256)
+                self._append_record("aquarium.bootstrap", "aquarium-bootstrap", self._manifest, 0, self._graph_sha256)
             self._replay(external_expected_head, detect_sum=pulse_sum == "auto" and self.learner is not None)
         except BaseException:
             self.store.close()
@@ -357,6 +357,26 @@ class Aquarium:
     def graph(self):
         """Return a detached copy of the graph pinned to this journal."""
         return copy.deepcopy(self._graph)
+
+    @property
+    def seed(self):
+        """Return the admitted GENESIS seed without exposing replay state."""
+        return copy.deepcopy(self._seed)
+
+    @property
+    def manifest(self):
+        """Return a detached view of the committed bootstrap configuration."""
+        return copy.deepcopy(self._manifest)
+
+    @property
+    def kind_ids(self):
+        """Return the node IDs derived from the pinned graph."""
+        return dict(self._kind_ids)
+
+    @property
+    def graph_sha256(self):
+        """Digest of the pinned graph, shared by bootstrap and inspection."""
+        return self._graph_sha256
 
     def _reset_replay_state(self, pulse_sum):
         self._pulse_sum = pulse_sum
@@ -382,7 +402,7 @@ class Aquarium:
         else:
             self.contact_model = ContactAssociations()
         self.range_model = RangeOutcomeMemory() if self.temporal_mode == "range_guided" else None
-        self.genome = GenomeLedger(self.seed)
+        self.genome = GenomeLedger(self._seed)
         try:
             self.world = initial_state(self.room, *self.start)
         except ValueError as exc:
@@ -552,12 +572,12 @@ class Aquarium:
                 dx, dy = intent["dx"], intent["dy"]
         pheno = self.genome.phenotype(self.tick)
         graph_hash, output = self._execute_graph(pheno, self.tick)
-        sensory = output[self.kind_ids["sensory.interoception"]]["sensory"]
+        sensory = output[self._kind_ids["sensory.interoception"]]["sensory"]
         if self._local_cell:
             sense = self._motor_sense(sensory["heartbeat"]["pulse"])
             intent = next_motor.decide(sense)
             dx, dy = intent["dx"], intent["dy"]
-        graph_brain = output[self.kind_ids["brain.placeholder"]]["observation"]
+        graph_brain = output[self._kind_ids["brain.placeholder"]]["observation"]
         if graph_brain.get("status") != "UNIMPLEMENTED" or graph_brain.get("action") is not None:
             raise AquariumError("unexpected privileged brain behavior in fixture")
         brain = graph_brain
@@ -599,7 +619,7 @@ class Aquarium:
         }
         if self._local_cell:
             payload["developmental"] = {
-                "schema": self.manifest["developmental_schema"],
+                "schema": self._manifest["developmental_schema"],
                 "observation": sense.public(),
                 "intent": intent,
                 "learning": next_motor.observe(sense, intent, world_obs["blocked"]),
@@ -750,7 +770,7 @@ class Aquarium:
 
     def _check_bootstrap(self, first):
         expected = self._record("aquarium.bootstrap", "aquarium-bootstrap",
-                                self.manifest, 0, self.graph_sha256)
+                                self._manifest, 0, self._graph_sha256)
         if first != expected or ((self.sensory_bridge is not None or self._local_cell
                                   or self.brain_mode == "developmental_controller") and
                                  canonical(first) != canonical(expected)):
@@ -915,7 +935,7 @@ class Aquarium:
             "journal_head": self._committed_head,
             "neural_mode": self.neural_mode,
             "neural_state": self.learner.snapshot() if self.learner is not None else None,
-            "manifest_sha256": digest(self.manifest),
+            "manifest_sha256": digest(self._manifest),
             "development_months": self.development_months,
             "development_years_floor": self.development_months // 12,
             "display_name": (self.identity["display_name"]
@@ -933,7 +953,7 @@ class Aquarium:
             state["motor_mode"] = self.motor_mode
             state["motor_state"] = self.motor.snapshot()
         if self.contact_model is not None:
-            state["sensory_mode"] = self.manifest["sensory_mode"]
+            state["sensory_mode"] = self._manifest["sensory_mode"]
             state["toy_contact_state"] = self.contact_model.snapshot()
         if self.range_model is not None:
             state["temporal_mode"] = self.temporal_mode
