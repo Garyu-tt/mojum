@@ -171,8 +171,40 @@ python -m venv .venv-habitat
 .venv-habitat/bin/mojum-aquarium --db habitat.sqlite --ticks 1
 ```
 
-On Windows, use the executables in `.venv-habitat\Scripts`. The second
-invocation resumes the same journal at tick 4.
+The second invocation resumes the same journal at tick 4.
+
+### Windows: install and resume from the downloaded wheels
+
+Use a successful integration run that includes the installed
+`mojum-aquarium-inspect` command. In PowerShell, open the extracted artifact
+folder that contains `requirements.txt` and the three `.whl` files. Use a
+fresh folder for this example. The commands use the virtual environment
+directly, so there is no need to activate it or change PowerShell policy.
+
+```powershell
+py -3.12 -m venv .venv-habitat
+if ($LASTEXITCODE -ne 0) { throw 'Could not create the virtual environment.' }
+& .\.venv-habitat\Scripts\python.exe -m pip install --no-index --require-hashes -r requirements.txt
+if ($LASTEXITCODE -ne 0) { throw 'Offline wheel installation failed.' }
+
+$journal = 'paced-demo.sqlite'
+if (Test-Path -LiteralPath $journal) { throw 'Choose a new demo journal path.' }
+$firstJson = & .\.venv-habitat\Scripts\mojum-host.exe --db $journal --ticks 2 --interval-ms 20
+if ($LASTEXITCODE -ne 0) { throw 'Could not start the demo.' }
+$head = ($firstJson | ConvertFrom-Json).journal_head
+& .\.venv-habitat\Scripts\mojum-aquarium-inspect.exe --db $journal --expected-head $head
+if ($LASTEXITCODE -ne 0) { throw 'The journal did not match the saved head.' }
+& .\.venv-habitat\Scripts\mojum-host.exe --db $journal --ticks 3 --interval-ms 20 --expected-head $head
+if ($LASTEXITCODE -ne 0) { throw 'Could not resume the demo.' }
+```
+
+If the Windows Python launcher (`py`) is unavailable, use
+`python -m venv .venv-habitat` with an installed Python 3.11, 3.12, or 3.13.
+The read-only inspection reports two frames. The final host receipt reports
+`start_tick: 2` and `end_tick: 5`. Keep that receipt's new `journal_head`
+for the next resume.
+
+### Build and install from source
 
 From this checkout, build the Core, the pinned GENESIS provider and the
 Aquarium plugin into one wheel directory, then install them in a fresh
