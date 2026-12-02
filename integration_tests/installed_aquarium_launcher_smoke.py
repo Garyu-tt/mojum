@@ -573,6 +573,11 @@ def main():
         check_room_geometry(python, work, checkout)
         check_offline_assets(designer, viewer, work, checkout, from_artifact=options.wheelhouse is not None)
         check_authored_room(checker, host, launcher, work)
+        for module in ("test_cloth_contact_telemetry.py", "test_cloth_damage.py",
+                       "test_cloth_schedule.py", "test_cloth_self_intersection.py",
+                       "test_cloth_snapshot.py"):
+            run(python, "-I", tests / module, "-v", cwd=work)
+        print(f"INSTALLED_AQUARIUM_CLOTH_CONTRACTS_OK os={os.name} suites=5")
         check_mobility_audit(mobility, launcher, work)
         for name in ("test_world_surface.py", "test_world_temperature.py"):
             run(python, "-I", tests / name, "-v", cwd=work)
