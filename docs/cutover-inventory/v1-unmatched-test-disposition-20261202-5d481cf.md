@@ -59,6 +59,29 @@ That evidence is recorded separately from the mechanical path inventory.
 | `test_controller_raw_wire.py` | `tests/test_reactive_controller_standalone.py`, `plugins/aquarium/tests/test_aquarium_wire.py` |
 | `test_sensory_graph_input.py` | `plugins/aquarium/tests/test_graph_cli_json.py`, `plugins/aquarium/tests/test_graph_byte_limit.py`, `plugins/aquarium/tests/test_aquarium_graph_execution_admission.py` |
 
+### CLI assertion comparison after the pinned inventory
+
+Direct source comparison at accepted integration
+`6284bb37362da9fffc79b16e9f63eb03fbf8ab2e` identifies two already-installed
+archived contracts at different paths:
+
+| Frozen V1 module | Installed suite | Assertion disposition |
+| --- | --- | --- |
+| CLI batch budget (1 case) | `plugins/aquarium/tests/test_aquarium_cli_budget.py` (#1608) | Preserves the whole-batch rejection, exit code and diagnostic, checkpoint, count and chain assertions at the exact event budget. Adds an independent SQLite event-row comparison and an oversized-first-batch case. |
+| CLI sensory scene (10 cases) | `plugins/aquarium/tests/test_aquarium_sensory_export_roundtrip.py` (#1636) | All ten archived test methods and their assertions are unchanged. Only imports, resource package and the subprocess command differ, using the installed package in isolated mode. |
+
+Both suites are invoked in the existing installed Habitat matrix. The
+[Python 3.13 Habitat job](https://github.com/Garyu-tt/mojum/actions/runs/46886408859/job/143478645598)
+for the original `5d481cf` preview `79dd38d` records successful execution of
+both budget cases and all ten scene export cases. The original classification
+and TSV retain their historical path counts. This change also restores the
+separate sensory lab graph-input contract in
+`plugins/aquarium/tests/test_sensory_graph_input.py` with all five archived
+cases, packaged graph resources and isolated installed CLI invocations.
+Its explicit Habitat invocation covers the sensory lab's own graph-to-
+journal admission and cold continuation, including an exact-byte-limit
+custom graph, independently of the Core and Aquarium CLI suites.
+
 ## Development and provider review (2)
 
 - `test_development.py`
