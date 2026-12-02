@@ -849,6 +849,27 @@ The receipt measures HTTP response overlap and keeps GPU compute concurrency,
 model identity, artifact integrity, and deployment claims false. See
 `docs/GPU_LEGION_LOOPBACK_CANARY_R01.md` for limits and the evidence boundary.
 
+### Fan out bounded work across two local model replicas
+
+The installed `mojum-gpu-fanout` command reads live `/health` and `/slots`
+responses from the fixed loopback ports `18180` and `18181`, then plans or
+dispatches a bounded JSON workload. Planning is the default. Inference requires
+both `--execute` and a new output path. On Windows, choose a directory
+with access already restricted to the intended users: the command does not
+set or audit Windows access-control lists.
+
+```sh
+mojum-gpu-fanout --status
+mojum-gpu-fanout --tasks tasks.json
+mojum-gpu-fanout --tasks tasks.json --execute --output replies.json
+```
+
+Two-clone tasks are admitted only when both physical backends have a free
+slot. The command never launches a model server, retries an uncertain request,
+uses generated text as a command, or prints generated content during execution.
+See `docs/GPU_LEGION_FANOUT_R01.md` for task limits, output guarantees and the
+partial-failure contract.
+
 ### Authenticate an offline agent heartbeat envelope
 
 The installed Core compatibility package can sign and verify bounded,
