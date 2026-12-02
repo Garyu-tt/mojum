@@ -628,7 +628,13 @@ assert plan.eligible_segment_ids == ("segment-1",)
 assert [item.action for item in plan.decisions] == ["ELIGIBLE_FOR_OPERATOR_REVIEW", "KEEP", "KEEP"]
 ```
 
-The schema fingerprint can also be inspected from the installed module:
+Use the installed command to inspect the schema fingerprint:
+
+```sh
+mojum-sqlite-schema-fingerprint fixture.sqlite3
+```
+
+The isolated module invocation remains available with the same argument:
 
 ```sh
 python -I -m mojum_compat.sqlite_schema_fingerprint fixture.sqlite3
@@ -1903,6 +1909,23 @@ bounded stationary control. Reports identify their source as
 `PUBLIC_SYNTHETIC` and their engine as `stdlib-grid-fixture`. Applications that
 explicitly call `require_vizdoom()` must install the optional `vizdoom` package
 separately.
+
+### Export the visual-only VRM pose projector
+
+The installed Core wheel carries the frozen V1 JavaScript projection boundary.
+Export its exact bytes to a new local module before importing it into an
+application that already loaded a VRM avatar and `three-vrm`:
+
+```sh
+mojum-vrm-projector-export --output ./vrm_pose_projector.mjs
+```
+
+The receipt identifies the frozen baseline, byte count and SHA-256. The module
+validates complete monotonic measured-pose snapshots before changing avatar
+bone rotations, rolls back a failed renderer assignment, and resets replay to
+the avatar pose captured during setup. It performs no network request, avatar
+download, simulation mutation or actuator control. See
+`docs/VRM_POSE_PROJECTOR_R01.md` for the binding and evidence boundary.
 
 ### Replay optional synthetic sensory experiences
 
