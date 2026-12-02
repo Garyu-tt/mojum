@@ -95,6 +95,14 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_motor_play_v2.py" -v
+      - name: Run installed zone-local motor policy and compare frozen room trace
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_developmental_escape.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/examples/run_zoned_motor_play.py" > zoned-v2.json
+          sed -e 's/from mojum_aquarium\./from mojum./' -e 's/from mojum_compat\./from mojum./' "$GITHUB_WORKSPACE/examples/run_zoned_motor_play.py" > zoned-reference.py
+          PYTHONPATH="$GITHUB_WORKSPACE/legacy/src" python zoned-reference.py > zoned-v1.json
+          cmp zoned-v1.json zoned-v2.json
       - name: Verify installed virtual body and developmental controller contracts
         run: |
           cd "$RUNNER_TEMP"
