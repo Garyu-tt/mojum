@@ -48,6 +48,35 @@ def installed_command_result(launcher, work, *options):
     )
 
 
+def check_infant_play(launcher, work):
+    """Check cold continuation through the real installed fixture entry point."""
+    journal = work / "infant restart \u0436.sqlite3"
+
+    def read_session(path, ticks, *options):
+        result = launcher_result(launcher, work, path, ticks, *options)
+        if result.returncode or result.stderr:
+            raise RuntimeError(f"Installed infant-play failed: {result.stderr!r}")
+        records = [json.loads(line) for line in result.stdout.splitlines()]
+        expected_lines = ticks + 1 if "--watch" in options else 1
+        if len(records) != expected_lines or set(records[-1]) != {"checkpoint", "events"}:
+            raise RuntimeError("Installed infant-play returned an unexpected JSONL boundary")
+        return records[:-1], records[-1]
+
+    first, initial = read_session(journal, 2, "--watch")
+    if not journal.is_file() or (initial["checkpoint"]["tick"], initial["events"]) != (2, 3):
+        raise RuntimeError("Installed infant-play did not create its first checkpoint")
+    second, resumed = read_session(journal, 3, "--watch")
+    direct_trace, direct = read_session(work / "infant continuity control.sqlite3", 5, "--watch")
+    if (first + second != direct_trace or [frame["tick"] for frame in direct_trace] != list(range(5))
+            or any(frame["schema"] != "mojum.observation.trace/1" for frame in direct_trace)
+            or (resumed["checkpoint"]["tick"], resumed["events"]) != (5, 6)
+            or resumed != direct
+            or read_session(journal, 0) != ([], resumed)
+            or read_session(work / "infant quiet control.sqlite3", 5) != ([], resumed)):
+        raise RuntimeError("Installed infant-play resume or default output disagrees with direct replay")
+    print(f"INSTALLED_AQUARIUM_INFANT_PLAY_OK os={os.name} ticks=5 events=6")
+
+
 def check_mobility_audit(audit, aquarium, work):
     """Measure a committed synthetic developmental run without modifying it."""
     journal = work / "mobility \u0436.sqlite3"
@@ -514,6 +543,8 @@ def main():
         if checkpoint(launcher, work, journal, 0, "--expected-head", resumed["journal_head"]) != resumed:
             raise RuntimeError("Zero-tick reopen changed the expected checkpoint")
         print(f"INSTALLED_AQUARIUM_RESTART_OK os={os.name} ticks=5 events=6")
+        infant_play = scripts / ("mojum-infant-play" + executable_suffix)
+        check_infant_play(infant_play, work)
         check_paced_host(host, launcher, inspector, work)
         thermal_test = checkout / "plugins" / "aquarium" / "tests" / "test_world_thermal.py"
         run(python, "-I", thermal_test, "-v", cwd=work)
