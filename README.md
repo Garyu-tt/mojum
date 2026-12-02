@@ -2140,3 +2140,19 @@ platforms with `O_NOFOLLOW`; use an ordinary, trusted local file on native
 Windows, where that flag is unavailable. A passing receipt describes only
 what the supplied collector log states. Independent provider-side collection
 and authentication remain the caller's responsibility.
+
+### Preflight a bounded agent patch
+
+The installed Core command lexically checks a Git unified diff from standard
+input before a trusted executor considers it for an isolated worktree:
+
+```sh
+mojum-spartan-patch-preflight --allow src/mojum/ --checkout ./scratch < candidate.patch
+```
+
+The preflight requires explicit directory prefixes, canonical unquoted paths,
+bounded file, hunk and changed-line counts, strict UTF-8 and ordinary checkout
+files. It rejects rename, copy, executable-mode and ambiguous metadata. A
+successful receipt reports a SHA-256 and the admitted paths while leaving the
+checkout unchanged. The receipt marks only a lexical candidate. Apply, inspect
+and test it later in a credential-free isolated worktree.

@@ -661,6 +661,7 @@ def main():
         rigid_cloth_benchmark = scripts / ("mojum-rigid-cloth-benchmark" + executable_suffix)
         school = scripts / ("mojum-school" + executable_suffix)
         school_verify = scripts / ("mojum-school-verify" + executable_suffix)
+        patch_preflight = scripts / ("mojum-spartan-patch-preflight" + executable_suffix)
         host = scripts / ("mojum-host.exe" if os.name == "nt" else "mojum-host")
         run(python, "-I", "-m", "pip", "install", "--no-index",
             "--require-hashes", "-r", manifest, cwd=wheels)
@@ -686,6 +687,8 @@ def main():
         check_school_fixtures(python, school, school_verify, work)
         run(python, "-I", checkout / "integration_tests/installed_spartan_inflight_audit_smoke.py",
             cwd=work)
+        run(python, "-I", checkout / "integration_tests/installed_spartan_patch_preflight_smoke.py",
+            "--console", patch_preflight, cwd=work)
         # Reuse the standalone sensory journal's positive cold-replay contracts
         # against the same installed wheels, including the exact-size graph.
         run(python, "-I", checkout / "plugins/aquarium/tests/test_sensory_curiosity_lab.py", "-v",
