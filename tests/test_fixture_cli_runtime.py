@@ -1,5 +1,6 @@
 """Installed fixture runner reports an unsupported executor config as input error."""
 import json
+import os
 from pathlib import Path
 from importlib.resources import files
 import subprocess
@@ -12,19 +13,24 @@ GRAPH = files("mojum_compat").joinpath("data", "first_loop.json")
 
 
 class FixtureCliRuntimeTests(unittest.TestCase):
+    def cli(self, directory, *arguments):
+        command = [sys.executable]
+        environment = os.environ.copy()
+        if sys.flags.isolated:
+            command.append("-I")
+        else:
+            environment["PYTHONPATH"] = str(Path(__file__).resolve().parents[1] / "src")
+        return subprocess.run(
+            [*command, "-m", "mojum_compat.fixture_cli", *arguments],
+            cwd=directory, env=environment, capture_output=True, text=True, timeout=20,
+        )
+
     def test_packaged_default_and_replay_budget(self):
         with tempfile.TemporaryDirectory() as directory:
-            command = [sys.executable, "-I", "-m", "mojum_compat.fixture_cli"]
-            report = subprocess.run(
-                [*command, "--ticks", "2"], cwd=directory,
-                capture_output=True, text=True, timeout=20,
-            )
+            report = self.cli(directory, "--ticks", "2")
             self.assertEqual(report.returncode, 0, report.stderr)
             self.assertEqual(json.loads(report.stdout)["tick"], 2)
-            rejected = subprocess.run(
-                [*command, "--ticks", "10001"], cwd=directory,
-                capture_output=True, text=True, timeout=20,
-            )
+            rejected = self.cli(directory, "--ticks", "10001")
             self.assertEqual(rejected.returncode, 2, rejected.stderr)
             self.assertEqual(rejected.stdout, "")
             self.assertIn("ticks must be 1..10000", rejected.stderr)
@@ -43,10 +49,7 @@ class FixtureCliRuntimeTests(unittest.TestCase):
                     node = next(node for node in graph["nodes"] if node["kind"] == kind)
                     node["config"][field] = value
                     path.write_text(json.dumps(graph), encoding="utf-8")
-                    result = subprocess.run(
-                        [sys.executable, "-I", "-m", "mojum_compat.fixture_cli", str(path), "--ticks", "1"],
-                        cwd=directory, capture_output=True, text=True, timeout=20,
-                    )
+                    result = self.cli(directory, str(path), "--ticks", "1")
                     self.assertEqual(result.returncode, 2, result.stderr)
                     self.assertEqual(result.stdout, "")
                     self.assertIn(diagnostic, result.stderr)
