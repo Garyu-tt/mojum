@@ -219,6 +219,7 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p 'test_lifecycle*.py' -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_development.py" -v
       - name: Verify installed optional sensory fixture ledger
         run: |
           cd "$RUNNER_TEMP"
