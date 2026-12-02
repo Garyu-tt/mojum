@@ -70,8 +70,8 @@ mojum-gpu-fanout --status
 # Plan only (default). No generated prompts sent to models.
 mojum-gpu-fanout --tasks tasks.json
 
-# Explicit inference, private output file created with 0600 mode,
-# no overwrite. Default cap is only 32 expanded requests per batch.
+# Explicit inference; new output file, no overwrite.
+# POSIX mode is 0600. Default cap is 32 expanded requests per batch.
 mojum-gpu-fanout --tasks tasks.json \
   --execute --output /srv/alt/gpu-legion-stage/agent-replies.json
 
@@ -88,6 +88,10 @@ ancestor. Sticky shared directories such as `/tmp` are allowed only above a
 private owner-controlled output directory. Unsafe paths are refused before
 model inference; the output itself is exclusively created with mode `0600`.
 This is not a sandbox against same-UID filesystem mutation or hostile root.
+On Windows, the command still refuses to overwrite an existing file, but it
+does not apply this POSIX directory preflight or set or audit Windows access
+control lists (ACLs). Choose an existing output directory whose permissions
+already restrict access to the intended users before executing sensitive work.
 
 Agent outputs may contain sensitive task content, so they are not
 printed to stdout in execution mode. This prototype writes local
@@ -102,8 +106,8 @@ When a model request raises an exception but other requests in the same
 batch succeed, execution records a sanitized per-request failure containing
 the task, logical agent, clone, physical port and exception **class** only.
 No exception message, generated prompt or failed response content is logged.
-Completed peer proposals are still committed to the exclusive-create 0600
-JSON output; the report distinguishes `inference_requests_completed`,
+Completed peer proposals are still committed to the exclusive-create
+JSON output (mode `0600` on POSIX); the report distinguishes `inference_requests_completed`,
 `inference_requests_failed`, and `partial_batch`. The CLI returns exit
 status **2** for a partially failed batch even though the private report is
 available for recovery and independent review.

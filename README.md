@@ -853,7 +853,9 @@ model identity, artifact integrity, and deployment claims false. See
 The installed `mojum-gpu-fanout` command reads live `/health` and `/slots`
 responses from the fixed loopback ports `18180` and `18181`, then plans or
 dispatches a bounded JSON workload. Planning is the default. Inference requires
-both `--execute` and a new private output path.
+both `--execute` and a new output path. On Windows, choose a directory
+with access already restricted to the intended users: the command does not
+set or audit Windows access-control lists.
 
 ```sh
 mojum-gpu-fanout --status
