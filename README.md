@@ -328,6 +328,38 @@ journal head and stops between ticks on SIGTERM. Wall pacing is independent of
 `--dt-ns` (10 ms by default). Keep the same virtual clock and original profile
 on restart; pass `--expected-head` from the last receipt to anchor continuation.
 
+### Replay synthetic room objects
+
+The installed object fixture models explicit `pick`, `place` and `wait` actions
+in the deterministic point-room world. Each transition advances the room and
+object state together using their previous revisions. A snapshot can restore
+the object state against the corresponding room state.
+
+```python
+from mojum_compat.world_room import Room, initial_state
+from mojum_aquarium.world_objects import (
+    initial_objects, advance_objects, snapshot_objects, restore_objects,
+)
+
+room = Room(4, 4)
+point = initial_state(room, 1.0, 2.0)
+items = initial_objects(room, point, [("token", 1.2, 2.0)])
+point, items, event = advance_objects(
+    room, point, items, tick=1, dx=0, dy=0, action="pick", object_id="token",
+    expected_room_revision=point.revision, expected_objects_revision=items.revision,
+)
+point, items, event = advance_objects(
+    room, point, items, tick=2, dx=0, dy=0, action="place", object_id="token",
+    place=(1.1, 2.1), expected_room_revision=point.revision,
+    expected_objects_revision=items.revision,
+)
+saved = snapshot_objects(room, items)
+assert restore_objects(room, point, saved) == items
+```
+
+This standalone synthetic fixture uses metre coordinates and does not add
+object events to Aquarium's persistent journal.
+
 ### Inspect a journal before resuming
 
 If the host is interrupted or reports a storage error, inspect the existing
