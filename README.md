@@ -2120,3 +2120,23 @@ destination. The source journal remains available for rollback.
 
 For an archived v2A journal, use `mojum_aquarium.migration_v2a_v2b` first.
 Use its receipt's `destination_head` as the anchor for the second transfer.
+
+### Audit completed model-call concurrency from local telemetry
+
+The installed Core command reads a bounded JSONL snapshot from a trusted
+provider-boundary collector and reports only matched start/finish intervals.
+It distinguishes concurrent requests from distinct workers, excludes failed
+calls from the successful peak, and totals the declared tokens and decimal
+cost without contacting a provider.
+
+```sh
+mojum-spartan-inflight-audit --input collector.jsonl --target 300 --require-target
+```
+
+The command accepts at most the configured event count, limits every input
+line, rejects duplicate identities, nonmonotonic clocks and non-regular files,
+and leaves the source unchanged. It rejects final-component symbolic links on
+platforms with `O_NOFOLLOW`; use an ordinary, trusted local file on native
+Windows, where that flag is unavailable. A passing receipt describes only
+what the supplied collector log states. Independent provider-side collection
+and authentication remain the caller's responsibility.
