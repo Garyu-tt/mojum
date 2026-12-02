@@ -28,6 +28,7 @@ mojum-planar-kinematics = "mojum_compat.planar_kinematics_cli:main"
 mojum-noosphere-archive = "mojum_compat.segment_archive_cli:cli"
 mojum-noosphere-demo = "mojum_compat.noosphere_demo:main"
 mojum-pr-queue-triage = "mojum_compat.pr_queue_triage:main"
+mojum-sqlite-schema-fingerprint = "mojum_compat.sqlite_schema_fingerprint:main"
 mojum-vizdoom-offline = "mojum_compat.vizdoom_offline_navigation:main"
 
 [tool.setuptools]

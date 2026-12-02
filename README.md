@@ -628,7 +628,13 @@ assert plan.eligible_segment_ids == ("segment-1",)
 assert [item.action for item in plan.decisions] == ["ELIGIBLE_FOR_OPERATOR_REVIEW", "KEEP", "KEEP"]
 ```
 
-The schema fingerprint can also be inspected from the installed module:
+Use the installed command to inspect the schema fingerprint:
+
+```sh
+mojum-sqlite-schema-fingerprint fixture.sqlite3
+```
+
+The isolated module invocation remains available with the same argument:
 
 ```sh
 python -I -m mojum_compat.sqlite_schema_fingerprint fixture.sqlite3

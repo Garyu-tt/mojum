@@ -740,6 +740,7 @@ def main():
             raise RuntimeError("Installed graph audit replaced an existing export")
         print(f"INSTALLED_CORE_GRAPH_AUDIT_CLI_OK os={os.name}")
         run(python, "-I", checkout / "integration_tests/installed_noosphere_demo_smoke.py", cwd=work)
+        run(python, "-I", checkout / "integration_tests/installed_sqlite_schema_fingerprint_smoke.py", cwd=work)
 
         fixture_cli = scripts / ("mojum-fixture" + executable_suffix)
         fixture = installed_command_result(fixture_cli, work, "--ticks", "2")
