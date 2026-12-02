@@ -17,6 +17,8 @@ mojum-aquarium-inspect = "mojum_aquarium.aquarium_wire:main"
 mojum-aquarium-trace-export = "mojum_aquarium.aquarium_trace_export:main"
 mojum-aquarium-viewer = "mojum_aquarium.trace_viewer:main"
 mojum-host = "mojum_aquarium.portable_host:cli"
+mojum-room-check = "mojum_aquarium.room_spec:main"
+mojum-room-designer = "mojum_aquarium.room_designer:main"
 
 [tool.setuptools.package-data]
 mojum_aquarium = ["data/*.json", "data/aquarium_trace_viewer.html", "data/room_designer.html"]

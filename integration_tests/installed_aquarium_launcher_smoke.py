@@ -312,18 +312,16 @@ def check_backup_trace(backup_launcher, trace_launcher, launcher, work, journal,
     print(f"INSTALLED_AQUARIUM_BACKUP_TRACE_OK os={os.name} ticks=7 frames=3")
 
 
-def check_offline_assets(python, viewer, work, checkout, *, from_artifact):
+def check_offline_assets(designer, viewer, work, checkout, *, from_artifact):
     """Verify both published HTML tools through their installed CLI entry."""
     data = Path("plugins/aquarium/src/mojum_aquarium/data")
     cases = (
-        ("trace_viewer", (str(viewer),), "aquarium_trace_viewer.html", "mojum.trace-viewer.export/1"),
-        ("room_designer", (str(python), "-I", "-m", "mojum_aquarium.room_designer"),
-         "room_designer.html", "mojum.room-designer.export/1"),
+        ("trace_viewer", viewer, "aquarium_trace_viewer.html", "mojum.trace-viewer.export/1"),
+        ("room_designer", designer, "room_designer.html", "mojum.room-designer.export/1"),
     )
     for module, executable, filename, schema in cases:
         output = work / f"{module} # % \u0436.html"
-        command = [*executable, "--output", str(output)]
-        result = subprocess.run(command, cwd=work, capture_output=True, timeout=60)
+        result = installed_command_result(executable, work, "--output", output)
         if result.returncode:
             raise RuntimeError(f"{module} export failed: {result.stderr!r}")
         exported = output.read_bytes()
@@ -341,29 +339,44 @@ def check_offline_assets(python, viewer, work, checkout, *, from_artifact):
             expected = (checkout / asset_path).read_bytes()
         if exported != expected or json.loads(result.stdout) != receipt:
             raise RuntimeError(f"{module} export did not match the shipped HTML and receipt")
-        repeat = subprocess.run(command, cwd=work, capture_output=True, timeout=60)
-        if (repeat.returncode != 2 or repeat.stdout or b"already exists" not in repeat.stderr
+        repeat = installed_command_result(executable, work, "--output", output)
+        if (repeat.returncode != 2 or repeat.stdout or "already exists" not in repeat.stderr
                 or output.read_bytes() != exported):
             raise RuntimeError(f"{module} did not preserve the already exported HTML")
     print(f"INSTALLED_AQUARIUM_OFFLINE_HTML_OK os={os.name} assets={len(cases)}")
 
 
-def check_authored_room(python, host, aquarium, work):
+def check_authored_room(checker, host, aquarium, work):
     """Validate a room draft, then keep its identity through a cold host restart."""
     draft = work / "authored room # % \u0436.json"
     original = ('{"schema":"mojum.world.point-room-draft/1",'
                 '"width":5,"height":4,"obstacles":[[2,1,0.1,2]],"start":[1,2]}')
     draft.write_text(original, encoding="utf-8")
-    raw = subprocess.check_output(
-        [str(python), "-I", "-m", "mojum_aquarium.room_spec", str(draft), "--format", "json"],
-        cwd=work, timeout=60,
-    )
-    report = json.loads(raw)
+    original_bytes = draft.read_bytes()
+    result = installed_command_result(checker, work, draft, "--format", "json")
+    if result.returncode or result.stderr:
+        raise RuntimeError(f"Installed room validator failed: {result.stderr!r}")
+    report = json.loads(result.stdout)
     summary = report["summary"]
-    if (not report["valid"] or report["errors"] or
-            (summary["width"], summary["height"], summary["obstacle_count"],
+    if (report["schema"] != "mojum.room-spec-report/1" or not report["valid"] or report["errors"]
+            or draft.read_bytes() != original_bytes
+            or (summary["width"], summary["height"], summary["obstacle_count"],
              summary["start"], summary["number_tokens_preserved"]) != ("5", "4", 1, ["1", "2"], True)):
         raise RuntimeError("Installed room validator did not preserve the authored draft")
+
+    invalid = work / "invalid room # % \u0436.json"
+    invalid.write_text(original.replace('"width":5', '"width":0'), encoding="utf-8")
+    invalid_bytes = invalid.read_bytes()
+    entries = set(work.iterdir())
+    rejected = installed_command_result(checker, work, invalid, "--format", "json")
+    if rejected.returncode != 1 or rejected.stderr:
+        raise RuntimeError(f"Installed room validator did not reject an invalid draft: {rejected!r}")
+    report = json.loads(rejected.stdout)
+    if (report["schema"] != "mojum.room-spec-report/1" or report["valid"]
+            or report["summary"] is not None or "width must be greater than zero" not in report["errors"]
+            or invalid.read_bytes() != invalid_bytes or draft.read_bytes() != original_bytes
+            or set(work.iterdir()) != entries):
+        raise RuntimeError("Installed room validator changed an invalid draft or its structured report")
 
     journal = work / "authored journal \u0436.sqlite3"
     control = work / "authored direct.sqlite3"
@@ -422,6 +435,8 @@ def main():
         backup_launcher = scripts / ("mojum-aquarium-backup" + executable_suffix)
         trace_launcher = scripts / ("mojum-aquarium-trace-export" + executable_suffix)
         viewer = scripts / ("mojum-aquarium-viewer" + executable_suffix)
+        designer = scripts / ("mojum-room-designer" + executable_suffix)
+        checker = scripts / ("mojum-room-check" + executable_suffix)
         host = scripts / ("mojum-host.exe" if os.name == "nt" else "mojum-host")
         run(python, "-I", "-m", "pip", "install", "--no-index",
             "--require-hashes", "-r", manifest, cwd=wheels)
@@ -457,8 +472,8 @@ def main():
         print(f"INSTALLED_AQUARIUM_TRANSFER_OK os={os.name} cases=2")
         check_lifecycle(python, launcher, work)
         check_backup_trace(backup_launcher, trace_launcher, launcher, work, journal, resumed)
-        check_offline_assets(python, viewer, work, checkout, from_artifact=options.wheelhouse is not None)
-        check_authored_room(python, host, launcher, work)
+        check_offline_assets(designer, viewer, work, checkout, from_artifact=options.wheelhouse is not None)
+        check_authored_room(checker, host, launcher, work)
 
         if options.real_viewer:
             browser_smoke = checkout / "plugins/aquarium/tests/smoke_real_chromium_viewer.py"
