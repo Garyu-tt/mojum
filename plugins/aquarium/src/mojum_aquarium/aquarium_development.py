@@ -8,8 +8,8 @@ from pathlib import Path
 import sqlite3
 
 from .aquarium import Aquarium, AquariumError, MOTOR_MODES, _safe_event_text, load_cli_room
+from .cli_seed import load_seed_file
 from .cli_sensory_scene import SENSORY_SCENE_CHOICES, resolve_sensory_scene
-from mojum.genesis import validate_seed
 from mojum_compat.legacy_sim import PORTS
 from mojum_core.graph import load_graph, validate as validate_graph
 from mojum_compat.noosphere import NoosphereError
@@ -39,27 +39,13 @@ def _config_file(path, label):
     return path
 
 
-def _unique_seed_keys(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise AquariumError("--genome contains duplicate JSON keys")
-        result[key] = value
-    return result
-
-
 def _load_seed(path):
     try:
-        with _config_file(path, "--genome").open("rb") as stream:
-            data = stream.read(MAX_GENOME_BYTES + 1)
-        if len(data) > MAX_GENOME_BYTES:
-            raise AquariumError("--genome exceeds the 256 KiB input limit")
-        seed = json.loads(data.decode("utf-8"), object_pairs_hook=_unique_seed_keys)
-        return validate_seed(seed)
+        return load_seed_file(_config_file(path, "--genome"), max_bytes=MAX_GENOME_BYTES)
     except AquariumError:
         raise
     except (OSError, ValueError, RecursionError) as exc:
-        raise AquariumError("--genome requires valid bounded UTF-8 GENESIS JSON") from exc
+        raise AquariumError(f"--genome requires valid bounded UTF-8 GENESIS JSON ({exc})") from exc
 
 
 def _receipt(aquarium, operation):

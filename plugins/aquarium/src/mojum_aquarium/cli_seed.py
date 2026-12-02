@@ -24,8 +24,10 @@ def _reject_constant(_value):
     raise ValueError("genome JSON requires finite canonical numbers")
 
 
-def load_seed_file(path):
-    """Admit a normal UTF-8 seed file before opening any journal."""
+def load_seed_file(path, *, max_bytes=MAX_SEED_BYTES):
+    """Admit a normal UTF-8 seed using the caller's established byte limit."""
+    limit_error = f"genome exceeds the {max_bytes // 1024} KiB input limit"
+
     def opener(filename, flags):
         return os.open(filename, flags | getattr(os, "O_NONBLOCK", 0))
 
@@ -34,15 +36,15 @@ def load_seed_file(path):
             info = os.fstat(stream.fileno())
             if not stat.S_ISREG(info.st_mode):
                 raise ValueError("genome must be a regular file")
-            if info.st_size > MAX_SEED_BYTES:
-                raise ValueError("genome exceeds the 64 KiB input limit")
-            payload = stream.read(MAX_SEED_BYTES + 1)
+            if info.st_size > max_bytes:
+                raise ValueError(limit_error)
+            payload = stream.read(max_bytes + 1)
     else:
         # A packaged Traversable may be backed by a ZIP rather than a path.
         with path.open("rb") as stream:
-            payload = stream.read(MAX_SEED_BYTES + 1)
-    if len(payload) > MAX_SEED_BYTES:
-        raise ValueError("genome exceeds the 64 KiB input limit")
+            payload = stream.read(max_bytes + 1)
+    if len(payload) > max_bytes:
+        raise ValueError(limit_error)
     raw = payload.decode("utf-8")
     if exceeds_json_depth(raw, MAX_JSON_DEPTH):
         raise ValueError("genome JSON nesting depth exceeded")

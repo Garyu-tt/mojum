@@ -22,6 +22,7 @@ from mojum.genesis import validate_seed
 from mojum_compat.legacy_sim import PORTS
 from mojum_core.graph import validate as validate_graph
 from .sensory_play import ToyScene
+from .cli_seed import load_seed_file
 
 
 SCHEMA = "mojum.aquarium.identity-cli/1"
@@ -179,7 +180,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         _expected_head(args.expected_head, required=args.action == "assign")
-        seed = validate_seed(_load_config(args.genome))
+        seed = load_seed_file(args.genome, max_bytes=MAX_CONFIG_BYTES)
         graph = _load_config(args.graph)
         validate_graph(graph, ports=PORTS)
         room, start = load_cli_room(args.room_file, args.motor_mode)
