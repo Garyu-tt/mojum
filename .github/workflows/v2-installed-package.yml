@@ -46,6 +46,7 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_fixture_cli_runtime.py" -v
+          "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_mojum.py" -v
           "$RUNNER_TEMP/wheel-env/bin/mojum-fixture" --ticks 2 | "$RUNNER_TEMP/wheel-env/bin/python" -I -c 'import json, sys; report = json.load(sys.stdin); assert report["tick"] == 2 and report["last_episode"] is not None'
       - name: Verify installed offline graph audit and editor envelopes
         run: |
