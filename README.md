@@ -815,7 +815,8 @@ loopback endpoints as an operational plan while leaving `deploy_performed` and
 
 The installed `mojum-gpu-artifact-check` command checks a regular file against
 an expected byte count, SHA-256 digest and GGUF magic using bounded read-only
-descriptor I/O. Try it on a disposable synthetic fixture:
+file I/O on Linux and native Windows. Try it on a disposable synthetic fixture
+in a POSIX shell:
 
 ```sh
 fixture_dir="$(mktemp -d)"
@@ -826,10 +827,10 @@ mojum-gpu-artifact-check --file "$fixture_dir/fixture.gguf" --bytes 21 \
 
 Provide independently obtained expected sizes and digests for actual artifacts.
 The successful receipt sets `launch_performed`, `runtime_compatible` and
-`independent_source_authenticated` to false. The frozen V1 implementation
-requires secure POSIX descriptor flags and refuses verification when they are
-unavailable, including native Windows. Native Windows secure-handle support
-remains a separate legacy candidate in #1454.
+`independent_source_authenticated` to false. Windows verification requires an
+ordinary file on a local drive without reparse points along the path. On POSIX,
+the checker still refuses verification when secure descriptor flags are
+unavailable. The separate GPU placement command's supported inputs are unchanged.
 
 ### Probe an already running local model server
 

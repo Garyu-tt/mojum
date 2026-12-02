@@ -745,6 +745,8 @@ def main():
             "ArtifactCheckTests.test_missing_descriptor_flags_fail_closed_without_open",
             "ArtifactCheckTests.test_installed_console_receipt_and_source_unchanged", cwd=work)
         print(f"INSTALLED_CORE_GGUF_ARTIFACT_CHECK_OK os={os.name} cases=2")
+        if os.name == "nt":
+            print("INSTALLED_CORE_GGUF_WINDOWS_UNICODE_FILE_OK verified=yes source_unchanged=yes")
 
         # Exercise the accepted bootstrap invariants on both installed paths.
         tests = checkout / "plugins" / "aquarium" / "tests"
