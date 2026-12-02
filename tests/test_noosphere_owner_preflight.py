@@ -96,6 +96,63 @@ class NoosphereOwnerPreflightTests(unittest.TestCase):
             with self.assertRaisesRegex(NoosphereError, "schema or agent owner does not match"):
                 LocalNoosphere(self.path, OWNER)
 
+    def test_unrelated_existing_database_is_not_adopted(self):
+        path = self.path.with_name("unrelated.sqlite3")
+        with closing(sqlite3.connect(path)) as db:
+            db.execute("CREATE TABLE notes (label TEXT)")
+            db.execute("INSERT INTO notes VALUES ('keep me')")
+            db.commit()
+        if os.name == "posix":
+            path.chmod(0o640)
+        original = path.read_bytes(), path.stat().st_mode
+        with self.assertRaisesRegex(NoosphereError, "unrelated SQLite database"):
+            LocalNoosphere(path, OWNER)
+        self.assertEqual((path.read_bytes(), path.stat().st_mode), original)
+        with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+            self.assertEqual(db.execute("SELECT label FROM notes").fetchall(), [("keep me",)])
+            self.assertEqual(db.execute("PRAGMA journal_mode").fetchone()[0], "delete")
+            self.assertEqual(db.execute("SELECT name FROM sqlite_schema").fetchall(), [("notes",)])
+
+    def test_blank_database_can_initialize_but_owned_store_keeps_extra_data(self):
+        blank = self.path.with_name("blank.sqlite3")
+        with closing(sqlite3.connect(blank)) as db:
+            self.assertEqual(db.execute("SELECT name FROM sqlite_schema").fetchall(), [])
+        with LocalNoosphere(blank, OWNER) as journal:
+            self.assertEqual(journal.count(), 0)
+            self.assertEqual(journal._db.execute("PRAGMA journal_mode").fetchone()[0], "wal")
+        with closing(sqlite3.connect(self.path)) as db:
+            db.execute("CREATE TABLE notes (label TEXT)")
+            db.execute("INSERT INTO notes VALUES ('keep me')")
+            db.commit()
+        with LocalNoosphere(self.path, OWNER) as journal:
+            self.assertEqual(journal.head(), self.head)
+            self.assertEqual([tuple(row) for row in journal._db.execute("SELECT label FROM notes")],
+                             [("keep me",)])
+
+    def test_setup_rechecks_blank_schema_before_wal_and_permission_changes(self):
+        path = self.path.with_name("racing.sqlite3")
+        path.touch()
+        if os.name == "posix":
+            path.chmod(0o640)
+        original_setup = LocalNoosphere._setup
+        admitted = []
+
+        def add_unrelated_table_then_setup(journal):
+            with closing(sqlite3.connect(path)) as peer:
+                peer.execute("CREATE TABLE notes (label TEXT)")
+                peer.execute("INSERT INTO notes VALUES ('keep me')")
+                peer.commit()
+            admitted.append((path.read_bytes(), path.stat().st_mode))
+            return original_setup(journal)
+
+        with patch.object(LocalNoosphere, "_setup", add_unrelated_table_then_setup):
+            with self.assertRaisesRegex(NoosphereError, "unrelated SQLite database"):
+                LocalNoosphere(path, OWNER)
+        self.assertEqual([(path.read_bytes(), path.stat().st_mode)], admitted)
+        with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+            self.assertEqual(db.execute("PRAGMA journal_mode").fetchone()[0], "delete")
+            self.assertEqual(db.execute("SELECT name FROM sqlite_schema").fetchall(), [("notes",)])
+
 
 if __name__ == "__main__":
     unittest.main()

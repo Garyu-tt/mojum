@@ -3,6 +3,7 @@
 from contextlib import closing
 from importlib.resources import files
 import json
+import os
 from pathlib import Path
 import sqlite3
 import subprocess
@@ -90,6 +91,48 @@ class AquariumCliPreflightTests(unittest.TestCase):
         self.assertNotIn("Traceback", result.stderr)
         self.assertEqual(result.stdout, "")
         self.assertEqual(self.db.read_bytes(), before)
+
+    def test_startup_clis_refuse_unrelated_sqlite_and_allow_blank_or_owned_store(self):
+        for module, options in (("aquarium", ()), ("portable_host", ("--interval-ms", "20"))):
+            with self.subTest(module=module):
+                foreign = self.db.with_name(f"{module}-unrelated.sqlite3")
+                with closing(sqlite3.connect(foreign)) as db:
+                    db.execute("CREATE TABLE notes (label TEXT)")
+                    db.execute("INSERT INTO notes VALUES ('keep me')")
+                    db.commit()
+                if os.name == "posix":
+                    foreign.chmod(0o640)
+                before = foreign.read_bytes(), foreign.stat().st_mode
+
+                def invoke(db, *extra):
+                    return subprocess.run(
+                        [sys.executable, "-I", "-m", f"mojum_aquarium.{module}",
+                         "--db", str(db), "--ticks", "1", *options, *extra], cwd=self.db.parent,
+                        capture_output=True, encoding="utf-8", timeout=30,
+                    )
+
+                refused = invoke(foreign)
+                self.assertEqual(refused.returncode, 2, refused.stderr)
+                self.assertIn("unrelated SQLite database", refused.stderr)
+                self.assertEqual(refused.stdout, "")
+                self.assertNotIn("Traceback", refused.stderr)
+                self.assertEqual((foreign.read_bytes(), foreign.stat().st_mode), before)
+                self.assertFalse(any(foreign.with_name(foreign.name + suffix).exists()
+                                     for suffix in ("-wal", "-shm", "-journal")))
+                with closing(sqlite3.connect(foreign.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+                    self.assertEqual(db.execute("SELECT label FROM notes").fetchall(), [("keep me",)])
+                    self.assertEqual(db.execute("SELECT name FROM sqlite_schema").fetchall(), [("notes",)])
+
+                blank = self.db.with_name(f"{module}-blank.sqlite3")
+                blank.touch()
+                started = invoke(blank)
+                self.assertEqual(started.returncode, 0, started.stderr)
+                first = json.loads(started.stdout)
+                continued = invoke(blank, "--expected-head", first["journal_head"])
+                self.assertEqual(continued.returncode, 0, continued.stderr)
+                final = json.loads(continued.stdout)
+                count_key = "stored_events" if module == "aquarium" else "journal_events"
+                self.assertEqual((first[count_key], final[count_key]), (2, 3))
 
     def test_seed_file_admission_is_shared_by_both_startup_clis(self):
         resource = files("mojum_aquarium").joinpath("data", "genesis_seed.json")
