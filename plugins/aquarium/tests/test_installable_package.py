@@ -54,6 +54,7 @@ class InstallableAquariumTests(unittest.TestCase):
             ("mojum-aquarium", "2.0.0a0",
              {"mojum-core==2.0.0a0", "mojum-genesis-ledger==0.1.0"}, {
                  "mojum-aquarium": "mojum_aquarium.aquarium:main",
+                 "mojum-rigid-cloth-benchmark": "mojum_aquarium.rigid_cloth_benchmark:main",
              }, {"mojum_aquarium/data/first_loop.json",
                  "mojum_aquarium/data/genesis_seed.json",
                  "mojum_aquarium/data/aquarium_trace_viewer.html",

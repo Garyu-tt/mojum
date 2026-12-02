@@ -401,6 +401,49 @@ def check_room_geometry(python, work, checkout):
     print(f"INSTALLED_AQUARIUM_ROOM_GEOMETRY_OK os={os.name} suites=2")
 
 
+def check_rigid_cloth_benchmark(launcher, work):
+    """Summarize two synthetic observations through the installed console script."""
+    document = {
+        "schema": "mojum.rigid-cloth-benchmark/1",
+        "provenance": "PUBLIC_SYNTHETIC",
+        "consent": True,
+        "rig": {"asset_id": "fixture-rig", "revision": "r1", "dof": 1,
+                "vertices": 3, "constraints": 1},
+        "engine": {"name": "pbd-xpbd", "version": "fixture/1", "threads": 1,
+                   "platform": "synthetic"},
+        "runs": [
+            {"cpu_ms": 2.0, "rss_mib": 8.0, "ik_residual": None,
+             "limit_violations": 0, "contact_penetration_mm": 0.1},
+            {"cpu_ms": 4.0, "rss_mib": 12.0, "ik_residual": 0.25,
+             "limit_violations": 1, "contact_penetration_mm": 0.2},
+        ],
+    }
+    source = work / "rigid cloth observations \u0436.json"
+    source.write_text(json.dumps(document), encoding="utf-8")
+    original = source.read_bytes()
+    expected = {
+        "schema": document["schema"], "provenance": document["provenance"],
+        "engine": document["engine"], "rig": document["rig"], "sample_count": 2,
+        "cpu_ms": {"median": 3.0, "p95": 4.0, "max": 4.0},
+        "rss_mib": {"median": 10.0, "max": 12.0},
+        "ik_residual": {"sample_count": 1, "max": 0.25},
+        "limit_violations": 1, "contact_penetration_mm_max": 0.2,
+        "measurement_status": "externally_measured_input_not_verified_by_this_tool",
+    }
+    canonical = json.dumps(expected, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    expected["sha256"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    result = installed_command_result(launcher, work, source)
+    if result.returncode or result.stderr or json.loads(result.stdout) != expected:
+        raise RuntimeError(f"Installed rigid-cloth benchmark report disagreed: {result!r}")
+    output = work / "rigid cloth summary.json"
+    written = installed_command_result(launcher, work, source, "--output", output)
+    if (written.returncode or written.stderr or written.stdout
+            or json.loads(output.read_text(encoding="utf-8")) != expected
+            or source.read_bytes() != original):
+        raise RuntimeError(f"Installed rigid-cloth benchmark output disagreed: {written!r}")
+    print(f"INSTALLED_AQUARIUM_RIGID_CLOTH_BENCHMARK_OK os={os.name} samples=2")
+
+
 def check_offline_assets(designer, viewer, work, checkout, *, from_artifact):
     """Verify both published HTML tools through their installed CLI entry."""
     data = Path("plugins/aquarium/src/mojum_aquarium/data")
@@ -527,6 +570,7 @@ def main():
         designer = scripts / ("mojum-room-designer" + executable_suffix)
         checker = scripts / ("mojum-room-check" + executable_suffix)
         mobility = scripts / ("mojum-aquarium-mobility" + executable_suffix)
+        rigid_cloth_benchmark = scripts / ("mojum-rigid-cloth-benchmark" + executable_suffix)
         host = scripts / ("mojum-host.exe" if os.name == "nt" else "mojum-host")
         run(python, "-I", "-m", "pip", "install", "--no-index",
             "--require-hashes", "-r", manifest, cwd=wheels)
@@ -653,6 +697,7 @@ def main():
                        "test_cloth_snapshot.py"):
             run(python, "-I", tests / module, "-v", cwd=work)
         print(f"INSTALLED_AQUARIUM_CLOTH_CONTRACTS_OK os={os.name} suites=5")
+        check_rigid_cloth_benchmark(rigid_cloth_benchmark, work)
         check_mobility_audit(mobility, launcher, work)
         for name in ("test_world_surface.py", "test_world_temperature.py"):
             run(python, "-I", tests / name, "-v", cwd=work)

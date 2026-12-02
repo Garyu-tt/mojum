@@ -237,6 +237,10 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p test_aquarium_backup_snapshot.py -v
+      - name: Verify installed offline rigid and cloth measurement summaries
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_rigid_cloth_benchmark.py" -v
       - name: Verify installed sensory association budgets and V4 sensory epoch replay
         if: matrix.python != '3.13'
         env:

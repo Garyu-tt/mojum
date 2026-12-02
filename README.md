@@ -1165,6 +1165,40 @@ assert len(verify_replay([encoded])) == 1
 The reports retain the frozen synthetic fixture and digest semantics. The
 AABB candidates are broadphase results for offline geometric inspection.
 
+The installed rigid and cloth benchmark reporter summarizes caller-supplied
+observations of a synthetic fixture. Save the following made-up observations
+as `measurements.json` in a temporary directory:
+
+```json
+{
+  "schema": "mojum.rigid-cloth-benchmark/1",
+  "provenance": "PUBLIC_SYNTHETIC",
+  "consent": true,
+  "rig": {"asset_id": "fixture-rig", "revision": "r1", "dof": 1,
+          "vertices": 3, "constraints": 1},
+  "engine": {"name": "pbd-xpbd", "version": "fixture/1", "threads": 1,
+             "platform": "synthetic"},
+  "runs": [
+    {"cpu_ms": 2.0, "rss_mib": 8.0, "ik_residual": null,
+     "limit_violations": 0, "contact_penetration_mm": 0.1},
+    {"cpu_ms": 4.0, "rss_mib": 12.0, "ik_residual": 0.25,
+     "limit_violations": 1, "contact_penetration_mm": 0.2}
+  ]
+}
+```
+
+With the Aquarium wheel installed, run:
+
+```sh
+mojum-rigid-cloth-benchmark measurements.json
+```
+
+The report includes a sample count of two, a median CPU time of 3.0 ms,
+nearest-rank p95 of 4.0 ms and a deterministic SHA-256 consistency receipt.
+The bounded input contract accepts only `PUBLIC_SYNTHETIC` observations with
+explicit consent. The tool uses the supplied engine label without importing or
+executing any engine, and reports `externally_measured_input_not_verified_by_this_tool`.
+
 ### Run a private synthetic creative-school activity
 
 The installed Aquarium includes the original proposed school catalog and a

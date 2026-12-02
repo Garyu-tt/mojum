@@ -22,6 +22,7 @@ mojum-host = "mojum_aquarium.portable_host:cli"
 mojum-room-check = "mojum_aquarium.room_spec:main"
 mojum-room-designer = "mojum_aquarium.room_designer:main"
 mojum-school-verify = "mojum_aquarium.school_verify:main"
+mojum-rigid-cloth-benchmark = "mojum_aquarium.rigid_cloth_benchmark:main"
 
 [tool.setuptools.package-data]
 mojum_aquarium = ["data/*.json", "data/aquarium_trace_viewer.html", "data/room_designer.html", "data/vrm_pose_projector.mjs", "data/sensory_observer.html", "data/infant_observer.html"]
