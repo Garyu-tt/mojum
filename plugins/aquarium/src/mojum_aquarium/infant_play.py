@@ -426,6 +426,8 @@ def main():
     except (GraphError, InfantError, NoosphereError) as exc:
         parser.error(str(exc))
     with session as infant:
+        if infant.tick + 1 + args.ticks > MAX_EVENTS:
+            parser.error("requested ticks exceed remaining journal event budget")
         for _ in range(args.ticks):
             frame = infant.step()
             if args.watch:

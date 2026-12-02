@@ -237,6 +237,8 @@ def main():
         p.error(f"invalid graph input: {exc}")
     try:
         with SensoryPlay(args.db, graph) as baby:
+            if baby.tick + 1 + args.ticks > MAX_EVENTS:
+                p.error("requested ticks exceed remaining journal event budget")
             for _ in range(args.ticks):
                 row = baby.step()
                 if args.watch:
