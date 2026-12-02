@@ -497,6 +497,24 @@ persist replay state, or admit a sequence atomically. Callers must store and
 compare `(agent_id, run_id, sequence)` under their own transaction if they need
 replay protection.
 
+### Validate a simulated writer handoff
+
+The installed Core compatibility package validates a caller-supplied epoch and
+revision transition for a synthetic writer lease.
+
+```python
+from mojum_compat.fencing import Lease, authorize
+
+current = Lease(epoch=3, writer="worker-a", revision=7)
+next_lease = authorize(current, Lease(epoch=3, writer="worker-a", revision=8))
+handoff = authorize(next_lease, Lease(epoch=4, writer="worker-b", revision=0))
+assert handoff.writer == "worker-b"
+```
+
+The function is deterministic and keeps no state. Callers must authenticate
+writers and atomically compare and persist the returned lease. It does not
+perform election, quorum, scheduling or network communication.
+
 ## Run the V2 Aquarium habitat
 
 For an offline installation, download the `mojum-aquarium-wheels-<commit>`
