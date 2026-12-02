@@ -262,6 +262,41 @@ class AquariumIdentityCLITests(unittest.TestCase):
         self.refused(self.run_cli("status", "--expected-head", "0" * 64))
         self.assertEqual(self.files(), before)
 
+    def test_locked_journal_reports_storage_failure_and_recovers(self):
+        before = self.create()
+        original = self.db.read_bytes()
+        anchor = ("--expected-head", before["journal_head"])
+        args = ("--display-name", NAME, "--actor-id", ACTOR, *anchor)
+        with closing(sqlite3.connect(self.db)) as writer:
+            writer.execute("BEGIN IMMEDIATE")
+            status = self.receipt(self.run_cli("status", *anchor))
+            self.assert_receipt(status, before, action="status", events=3)
+            blocked = self.run_cli("assign", *args)
+        self.assertEqual(blocked.returncode, 1, blocked.stderr)
+        self.assertEqual(blocked.stdout, b"")
+        self.assertIn(b"cannot access --db SQLite journal: database is busy or locked", blocked.stderr)
+        self.assertNotIn(b"Traceback", blocked.stderr)
+
+        # Exclusive locking also exercises the read-only admission path,
+        # where Noosphere may wrap the original SQLite exception.
+        with closing(sqlite3.connect(self.db)) as writer:
+            writer.execute("PRAGMA locking_mode=EXCLUSIVE")
+            writer.execute("BEGIN EXCLUSIVE")
+            blocked_status = self.run_cli("status", *anchor)
+        self.assertEqual(blocked_status.returncode, 1, blocked_status.stderr)
+        self.assertEqual(blocked_status.stdout, b"")
+        self.assertIn(b"cannot access --db SQLite journal: database is busy or locked", blocked_status.stderr)
+        self.assertNotIn(b"Traceback", blocked_status.stderr)
+        self.assertEqual(self.db.read_bytes(), original)
+        with Aquarium(self.db, SEED, GRAPH, read_only=True) as original_agent:
+            self.assertEqual(original_agent.checkpoint(), before)
+        assigned = self.receipt(self.run_cli("assign", *args))
+        with Aquarium(self.db, SEED, GRAPH, read_only=True) as named:
+            after = named.checkpoint()
+            self.assert_receipt(assigned, after, action="assign", events=4)
+            self.assertEqual(after["display_name"], NAME)
+            self.assertEqual(after["tick"], before["tick"])
+
     def test_invalid_names_and_actors_are_rejected_before_writable_open(self):
         checkpoint = self.create()
         self.standalone()

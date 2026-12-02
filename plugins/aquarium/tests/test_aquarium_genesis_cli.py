@@ -119,6 +119,35 @@ class AquariumGenesisCliTests(unittest.TestCase):
         status = self.invoke(self.command("status", *profile))
         self.assertEqual((status["tick"], status["effective_acquisitions"], status["pending_acquisitions"]), (4, 1, 0))
 
+    def test_locked_journal_reports_storage_failure_and_recovers(self):
+        before = self.boot()
+        original = self.db.read_bytes()
+        head = before["journal_head"]
+        module = "mojum_aquarium.aquarium_genesis"
+        acquire = self.command("acquire", head=head)
+        with closing(sqlite3.connect(self.db)) as writer:
+            writer.execute("BEGIN IMMEDIATE")
+            status = self.subprocess_command(module, *self.command("status", head=head))
+            self.assertEqual(status.returncode, 0, status.stderr)
+            self.assertEqual(json.loads(status.stdout)["journal_head"], head)
+            blocked = self.subprocess_command(module, *acquire)
+        self.assertEqual(blocked.returncode, 1, blocked.stderr)
+        self.assertEqual(blocked.stdout, "")
+        self.assertIn("cannot access --db SQLite journal: database is busy or locked", blocked.stderr)
+        self.assertNotIn("Traceback", blocked.stderr)
+        self.assertEqual(self.db.read_bytes(), original)
+        with self.aquarium(read_only=True) as unchanged:
+            self.assertEqual(unchanged.checkpoint(), before)
+            self.assertEqual(unchanged.stored_events, 2)
+        resumed = self.subprocess_command(module, *acquire)
+        self.assertEqual(resumed.returncode, 0, resumed.stderr)
+        receipt = json.loads(resumed.stdout)
+        self.assertEqual((receipt["previous_journal_head"], receipt["tick"],
+                          receipt["stored_events"], receipt["acquisitions"]), (head, 1, 3, 1))
+        with self.aquarium(read_only=True) as updated:
+            self.assertEqual(updated.checkpoint()["journal_head"], receipt["journal_head"])
+            self.assertEqual(updated.stored_events, 3)
+
     def test_status_uses_read_only_replay_and_leaves_closed_file_unchanged(self):
         before = self.boot()
         original = self.db.read_bytes(), self.db.stat().st_mode

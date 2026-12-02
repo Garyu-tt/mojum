@@ -16,6 +16,7 @@ import sqlite3
 from .aquarium import Aquarium, AquariumError, MOTOR_MODES, load_cli_room
 from .cli_seed import MAX_SEED_BYTES, load_seed_file as _load_seed
 from .cli_sensory_scene import SENSORY_SCENE_CHOICES, resolve_sensory_scene
+from .cli_storage import journal_is_locked
 from mojum.genesis import ACQUISITION_SCHEMA, GENES, GenomeLedger
 from mojum_core.graph import load_graph
 
@@ -152,6 +153,8 @@ def main(argv=None):
                 aquarium.acquire(event)
                 result = _receipt(aquarium, args.command, previous_head=anchor)
     except (ValueError, OSError, sqlite3.Error, RecursionError) as exc:
+        if journal_is_locked(exc):
+            parser.exit(1, f"{parser.prog}: cannot access --db SQLite journal: database is busy or locked\n")
         parser.error(str(exc))
     # A successful append precedes this receipt. ASCII escapes retain Unicode
     # identities even on redirected legacy consoles without leaking contents.
