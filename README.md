@@ -486,6 +486,43 @@ assert len(verify_replay([encoded])) == 1
 The reports retain the frozen synthetic fixture and digest semantics. The
 AABB candidates are broadphase results for offline geometric inspection.
 
+### Run a private synthetic creative-school activity
+
+The installed Aquarium includes the original proposed school catalog and a
+bounded deterministic fixture runner for its visual arts and music starters.
+Use the installed habitat Python interpreter with caller-provided scripts.
+This rhythm example compares two separate scripted trials and explicitly
+requests a redacted public summary.
+
+```python
+from importlib.resources import as_file, files
+from mojum_aquarium.school_activity import (
+    compare_trials, load_catalog, redacted_summary, run_activity,
+)
+
+resource = files("mojum_aquarium").joinpath("data", "school_catalog_r01.json")
+with as_file(resource) as catalog_path:
+    catalog = load_catalog(catalog_path)
+script = {
+    "observe": "four beats", "experiment": "try a pause",
+    "make": {"pulses": [0, 4, 8, 12]},
+    "revise": {"pulses": [0, 4, 8, 13]},
+    "reflect": "the final beat moved",
+}
+baseline = run_activity(catalog, "music.starter", script, sim_tick=0)
+repeat = run_activity(catalog, "music.starter", script, sim_tick=5)
+assert baseline["visibility"] == "PRIVATE"
+assert baseline["feedback"]["revision_changed"]
+assert compare_trials(baseline, repeat)["difference_from_baseline"] is False
+print(redacted_summary(repeat))
+```
+
+The fixture produces five virtual events and two deterministic artifacts for
+each scripted trial. The returned data is private. The explicit summary
+contains aggregate counts without the learner reference, notes, content or
+artifact hashes. This example does not model learning or transfer and the
+runner performs no persistence, rendering or audio playback.
+
 ### Run a paced foreground habitat
 
 Use a separate new journal for the developmental fixture profile:
