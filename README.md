@@ -498,6 +498,36 @@ It is a synthetic point-room diagnostic, with full deterministic replay still
 performed by Aquarium when reopening the journal. On Windows the installed
 tool is `.venv-habitat\Scripts\mojum-aquarium-mobility.exe`.
 
+### Replay a bilateral waveform as virtual joint targets
+
+With the Core wheel installed, the following example advances a synthetic oscillator
+by one 10 ms tick. The adapter checks the frame against its post-step snapshot
+and validates both virtual hip targets against the limits in `MotorGate`.
+
+```python
+from mojum_compat.motor_gate import MotorGate
+from mojum_compat.spinal_cpg import BilateralCPG, CPGProfile, SensoryFeedback
+from mojum_compat.spinal_cpg_bridge import JointChannel, intents_from_frame
+
+profile = CPGProfile(
+    revision=1, tick_us=10_000, minimum_frequency_millihz=500,
+    base_frequency_millihz=1000, maximum_frequency_millihz=1500,
+    amplitude_milli=1000, coupling_gain_milli=100, sensory_phase_gain=50,
+    maximum_phase_correction=100,
+)
+oscillator = BilateralCPG(profile)
+frame = oscillator.step(SensoryFeedback(tick=1, profile_revision=1))
+gate = MotorGate({"left_hip": (-1.0, 1.0), "right_hip": (-1.0, 1.0)}, revision=1)
+channels = (JointChannel("left_hip", "left", 0, 500),
+            JointChannel("right_hip", "right", 0, 500))
+intents = intents_from_frame(frame, channels, gate, profile=profile,
+                            snapshot=oscillator.snapshot())
+print([(intent.joint, intent.target) for intent in intents])
+```
+
+Targets are expressed in radians. To resume at tick 2, pass the same profile and
+snapshot to `BilateralCPG.from_snapshot`.
+
 ### Audit offline synthetic joint samples
 
 The installed Aquarium library includes two standalone checks for caller-supplied
