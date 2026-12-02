@@ -262,6 +262,20 @@ observation, info = episode.reset(seed=17, start=start)
 observation, reward, terminated, truncated, info = episode.step((0.1, 0.0))
 ```
 
+### Run a paced foreground habitat
+
+Use a separate new journal for the developmental fixture profile:
+
+```sh
+.venv-habitat/bin/mojum-host --db paced.sqlite --ticks 5 --interval-ms 20
+.venv-habitat/bin/mojum-host --db paced.sqlite --ticks 5 --interval-ms 20
+```
+
+The host commits each virtual tick to its local journal, reports the validated
+journal head and stops between ticks on SIGTERM. Wall pacing is independent of
+`--dt-ns` (10 ms by default). Keep the same virtual clock and original profile
+on restart; pass `--expected-head` from the last receipt to anchor continuation.
+
 ### Replay synthetic room objects
 
 The installed object fixture models explicit `pick`, `place` and `wait` actions
@@ -293,20 +307,6 @@ assert restore_objects(room, point, saved) == items
 
 This standalone synthetic fixture uses metre coordinates and does not add
 object events to Aquarium's persistent journal.
-
-### Run a paced foreground habitat
-
-Use a separate new journal for the developmental fixture profile:
-
-```sh
-.venv-habitat/bin/mojum-host --db paced.sqlite --ticks 5 --interval-ms 20
-.venv-habitat/bin/mojum-host --db paced.sqlite --ticks 5 --interval-ms 20
-```
-
-The host commits each virtual tick to its local journal, reports the validated
-journal head and stops between ticks on SIGTERM. Wall pacing is independent of
-`--dt-ns` (10 ms by default). Keep the same virtual clock and original profile
-on restart; pass `--expected-head` from the last receipt to anchor continuation.
 
 ### Inspect a journal before resuming
 
