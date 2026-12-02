@@ -63,6 +63,35 @@ class AquariumIntegrationTests(unittest.TestCase):
             self.assertEqual(frame["interoception"]["observed_at_ns"], 0)
             self.assertEqual(q.store.count(), 2)
 
+    def test_admitted_clock_cannot_change_mid_journal(self):
+        dt_ns = 25_000_000
+        control_path = self.db.with_name("control.sqlite3")
+        with Aquarium(control_path, SEED, GRAPH, dt_ns=dt_ns) as control, \
+                self.aquarium(dt_ns=dt_ns) as aquarium:
+            self.assertEqual(aquarium.step(), control.step())
+            before = aquarium.checkpoint()
+            self.assertEqual(aquarium.dt_ns, dt_ns)
+            with self.assertRaises(AttributeError):
+                aquarium.dt_ns = 50_000_000
+            self.assertEqual(aquarium.dt_ns, dt_ns)
+            self.assertEqual(aquarium.checkpoint(), before)
+            self.assertEqual(aquarium.manifest["dt_ns"], dt_ns)
+            acquired = gene_event("clock-acquisition", 1, dt_ns)
+            self.assertEqual(aquarium.acquire(acquired), control.acquire(acquired))
+            frame = aquarium.step()
+            self.assertEqual(frame, control.step())
+            self.assertEqual(frame["time_ns"], dt_ns)
+            expected = aquarium.checkpoint()
+            self.assertEqual(expected, control.checkpoint())
+            self.assertEqual(expected["sim_time_ns"], 2 * dt_ns)
+            continuation = control.step()
+            continued = control.checkpoint()
+        with self.aquarium(dt_ns=dt_ns,
+                           external_expected_head=expected["journal_head"]) as reopened:
+            self.assertEqual(reopened.checkpoint(), expected)
+            self.assertEqual(reopened.step(), continuation)
+            self.assertEqual(reopened.checkpoint(), continued)
+
     def test_real_reopen_and_deterministic_replay(self):
         with self.aquarium() as q:
             for _ in range(42):
