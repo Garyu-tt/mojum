@@ -161,10 +161,12 @@ class FanoutContract(unittest.TestCase):
             command = [sys.executable, "-c",
                        "from mojum_compat.gpu_legion_fanout import load_tasks_file; "
                        "import sys; load_tasks_file(sys.argv[1])", str(path)]
+            environment = os.environ.copy()
+            environment["PYTHONPATH"] = str(Path(f.__file__).resolve().parents[1])
             run = subprocess.run(command,
                                  cwd=Path(__file__).resolve().parents[1],
                                  text=True, capture_output=True, check=False,
-                                 timeout=5)
+                                 timeout=5, env=environment)
             self.assertNotEqual(run.returncode, 0)
             self.assertIn("tasks input must be a regular file", run.stderr)
 
