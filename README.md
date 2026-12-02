@@ -315,6 +315,27 @@ assert len(snapshot.digest) == 64
 The admission function performs no filesystem, network, claim or merge action.
 Its digest detects content changes within the admitted record.
 
+
+### Triage a bounded pull-request queue offline
+
+The installed Core command evaluates a caller-supplied JSON queue snapshot
+against exact CI job labels. It sorts entries by pull-request number and marks
+each one as a candidate, deferred, blocked or invalid. A candidate still needs
+authenticated current evidence, exact-head acceptance and an independent
+review before any merge.
+
+```sh
+mojum-pr-queue-triage --input queue.json \
+  --require 'Core / py311' \
+  --require 'Core / py312' \
+  --require 'Core / py313'
+```
+
+The input contains an independently pinned full `base_sha` and at most 500
+GitHub-shaped objects under `pull_requests`. The command reads no network or
+credentials, performs no claim, approval or merge, and always emits
+`merge_authorized: false` and `merge_performed: false`.
+
 ### Inspect a CI evidence snapshot offline
 
 The Core compatibility wheel checks that caller-supplied results cover the

@@ -18,6 +18,7 @@ mojum-graph-audit = "mojum_compat.graph_audit_cli:main"
 mojum-merge-gate = "mojum_core.merge_gate:main"
 mojum-planar-kinematics = "mojum_compat.planar_kinematics_cli:main"
 mojum-noosphere-archive = "mojum_compat.segment_archive_cli:cli"
+mojum-pr-queue-triage = "mojum_compat.pr_queue_triage:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
