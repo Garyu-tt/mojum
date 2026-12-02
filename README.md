@@ -757,6 +757,25 @@ declared arithmetic admits the requested workers. See
 `docs/CPU_LEGION_MULTIHOST_CAPACITY_R01.md` for the schema, exit codes and
 operational boundary.
 
+### Plan an offline GPU model placement
+
+The installed `mojum-gpu-placement` command validates a supplied GPU inventory
+or reads a local `nvidia-smi` snapshot, then computes deterministic disjoint
+GPU groups for model replicas. For fleets of up to twelve supported devices it
+uses exact capped set-packing. Larger fleets receive an explicitly labeled
+bounded greedy estimate.
+
+```sh
+mojum-gpu-placement \
+  --inventory examples/gpu_legion_7xp106.synthetic.json \
+  --require-replicas 2
+```
+
+The included P106 inventory is synthetic. Output contains launch arguments and
+loopback endpoints as an operational plan while leaving `deploy_performed` and
+`live_replicas` at their inactive values. See
+`docs/GPU_LEGION_CAPPED_PLACEMENT_R01.md` for the optimization contract.
+
 ### Authenticate an offline agent heartbeat envelope
 
 The installed Core compatibility package can sign and verify bounded,

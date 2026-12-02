@@ -115,6 +115,13 @@ jobs:
           "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_cpu_legion_multihost_capacity.py" -v
           "$RUNNER_TEMP/wheel-env/bin/mojum-multihost-capacity" --inventory "$GITHUB_WORKSPACE/examples/cpu_legion_inventory.example.json" --target 16 --require-full > multi-host-plan.json
           "$RUNNER_TEMP/wheel-env/bin/python" -I -c 'import json; report = json.load(open("multi-host-plan.json", encoding="utf-8")); assert report["admitted"] == 16 and report["unplaced"] == 0'
+      - name: Verify installed offline GPU placement advisory
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_gpu_legion_plan.py" -v
+          "$RUNNER_TEMP/wheel-env/bin/python" -I "$GITHUB_WORKSPACE/tests/test_gpu_legion_capped_placement.py" -v
+          "$RUNNER_TEMP/wheel-env/bin/mojum-gpu-placement" --inventory "$GITHUB_WORKSPACE/examples/gpu_legion_7xp106.synthetic.json" --require-replicas 2 > gpu-plan.json
+          "$RUNNER_TEMP/wheel-env/bin/python" -I -c 'import json; report = json.load(open("gpu-plan.json", encoding="utf-8")); assert report["estimated_replicas"] == 2 and report["live_replicas"] == 0 and not report["deploy_performed"]'
       - name: Verify installed offline agent heartbeat envelope
         run: |
           cd "$RUNNER_TEMP"
