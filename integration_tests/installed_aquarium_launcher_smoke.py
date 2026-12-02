@@ -699,6 +699,11 @@ def main():
             raise RuntimeError("Installed fixture CLI did not report two ticks and an episode")
         print(f"INSTALLED_CORE_LEGACY_FIXTURE_OK os={os.name} ticks=2")
 
+        run(python, "-I", checkout / "tests" / "test_gpu_legion_artifact_check.py", "-v",
+            "ArtifactCheckTests.test_missing_descriptor_flags_fail_closed_without_open",
+            "ArtifactCheckTests.test_installed_console_receipt_and_source_unchanged", cwd=work)
+        print(f"INSTALLED_CORE_GGUF_ARTIFACT_CHECK_OK os={os.name} cases=2")
+
         # Exercise the accepted bootstrap invariants on both installed paths.
         tests = checkout / "plugins" / "aquarium" / "tests"
         run(python, "-I", tests / "test_aquarium.py", "-v",

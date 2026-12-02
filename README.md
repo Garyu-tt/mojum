@@ -776,6 +776,26 @@ loopback endpoints as an operational plan while leaving `deploy_performed` and
 `live_replicas` at their inactive values. See
 `docs/GPU_LEGION_CAPPED_PLACEMENT_R01.md` for the optimization contract.
 
+### Verify a pinned offline GGUF artifact
+
+The installed `mojum-gpu-artifact-check` command checks a regular file against
+an expected byte count, SHA-256 digest and GGUF magic using bounded read-only
+descriptor I/O. Try it on a disposable synthetic fixture:
+
+```sh
+fixture_dir="$(mktemp -d)"
+printf 'GGUFsynthetic-fixture' > "$fixture_dir/fixture.gguf"
+mojum-gpu-artifact-check --file "$fixture_dir/fixture.gguf" --bytes 21 \
+  --sha256 7484afb54c9bbf332e0e486d2f8794436116aa641fc0d646ece37ecc27973f4a
+```
+
+Provide independently obtained expected sizes and digests for actual artifacts.
+The successful receipt sets `launch_performed`, `runtime_compatible` and
+`independent_source_authenticated` to false. The frozen V1 implementation
+requires secure POSIX descriptor flags and refuses verification when they are
+unavailable, including native Windows. Native Windows secure-handle support
+remains a separate legacy candidate in #1454.
+
 ### Authenticate an offline agent heartbeat envelope
 
 The installed Core compatibility package can sign and verify bounded,
