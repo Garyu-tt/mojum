@@ -1781,6 +1781,23 @@ Every entry remains optional and the bundled catalog keeps default activation
 disabled. Advancing an entry beyond `planned` requires an explicitly approved
 license review in the input catalog.
 
+### Run the deterministic offline visual-navigation fixture
+
+The installed Core wheel includes a stdlib-only synthetic grid-navigation
+fixture. It produces reproducible observations and traces without loading a
+game engine, opening a display or contacting a service.
+
+```sh
+mojum-vizdoom-offline --seed 42 --max-steps 32 --policy frozen
+mojum-vizdoom-offline --seed 9 --max-steps 3 --policy wait
+```
+
+The frozen policy follows a deterministic shortest path. The wait policy is a
+bounded stationary control. Reports identify their source as
+`PUBLIC_SYNTHETIC` and their engine as `stdlib-grid-fixture`. Applications that
+explicitly call `require_vizdoom()` must install the optional `vizdoom` package
+separately.
+
 ### Replay optional synthetic sensory experiences
 
 The installed Aquarium library includes an opt-in fixture diary for scripted
