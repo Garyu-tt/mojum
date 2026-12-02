@@ -77,6 +77,52 @@ def check_infant_play(launcher, work):
     print(f"INSTALLED_AQUARIUM_INFANT_PLAY_OK os={os.name} ticks=5 events=6")
 
 
+def check_school_fixtures(python, verifier, work):
+    """Produce both scripted fixture kinds, then verify the installed output cold."""
+    catalog = work / "school catalog \u0436.json"
+    run(python, "-I", "-c",
+        "from importlib.resources import files; from pathlib import Path; import sys; "
+        "Path(sys.argv[1]).write_bytes(files('mojum_aquarium').joinpath("
+        "'data', 'school_catalog_r01.json').read_bytes())", catalog, cwd=work)
+    catalog_bytes = catalog.read_bytes()
+
+    for section, mode, suffix, start_tick in (
+            ("visual_arts", "revision", "ppm", 80),
+            ("music", "frozen_control", "json", 120)):
+        target = work / f"school {section} \u0436"
+        produce = ("-I", "-m", "mojum_aquarium.school", "--catalog", catalog,
+                   "--section", section, "--mode", mode,
+                   "--start-tick", start_tick, "--out", target)
+        created = installed_command_result(python, work, *produce)
+        if (created.returncode or created.stderr or json.loads(created.stdout) != {
+                "status": "SYNTHETIC_FIXTURE_ONLY", "visibility": "PRIVATE",
+                "mode": mode, "phase_count": 5,
+        }):
+            raise RuntimeError(f"Installed school producer failed: {created.stderr!r}")
+        before = {path.name: path.read_bytes() for path in target.iterdir()}
+        baseline, revised = f"baseline.{suffix}", f"revised.{suffix}"
+        if (set(before) != {"events.json", baseline, revised}
+                or (before[baseline] == before[revised]) != (mode == "frozen_control")):
+            raise RuntimeError("Installed school output did not match the scripted fixture mode")
+
+        checked = installed_command_result(verifier, work, "--catalog", catalog, "--fixture", target)
+        if (checked.returncode or checked.stderr or json.loads(checked.stdout) != {
+                "schema": "mojum.school-fixture-verification/1",
+                "status": "MATCHES_SCRIPTED_REPLAY", "section_id": section,
+                "mode": mode, "start_tick": start_tick, "file_count": 3,
+                "verified_bytes": sum(map(len, before.values())), "privacy": "PRIVATE",
+                "physical_actuation": False, "trust": "local_integrity_only_not_authenticated",
+        } or {path.name: path.read_bytes() for path in target.iterdir()} != before):
+            raise RuntimeError(f"Installed school verification disagreed: {checked.stderr!r}")
+        repeated = installed_command_result(python, work, *produce)
+        if (repeated.returncode != 2 or repeated.stdout
+                or "school output already exists" not in repeated.stderr
+                or {path.name: path.read_bytes() for path in target.iterdir()} != before
+                or catalog.read_bytes() != catalog_bytes):
+            raise RuntimeError("Installed school fixtures changed on repeated use")
+    print(f"INSTALLED_AQUARIUM_SCHOOL_FIXTURES_OK os={os.name} cases=2 files=6")
+
+
 def check_mobility_audit(audit, aquarium, work):
     """Measure a committed synthetic developmental run without modifying it."""
     journal = work / "mobility \u0436.sqlite3"
@@ -571,6 +617,7 @@ def main():
         checker = scripts / ("mojum-room-check" + executable_suffix)
         mobility = scripts / ("mojum-aquarium-mobility" + executable_suffix)
         rigid_cloth_benchmark = scripts / ("mojum-rigid-cloth-benchmark" + executable_suffix)
+        school_verify = scripts / ("mojum-school-verify" + executable_suffix)
         host = scripts / ("mojum-host.exe" if os.name == "nt" else "mojum-host")
         run(python, "-I", "-m", "pip", "install", "--no-index",
             "--require-hashes", "-r", manifest, cwd=wheels)
@@ -590,6 +637,16 @@ def main():
         print(f"INSTALLED_AQUARIUM_RESTART_OK os={os.name} ticks=5 events=6")
         infant_play = scripts / ("mojum-infant-play" + executable_suffix)
         check_infant_play(infant_play, work)
+        check_school_fixtures(python, school_verify, work)
+        # Reuse the standalone sensory journal's positive cold-replay contracts
+        # against the same installed wheels, including the exact-size graph.
+        run(python, "-I", checkout / "plugins/aquarium/tests/test_sensory_curiosity_lab.py", "-v",
+            "SensoryCuriosityTests.test_installed_cli_split_trace_matches_uninterrupted_and_summary_only",
+            cwd=work)
+        run(python, "-I", checkout / "plugins/aquarium/tests/test_sensory_graph_input.py", "-v",
+            "SensoryGraphInputTests.test_packaged_and_exact_byte_limit_custom_graphs_cold_resume",
+            cwd=work)
+        print(f"INSTALLED_AQUARIUM_SENSORY_RESUME_OK os={os.name} cases=2")
         check_paced_host(host, launcher, inspector, work)
         thermal_test = checkout / "plugins" / "aquarium" / "tests" / "test_world_thermal.py"
         run(python, "-I", thermal_test, "-v", cwd=work)
