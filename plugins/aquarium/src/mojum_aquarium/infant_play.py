@@ -9,12 +9,12 @@ import argparse
 from contextlib import closing
 import copy
 import json
-from importlib.resources import files
+from importlib.resources import as_file, files
 import math
 from pathlib import Path
 
-from mojum_core.graph import validate as validate_graph
-from mojum_compat.noosphere import EMPTY_HEAD, EVENT_SCHEMA, LocalNoosphere, _read_first_event
+from mojum_core.graph import GraphError, load_graph, validate as validate_graph
+from mojum_compat.noosphere import EMPTY_HEAD, EVENT_SCHEMA, LocalNoosphere, NoosphereError, _read_first_event
 from mojum_compat.fixture_tick import evaluate_fixture_tick
 from mojum_compat.legacy_sim import PORTS, canonical, digest
 from mojum_compat.world_room import Room, advance, initial_state
@@ -418,9 +418,13 @@ def main():
     args = parser.parse_args()
     if not 0 <= args.ticks <= 1000:
         parser.error("ticks must be within 0..1000")
-    with InfantPlay(
-        args.db, json.loads(args.graph.read_text(encoding="utf-8")),
-    ) as infant:
+    try:
+        with as_file(args.graph) as graph_path:
+            graph = load_graph(graph_path)
+        session = InfantPlay(args.db, graph)
+    except (GraphError, InfantError, NoosphereError) as exc:
+        parser.error(str(exc))
+    with session as infant:
         for _ in range(args.ticks):
             frame = infant.step()
             if args.watch:
