@@ -50,3 +50,40 @@ python docs/cutover-inventory/generate_test_module_inventory.py \
 
 These counts do not measure complete behavior or test execution. They
 are not approval for #1589 or a decision about protected checks.
+
+## Follow-up after #1779
+
+The separate [86c11a5 snapshot](v1-test-module-migration-20261202-86c11a5.tsv)
+uses the same frozen V1 and GENESIS provider. It records 210 same-basename
+paths, four accepted renames, two provider-only paths and 38 paths with no
+listed mechanical match (254 total). The only four classification changes
+from 55e1e8e are new same-basename paths:
+
+| Frozen test basename | Active V2 suite | Accepted PR |
+| --- | --- | --- |
+| `test_development.py` | `plugins/aquarium/tests/test_development.py` | #1773 |
+| `test_optional_integrations.py` | `tests/test_optional_integrations.py` | #1776 |
+| `test_cpu_legion_multihost_capacity.py` | `tests/test_cpu_legion_multihost_capacity.py` | #1778 |
+| `test_rigid_cloth_benchmark.py` | `plugins/aquarium/tests/test_rigid_cloth_benchmark.py` | #1779 |
+
+The frozen `test_cli_batch_budget.py` remains mechanically unmatched.
+Its whole-batch rejection assertions are covered by
+`plugins/aquarium/tests/test_aquarium_cli_budget.py` in
+`test_exact_boundary_then_rejected_batch_preserves_journal`: the CLI
+rejects the over-budget batch with exit 2, the persisted event identities
+and hashes remain unchanged, and the reopened checkpoint and verified
+chain still contain the original three events. The
+[Python 3.13 Habitat job](https://github.com/Garyu-tt/mojum/actions/runs/46910741031/job/143565143039)
+checked out accepted 325b615 and passed the named assertion in the isolated
+installed suite. The test file is byte-identical at 86c11a5. This evidence
+does not change the path classifier or establish the old Aquarium gate.
+
+Reproduce the newer snapshot from the same three Git histories:
+
+```sh
+python docs/cutover-inventory/generate_test_module_inventory.py \
+  --v1 074b14c152c8c5e3291e6e56595255386a751af9 \
+  --candidate 86c11a513c38d4df9b719f82cf0a13dfef4b6c1d \
+  --provider 5d8848103f3e3f11ea6735afb70209b4bce83212 \
+  --check docs/cutover-inventory/v1-test-module-migration-20261202-86c11a5.tsv
+```
