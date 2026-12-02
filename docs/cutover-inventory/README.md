@@ -24,3 +24,11 @@ Of those 257, **256** have at least one changed path whose end state differs fro
 ## Reproduce a row
 
 Fetch main at the frozen revision and the recorded PR head with their histories. Run `git merge-base V1_SHA HEAD_SHA`, then `git diff --no-renames --name-only MERGE_BASE HEAD_SHA`. For each reported path inspect `git ls-tree -r` on the PR head, frozen V1 and pinned V2. Count a match with V2 first, then a V1-only match, then differences from both. The three counts sum to the changed-path count. Use the pinned commits when branch tips move. Tree-equality groups identify identical snapshots across PR numbers; acceptance and closure require a separate review.
+
+## Frozen test-module migration
+
+See [Required CI coverage](REQUIRED_CI_COVERAGE.md) for the pinned migration
+snapshots and reproducible local Git inventory procedure. The
+[5d481cf TSV](v1-test-module-migration-20261202-5d481cf.tsv) and its
+[remaining-path classification](v1-unmatched-test-disposition-20261202-5d481cf.md)
+identify the accepted test paths and remaining migration review.
