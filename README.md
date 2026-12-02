@@ -942,6 +942,31 @@ For a custom virtual timestep, pass the same `--dt-ns` value to habitat creation
 resume, backup export and verification. For example, `--dt-ns 20000000`
 selects 20 ms per tick. The default is 10 ms.
 
+### Replay optional synthetic sensory experiences
+
+The installed Aquarium library includes an opt-in fixture diary for scripted
+taste and water-sip observations. It preserves event order, snapshot integrity
+and revision checks without modeling metabolism or requiring maintenance.
+
+```python
+from mojum_aquarium.optional_consumption import EVENT_SCHEMA, OptionalConsumptionLedger
+
+ledger = OptionalConsumptionLedger("synthetic-fixture")
+ledger.append({
+    "schema": EVENT_SCHEMA, "event_id": "sample-1",
+    "organism_id": "synthetic-fixture", "tick": 1,
+    "kind": "water_sip", "stimulus_id": "water",
+    "flavor": "neutral", "temperature": "cool", "texture": "liquid",
+    "opt_in": True, "source": "scripted_fixture",
+}, ledger.revision)
+restored = OptionalConsumptionLedger.from_snapshot(ledger.snapshot())
+assert restored.frame(1) == ledger.frame(1)
+assert restored.frame(2)["events_this_tick"] == []
+assert restored.frame(2)["deprivation_effect"] is None
+```
+
+All inputs here are synthetic metadata and the diary stays in memory.
+
 ### Measure synthetic PCM frame energy
 
 The installed Aquarium library exposes a bounded, scalar energy measurement
