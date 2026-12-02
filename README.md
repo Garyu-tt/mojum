@@ -387,6 +387,28 @@ assert restore_objects(room, point, saved) == items
 This standalone synthetic fixture uses metre coordinates and does not add
 object events to Aquarium's persistent journal.
 
+### Sample an ambient thermal field in a synthetic room
+
+This standalone diagnostic samples a virtual room gradient at integer
+millimetre coordinates. It checks the current room revision and, if configured,
+uses the room's logical tick for a periodic offset. It does not read a physical
+sensor or change movement, simulated body state, or the Aquarium journal.
+
+```python
+from mojum_compat.world_room import Room, initial_state
+from mojum_aquarium.world_thermal import ThermalProfile, observe_thermal_field
+
+room = Room(4, 3)
+state = initial_state(room, 0.5, 0.5)
+report = observe_thermal_field(
+    room, state, tick=state.tick, expected_revision=state.revision,
+    profile=ThermalProfile(base_millic=20_000, gradient_x_millic_per_m=1500),
+    points_mm=[(0, 0), (1000, 500)],
+)
+assert report["samples"][1]["temperature_millic"] == 21_500
+assert not report["physical_sensor"]
+```
+
 ### Inspect a journal before resuming
 
 If the host is interrupted or reports a storage error, inspect the existing
