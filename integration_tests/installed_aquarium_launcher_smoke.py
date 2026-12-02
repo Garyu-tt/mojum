@@ -48,6 +48,30 @@ def installed_command_result(launcher, work, *options):
     )
 
 
+def check_mobility_audit(audit, aquarium, work):
+    """Measure a committed synthetic developmental run without modifying it."""
+    journal = work / "mobility \u0436.sqlite3"
+    saved = checkpoint(aquarium, work, journal, 5, "--motor-mode", "developmental_fixture")
+    before = journal.read_bytes()
+    commands = ("--db", journal, "--expected-head", saved["journal_head"])
+    result = installed_command_result(audit, work, *commands)
+    if result.returncode or result.stderr:
+        raise RuntimeError(f"Installed mobility audit failed: {result.stderr!r}")
+    report = json.loads(result.stdout)
+    if (report["schema"] != "mojum.aquarium.mobility-audit/1"
+            or report["journal_head"] != saved["journal_head"]
+            or (report["frames"], report["events"]) != (5, 6)
+            or report["rest_actions"] + report["move_actions"] != 5
+            or report["blocked_attempts"] + report["successful_moves"] != report["move_actions"]
+            or report["integrity"] != "chain-and-independent-head-checked"
+            or journal.read_bytes() != before):
+        raise RuntimeError("Installed mobility report disagrees with committed history")
+    rejected = installed_command_result(audit, work, "--db", journal, "--expected-head", "0" * 64)
+    if rejected.returncode != 2 or rejected.stdout or journal.read_bytes() != before:
+        raise RuntimeError("Installed mobility audit accepted an incorrect journal anchor")
+    print(f"INSTALLED_AQUARIUM_MOBILITY_OK os={os.name} frames=5 events=6")
+
+
 def check_journal_inspection(inspector, work, journal, head):
     """The installed read-only launcher identifies the recoverable journal."""
     original = journal.read_bytes()
@@ -437,6 +461,7 @@ def main():
         viewer = scripts / ("mojum-aquarium-viewer" + executable_suffix)
         designer = scripts / ("mojum-room-designer" + executable_suffix)
         checker = scripts / ("mojum-room-check" + executable_suffix)
+        mobility = scripts / ("mojum-aquarium-mobility" + executable_suffix)
         host = scripts / ("mojum-host.exe" if os.name == "nt" else "mojum-host")
         run(python, "-I", "-m", "pip", "install", "--no-index",
             "--require-hashes", "-r", manifest, cwd=wheels)
@@ -487,6 +512,7 @@ def main():
         check_backup_trace(backup_launcher, trace_launcher, launcher, work, journal, resumed)
         check_offline_assets(designer, viewer, work, checkout, from_artifact=options.wheelhouse is not None)
         check_authored_room(checker, host, launcher, work)
+        check_mobility_audit(mobility, launcher, work)
 
         if options.real_viewer:
             browser_smoke = checkout / "plugins/aquarium/tests/smoke_real_chromium_viewer.py"

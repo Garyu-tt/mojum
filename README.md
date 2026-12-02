@@ -303,6 +303,24 @@ its current frame count may be higher than the last successful receipt. The
 host still replays the full journal against the original profile before appending.
 On Windows, the same inspector is `.venv-habitat\Scripts\mojum-aquarium-inspect.exe`.
 
+### Audit committed point-room mobility
+
+For an existing `developmental_fixture` journal, the read-only mobility audit
+reports measured moves, blocked attempts, rest streaks, distinct positions and
+path length. It verifies the stored chain and, when provided, an independently
+saved head from the journal's checkpoint.
+
+```sh
+.venv-habitat/bin/mojum-aquarium --db motor.sqlite --motor-mode developmental_fixture --ticks 40
+.venv-habitat/bin/mojum-aquarium-mobility --db motor.sqlite --expected-head "$MOTOR_HEAD"
+```
+
+Set `MOTOR_HEAD` to the `journal_head` returned by the first command. The audit
+checks measured position transitions and emits only aggregate mobility metrics.
+It is a synthetic point-room diagnostic, with full deterministic replay still
+performed by Aquarium when reopening the journal. On Windows the installed
+tool is `.venv-habitat\Scripts\mojum-aquarium-mobility.exe`.
+
 ### Inspect and update the simulated GENESIS ledger
 
 For an existing scripted habitat, read the ledger status with the Aquarium
