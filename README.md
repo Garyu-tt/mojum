@@ -700,6 +700,15 @@ print([(intent.joint, intent.target) for intent in intents])
 Targets are expressed in radians. To resume at tick 2, pass the same profile and
 snapshot to `BilateralCPG.from_snapshot`.
 
+### Solve a planar two-link fixture
+
+After installing the Core wheel, run
+`mojum-planar-kinematics --link1-m 0.7 --link2-m 0.4 --x-m 0.8 --y-m 0.5`.
+The JSON report gives the elbow-up and elbow-down solutions in radians, their
+achieved positions, and their residuals in metres. An unreachable target
+returns an empty solution list with `reachable` set to `false`. The Python API
+in `mojum_compat.planar_kinematics_reference` also accepts joint limits.
+
 ### Audit offline synthetic joint samples
 
 The installed Aquarium library includes two standalone checks for caller-supplied
