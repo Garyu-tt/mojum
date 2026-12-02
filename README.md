@@ -297,6 +297,26 @@ report = observe_temperature(
 assert report.observations[0].temperature_milli_c == 30_000
 ```
 
+### Validate a synthetic virtual-body observation
+
+The installed validator checks and detaches an explicitly synthetic report.
+The `backend` label is part of the report format; validation does not start
+MuJoCo, verify where the data came from, or drive any hardware.
+
+```python
+from mojum_aquarium.physics_observation import validate_virtual_physics_observation
+
+sample = {
+    "schema": "mojum.virtual-physics-observation/1",
+    "tick": 2, "time_ns": 20_000_000, "backend": "mujoco",
+    "synthetic": True, "physical_contact": False, "physical_actuation": False,
+    "joints": [{"id": "hip.yaw", "position_rad": 0.5, "velocity_rad_s": 0.0}],
+    "virtual_contacts": [],
+}
+validated = validate_virtual_physics_observation(sample)
+assert validated == sample and validated is not sample
+```
+
 ### Run a deterministic point-room episode
 
 Use the Aquarium environment's Python interpreter to evaluate displacement
