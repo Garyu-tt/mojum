@@ -12,6 +12,7 @@ dependencies = ["mojum-core==2.0.0a0", "mojum-genesis-ledger==0.1.0"]
 
 [project.scripts]
 mojum-aquarium = "mojum_aquarium.aquarium:main"
+mojum-aquarium-inspect = "mojum_aquarium.aquarium_wire:main"
 mojum-host = "mojum_aquarium.portable_host:cli"
 
 [tool.setuptools.package-data]

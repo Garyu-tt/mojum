@@ -239,6 +239,33 @@ journal head and stops between ticks on SIGTERM. Wall pacing is independent of
 `--dt-ns` (10 ms by default). Keep the same virtual clock and original profile
 on restart; pass `--expected-head` from the last receipt to anchor continuation.
 
+### Inspect a journal before resuming
+
+If the host is interrupted or reports a storage error, inspect the existing
+journal after the writer has released it. The installed read-only inspector
+reports the committed frame count, event count, policy and journal head without
+requiring the original graph or seed files.
+
+```sh
+.venv-habitat/bin/mojum-aquarium-inspect --db paced.sqlite
+.venv-habitat/bin/mojum-aquarium-inspect --db paced.sqlite --expected-head "$JOURNAL_HEAD"
+.venv-habitat/bin/mojum-aquarium-inspect --list-policies
+```
+
+The second command verifies an independently saved head. An inspection without
+that argument checks the stored chain but cannot establish independent history
+authenticity. After reviewing the latest committed local head, retain the original
+runtime profile and use the head as the anchor for deterministic continuation:
+
+```sh
+.venv-habitat/bin/mojum-host --db paced.sqlite --ticks 5 --interval-ms 20 --expected-head "$JOURNAL_HEAD"
+```
+
+If an interrupted session committed a prefix without returning a receipt,
+its current frame count may be higher than the last successful receipt. The
+host still replays the full journal against the original profile before appending.
+On Windows, the same inspector is `.venv-habitat\Scripts\mojum-aquarium-inspect.exe`.
+
 ### Inspect and update the simulated GENESIS ledger
 
 For an existing scripted habitat, read the ledger status with the Aquarium

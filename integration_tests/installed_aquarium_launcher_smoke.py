@@ -39,7 +39,47 @@ def checkpoint(launcher, workspace, journal, ticks, *options):
     return json.loads(result.stdout)
 
 
-def check_paced_host(host, aquarium, work):
+def inspector_result(inspector, work, *options):
+    env = {key: value for key, value in os.environ.items()
+           if key.upper() not in {"PYTHONHOME", "PYTHONPATH"}}
+    return subprocess.run(
+        [str(inspector), *map(str, options)], cwd=work, capture_output=True,
+        encoding="utf-8", env=env, timeout=60,
+    )
+
+
+def check_journal_inspection(inspector, work, journal, head):
+    """The installed read-only launcher identifies the recoverable journal."""
+    original = journal.read_bytes()
+    listing = inspector_result(inspector, work, "--list-policies")
+    if listing.returncode or listing.stderr:
+        raise RuntimeError(f"Installed inspector could not list policies: {listing.stderr}")
+    catalog = json.loads(listing.stdout)
+    ids = {item["inspection_id"] for item in catalog["identities"]}
+    if (catalog["schema"] != "mojum.aquarium.policy-identities/1"
+            or not {"motor_play_v1", "scripted_v1"} <= ids):
+        raise RuntimeError("Installed inspector did not list the supported journal policies")
+
+    for anchor, integrity in (((), "chain-checked-not-authenticated"),
+                              (("--expected-head", head), "chain-and-independent-head-checked")):
+        result = inspector_result(inspector, work, "--db", journal, *anchor)
+        if result.returncode or result.stderr:
+            raise RuntimeError(f"Installed inspector failed after the host lock: {result.stderr}")
+        report = json.loads(result.stdout)
+        if report != {
+                "schema": "mojum.aquarium.wire-inspection/1", "format": "motor_play_v1",
+                "state_schema": "mojum.developmental.motor-play/1",
+                "temporal_schema": "mojum.temporal.motor-play-range/1",
+                "frames": 2, "events": 3, "journal_head": head, "integrity": integrity,
+        }:
+            raise RuntimeError("Installed inspector returned incorrect recovery metadata")
+    if journal.read_bytes() != original:
+        raise RuntimeError("Journal inspection modified the committed SQLite file")
+    print(f"INSTALLED_AQUARIUM_INSPECT_OK os={os.name} tick=2 events=3")
+    return report["journal_head"]
+
+
+def check_paced_host(host, aquarium, inspector, work):
     """Check the installed host launcher and Aquarium's shared journal format."""
     journal = work / "paced restart \u0436.sqlite3"
     control = work / "paced control.sqlite3"
@@ -61,7 +101,8 @@ def check_paced_host(host, aquarium, work):
         raise RuntimeError("A failed paced continuation changed the committed checkpoint")
     print(f"INSTALLED_PACED_HOST_LOCK_OK os={os.name} tick=2 events=3")
 
-    resumed = checkpoint(host, work, journal, 3, *host_options, *anchor)
+    inspected_head = check_journal_inspection(inspector, work, journal, first["journal_head"])
+    resumed = checkpoint(host, work, journal, 3, *host_options, "--expected-head", inspected_head)
     direct = checkpoint(host, work, control, 5, *host_options)
     for status, start, end in ((first, 0, 2), (resumed, 2, 5), (direct, 0, 5)):
         if ((status["start_tick"], status["end_tick"], status["committed_ticks"],
@@ -87,6 +128,10 @@ def check_paced_host(host, aquarium, work):
                             "--expected-head", first["journal_head"])
     if stale.returncode != 2 or stale.stdout:
         raise RuntimeError("The installed host did not reject the stale anchor")
+    rejected_inspection = inspector_result(inspector, work, "--db", journal, *anchor)
+    if (rejected_inspection.returncode != 2 or rejected_inspection.stdout
+            or "independent external anchor" not in rejected_inspection.stderr):
+        raise RuntimeError("Installed inspector accepted a stale anchor")
     if saved != checkpoint(aquarium, work, journal, 0, *replay_options,
                            "--expected-head", resumed["journal_head"]):
         raise RuntimeError("Rejected paced continuation changed committed history")
@@ -376,6 +421,7 @@ def main():
         scripts = habitat / ("Scripts" if os.name == "nt" else "bin")
         python = scripts / ("python.exe" if os.name == "nt" else "python")
         launcher = scripts / ("mojum-aquarium.exe" if os.name == "nt" else "mojum-aquarium")
+        inspector = scripts / ("mojum-aquarium-inspect.exe" if os.name == "nt" else "mojum-aquarium-inspect")
         host = scripts / ("mojum-host.exe" if os.name == "nt" else "mojum-host")
         run(python, "-I", "-m", "pip", "install", "--no-index",
             "--require-hashes", "-r", manifest, cwd=wheels)
@@ -392,7 +438,7 @@ def main():
         if checkpoint(launcher, work, journal, 0, "--expected-head", resumed["journal_head"]) != resumed:
             raise RuntimeError("Zero-tick reopen changed the expected checkpoint")
         print(f"INSTALLED_AQUARIUM_RESTART_OK os={os.name} ticks=5 events=6")
-        check_paced_host(host, launcher, work)
+        check_paced_host(host, launcher, inspector, work)
 
         # Exercise the installed transfer's platform-specific publication
         # path with short synthetic v2B journals, without external fixtures.
