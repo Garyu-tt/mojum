@@ -265,26 +265,47 @@ class TransferDestinationSidecarTests(unittest.TestCase):
             self.assertEqual(reopened.checkpoint()["journal_head"], result["destination_head"])
         self.assert_source_unchanged()
 
-    def test_cli_validates_regular_json_inputs_before_conversion(self):
+    def assert_input_rejected(self, path, option, diagnostic="TRANSFER ABORTED"):
         target = self.root / "invalid-input.sqlite3"
+        for module in ("migration_v2a_v2b", "migration_v2b_v3"):
+            with self.subTest(module=module, option=option):
+                genome = path if option == "--genome" else DATA / "genesis_seed.json"
+                graph = path if option == "--graph" else DATA / "first_loop.json"
+                result = subprocess.run(
+                    [sys.executable, "-I", "-m", "mojum_aquarium." + module,
+                     "--source", str(self.source), "--destination", str(target),
+                     "--genome", str(genome), "--graph", str(graph),
+                     "--expected-source-head", self.head, "--create-new-journal"],
+                    cwd=self.root, capture_output=True, text=True, timeout=5,
+                )
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertEqual(result.stdout, "")
+                self.assertIn("TRANSFER ABORTED", result.stderr)
+                self.assertIn(diagnostic, result.stderr)
+                self.assertFalse(target.exists())
+                self.assert_source_unchanged()
+
+    def test_cli_validates_regular_json_inputs_before_conversion(self):
         invalid = self.root / "invalid.json"
         invalid.write_text("{", encoding="utf-8")
-        for module in ("migration_v2a_v2b", "migration_v2b_v3"):
-            for option in ("--genome", "--graph"):
-                with self.subTest(module=module, option=option):
-                    args = [sys.executable, "-I", "-m", "mojum_aquarium." + module,
-                            "--source", str(self.source), "--destination", str(target),
-                            "--genome", str(DATA / "genesis_seed.json"),
-                            "--graph", str(DATA / "first_loop.json"),
-                            "--expected-source-head", self.head, "--create-new-journal"]
-                    args[args.index(option) + 1] = str(invalid)
-                    result = subprocess.run(args, cwd=self.root, capture_output=True,
-                                            text=True, timeout=30)
-                    self.assertEqual(result.returncode, 1, result.stderr)
-                    self.assertEqual(result.stdout, "")
-                    self.assertIn("TRANSFER ABORTED", result.stderr)
-                    self.assertFalse(target.exists())
-                    self.assert_source_unchanged()
+        self.assert_input_rejected(invalid, "--genome")
+        self.assert_input_rejected(invalid, "--graph")
+
+    def test_cli_rejects_oversized_valid_inputs_before_conversion(self):
+        path = self.root / "padded.json"
+        for option, name, limit, diagnostic in (
+            ("--genome", "genesis_seed.json", 64 * 1024, "64 KiB input limit"),
+            ("--graph", "first_loop.json", 256 * 1024, "256 KiB byte limit"),
+        ):
+            path.write_bytes((DATA / name).read_bytes().ljust(limit + 1, b" "))
+            self.assert_input_rejected(path, option, diagnostic)
+
+    @unittest.skipUnless(os.name == "posix" and hasattr(os, "mkfifo"), "requires POSIX FIFO")
+    def test_cli_rejects_writerless_fifo_before_conversion(self):
+        fifo = self.root / "input.fifo"
+        os.mkfifo(fifo)
+        for option in ("--genome", "--graph"):
+            self.assert_input_rejected(fifo, option, "regular file")
 
     def test_cli_refuses_stale_wal_without_a_success_receipt(self):
         target = self.root / "cli.sqlite3"
