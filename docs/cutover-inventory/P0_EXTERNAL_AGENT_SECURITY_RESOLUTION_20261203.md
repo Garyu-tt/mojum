@@ -28,3 +28,9 @@ unchanged.
 and an installed Core wheel. It rejects reintroduced modules or active product
 documentation and workflow references while proving that retained mesh
 security modules remain importable.
+
+The canonical installed product-scope smoke also includes these three modules,
+so the Core wheel and the installed Aquarium launcher reject all fourteen
+retired development-automation modules on every platform path that executes
+the shared audit. The product-scope catalog test requires exact coverage of
+every retired Python source path.

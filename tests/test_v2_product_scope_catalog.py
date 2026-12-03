@@ -17,6 +17,14 @@ assert SPEC is not None and SPEC.loader is not None
 validator = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(validator)
 
+INSTALLED_SCOPE = ROOT / "integration_tests/installed_product_scope_smoke.py"
+INSTALLED_SCOPE_SPEC = importlib.util.spec_from_file_location(
+    "installed_product_scope_smoke", INSTALLED_SCOPE
+)
+assert INSTALLED_SCOPE_SPEC is not None and INSTALLED_SCOPE_SPEC.loader is not None
+installed_scope = importlib.util.module_from_spec(INSTALLED_SCOPE_SPEC)
+INSTALLED_SCOPE_SPEC.loader.exec_module(installed_scope)
+
 
 def load_catalog() -> dict:
     return json.loads(CATALOG.read_text(encoding="utf-8"))
@@ -33,6 +41,18 @@ class ProductScopeCatalogTests(unittest.TestCase):
             if component["disposition"] == "hold-consumer-review"
         ]
         self.assertEqual(held, [])
+
+    def test_installed_audit_covers_every_retired_python_module(self):
+        catalog = load_catalog()
+        expected = {
+            path.removeprefix("src/").removesuffix(".py").replace("/", ".")
+            for component in catalog["components"]
+            if component["disposition"] == "retire-development-automation"
+            for path in component["transition_paths"]
+            if path.startswith(("src/mojum_compat/", "src/mojum_core/"))
+            and path.endswith(".py")
+        }
+        self.assertEqual(set(installed_scope.RETIRED_MODULES), expected)
 
     def test_transition_complete_accepts_only_declared_removals_and_evidence(self):
         catalog = load_catalog()
