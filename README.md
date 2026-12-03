@@ -698,13 +698,13 @@ records the merge preview commit. For an accepted integration snapshot,
 use the successful push run on `integration/v2-cutover` or `main` for that
 commit.
 
-After extracting the artifact, verify the archives and rebuild the wheels
-with the declared build backend (`setuptools>=77.0.3`) available in your
-Python environment:
+Extract the artifact into a fresh empty directory. Verify the archives and
+rebuild only the two verified 2.0.0a0 archives with the declared build backend
+(`setuptools>=77.0.3`) available in your Python environment:
 
 ```sh
-sha256sum --check SHA256SUMS
-python -m pip wheel --no-index --no-deps --no-build-isolation -w wheels mojum_core-*.tar.gz mojum_aquarium-*.tar.gz
+sha256sum --check SHA256SUMS &&
+python -m pip wheel --no-index --no-deps --no-build-isolation -w wheels mojum_core-2.0.0a0.tar.gz mojum_aquarium-2.0.0a0.tar.gz
 ```
 
 On Windows, verify both archives in PowerShell:
