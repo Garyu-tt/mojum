@@ -69,3 +69,7 @@ remaining product/scope review list from 13 paths to 11.
 The [third retained product-test rename evidence](P0_RETAINED_TEST_RENAMES_20261203_BATCH3.md)
 records the stronger installed Aquarium CLI batch-budget port and reduces the
 remaining product/scope review list from 11 paths to ten.
+
+The [fourth retained product-test rename evidence](P0_RETAINED_TEST_RENAMES_20261203_BATCH4.md)
+records the installed Aquarium sensory-scene export round-trip port and reduces
+the remaining product/scope review list from ten paths to nine.

@@ -13,6 +13,7 @@ from generate_test_module_inventory import (
     RETAINED_PRODUCT_RENAMES,
     RETAINED_PRODUCT_RENAMES_BATCH2,
     RETAINED_PRODUCT_RENAMES_BATCH3,
+    RETAINED_PRODUCT_RENAMES_BATCH4,
     render_inventory,
 )
 
@@ -120,6 +121,38 @@ class InventoryRowsTests(unittest.TestCase):
             self.assertIn(
                 f"{source}\taccepted-rename\t{target}\t{self.candidate_pin}\n".encode(),
                 third_batch,
+            )
+
+    def test_fourth_retained_rename_mode_includes_all_batches(self):
+        retained = {
+            **RETAINED_PRODUCT_RENAMES,
+            **RETAINED_PRODUCT_RENAMES_BATCH2,
+            **RETAINED_PRODUCT_RENAMES_BATCH3,
+            **RETAINED_PRODUCT_RENAMES_BATCH4,
+        }
+        self.v1.extend(retained)
+        self.v2.extend(retained.values())
+        third_batch = render_inventory(
+            self.v1, self.v2, self.provider, self.candidate_pin, self.provider_pin,
+            retain_product_renames_batch3=True,
+        )
+        fourth_batch = render_inventory(
+            self.v1, self.v2, self.provider, self.candidate_pin, self.provider_pin,
+            retain_product_renames_batch4=True,
+        )
+        for source, target in {
+                **RETAINED_PRODUCT_RENAMES,
+                **RETAINED_PRODUCT_RENAMES_BATCH2,
+                **RETAINED_PRODUCT_RENAMES_BATCH3,
+        }.items():
+            expected = f"{source}\taccepted-rename\t{target}\t{self.candidate_pin}\n".encode()
+            self.assertIn(expected, third_batch)
+            self.assertIn(expected, fourth_batch)
+        for source, target in RETAINED_PRODUCT_RENAMES_BATCH4.items():
+            self.assertIn(f"{source}\tno-listed-match\t-\t-\n".encode(), third_batch)
+            self.assertIn(
+                f"{source}\taccepted-rename\t{target}\t{self.candidate_pin}\n".encode(),
+                fourth_batch,
             )
 
     def test_missing_rename_target_fails_even_when_provider_matches(self):
