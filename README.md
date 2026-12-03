@@ -728,26 +728,6 @@ assert verify_placement(proposal, jobs, nodes, local_node_id="local-fixture")
 These budgets are synthetic inputs, not measured capacity. Neither API
 discovers peers, establishes trust, allocates resources, or runs jobs.
 
-### Bound attempts from an authenticated local source
-
-The installed Core limiter applies a fixed window to source IDs that the
-caller has already authenticated. Time comes from the caller's monotonic
-clock.
-
-```python
-from mojum_compat.external_agent_ingress_limit import IngressRateLimiter
-
-limiter = IngressRateLimiter(limit=2, window_ns=10, max_sources=4)
-assert limiter.admit("worker-01", 0).allowed
-assert limiter.admit("worker-01", 1).allowed
-denied = limiter.admit("worker-01", 2)
-assert denied.reason == "rate_limited"
-assert denied.retry_after_ns == 8
-```
-
-The limiter keeps bounded process-local counters. It does not authenticate a
-source, open a server, persist decisions, or grant access.
-
 ### Estimate a local worker budget
 
 The installed Core advisory can estimate how many workers fit within stated
@@ -879,51 +859,6 @@ slot. The command never launches a model server, retries an uncertain request,
 uses generated text as a command, or prints generated content during execution.
 See `docs/GPU_LEGION_FANOUT_R01.md` for task limits, output guarantees and the
 partial-failure contract.
-
-### Authenticate an offline agent heartbeat envelope
-
-The installed Core compatibility package can sign and verify bounded,
-caller-supplied lifecycle metadata without contacting an agent or service.
-
-```python
-from mojum_compat.agent_heartbeat import sign_heartbeat, verify_heartbeat
-
-key = b"example-local-fixture-key-32bytes!"
-envelope = sign_heartbeat(
-    agent_id="worker-01", run_id="run-01", sequence=1, event="heartbeat",
-    issued_at_ns=1_000_000_000, expires_at_ns=11_000_000_000, key=key,
-)
-receipt = verify_heartbeat(envelope, key=key, now_ns=2_000_000_000)
-assert receipt.agent_id == "worker-01"
-assert receipt.sequence == 1
-```
-
-Verification authenticates one canonical envelope and returns metadata without
-the key or signature. It does not prove process liveness, contact a worker,
-persist replay state, or admit a sequence atomically. Callers must store and
-compare `(agent_id, run_id, sequence)` under their own transaction if they need
-replay protection.
-
-### Inspect heartbeat key lifecycle metadata offline
-
-Given caller-supplied activation and retention times, the Core compatibility
-package returns only a key identifier. It never accepts secret key bytes,
-signs an envelope, verifies a signature or manages a live key store.
-
-```python
-from mojum_compat.agent_key_lifecycle import build_keyring, signing_key_id, verification_key_id
-
-ring = build_keyring([
-    {"key_id": "fixture-old", "created_at": 1, "activates_at": 2,
-     "retires_at": 10, "verify_until": 30},
-    {"key_id": "fixture-new", "created_at": 9, "activates_at": 10},
-])
-assert signing_key_id(ring, 10) == "fixture-new"
-assert verification_key_id(ring, "fixture-old", event_time=9, now=20) == "fixture-old"
-```
-
-All identifiers and times in this example are synthetic. A matching identifier
-does not authenticate a key, envelope or agent.
 
 ### Validate a simulated writer handoff
 

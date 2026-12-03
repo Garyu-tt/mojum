@@ -26,6 +26,14 @@ class ProductScopeCatalogTests(unittest.TestCase):
     def test_repository_catalog_matches_current_transition_state(self):
         validator.validate_catalog(ROOT, CATALOG)
 
+    def test_consumer_review_is_fully_resolved(self):
+        catalog = load_catalog()
+        held = [
+            component["id"] for component in catalog["components"]
+            if component["disposition"] == "hold-consumer-review"
+        ]
+        self.assertEqual(held, [])
+
     def test_transition_complete_accepts_only_declared_removals_and_evidence(self):
         catalog = load_catalog()
         with tempfile.TemporaryDirectory() as folder:
@@ -71,6 +79,7 @@ class ProductScopeCatalogTests(unittest.TestCase):
         retired = next(
             component for component in catalog["components"]
             if component["disposition"] == "retire-development-automation"
+            and component["console_scripts"]
         )
         retired["console_scripts"][0]["target"] = "mojum_compat.wrong:main"
         with mock.patch.object(validator, "_scripts", return_value=scripts):

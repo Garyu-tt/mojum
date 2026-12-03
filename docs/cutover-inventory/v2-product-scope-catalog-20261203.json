@@ -62,9 +62,10 @@
     },
     {
       "id": "external-agent-security",
-      "disposition": "hold-consumer-review",
-      "decision": "Preserve bounded heartbeat authentication, key metadata and ingress admission until a named product consumer review resolves their runtime ownership.",
-      "required_paths": [
+      "disposition": "retire-development-automation",
+      "decision": "Retire the Cezar external developer-agent heartbeat, key metadata and ingress slices after the named-consumer review found no active Mojum product-runtime consumer.",
+      "required_paths": [],
+      "transition_paths": [
         "src/mojum_compat/agent_heartbeat.py",
         "src/mojum_compat/agent_key_lifecycle.py",
         "src/mojum_compat/external_agent_ingress_limit.py",
@@ -72,7 +73,6 @@
         "tests/test_agent_key_lifecycle.py",
         "tests/test_external_agent_ingress_limit.py"
       ],
-      "transition_paths": [],
       "post_transition_paths": [],
       "console_scripts": []
     },
@@ -169,6 +169,8 @@
       "decision": "Keep exact retirement inventory and installed-package absence checks as release evidence for the corrected V2 boundary.",
       "required_paths": [
         "docs/V2_DEVELOPMENT_AUTOMATION_RETIREMENT_R01.md",
+        "docs/cutover-inventory/P0_EXTERNAL_AGENT_SECURITY_RESOLUTION_20261203.md",
+        "tests/test_v2_external_agent_scope_retirement.py",
         "tests/test_v2_scope_retirement.py"
       ],
       "transition_paths": [],
