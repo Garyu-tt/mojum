@@ -20,13 +20,14 @@ MAX_PEAK_BYTES = 1_099_511_627_776
 
 def _finite(value: object) -> bool:
     """Admit native finite numbers without rounding an integer on conversion."""
-    if type(value) not in (int, float):
+    value_type = type(value)
+    if value_type is not int and value_type is not float:
         return False
     try:
         number = float(value)
     except (OverflowError, TypeError, ValueError):
         return False
-    return math.isfinite(number) and (type(value) is float or number == value)
+    return math.isfinite(number) and (value_type is float or number == value)
 
 
 def _identifier(value: object, field: str) -> str:
@@ -38,7 +39,7 @@ def _identifier(value: object, field: str) -> str:
 
 
 def _vector(value: object, field: str) -> tuple[float | int, float | int, float | int]:
-    if type(value) not in (tuple, list) or len(value) != 3:
+    if (type(value) is not tuple and type(value) is not list) or len(value) != 3:
         raise ValueError(f"{field} must contain exactly three coordinates")
     if not all(_finite(v) for v in value):
         raise ValueError(f"{field} requires finite native numbers with lossless integer conversion")
@@ -91,7 +92,7 @@ def evaluate_ik_samples(
     rig_revision = _identifier(rig_revision, "rig_revision")
     if type(provenance) is not str or provenance != PROVENANCE:
         raise ValueError("only explicit PUBLIC_SYNTHETIC provenance is accepted")
-    if type(samples) not in (list, tuple) or not 1 <= len(samples) <= MAX_SAMPLES:
+    if (type(samples) is not list and type(samples) is not tuple) or not 1 <= len(samples) <= MAX_SAMPLES:
         raise ValueError("invalid sample collection size")
     if type(joint_limits) is not dict or not 1 <= len(joint_limits) <= MAX_JOINTS:
         raise ValueError("joint_limits must be a bounded non-empty dict")
@@ -105,7 +106,7 @@ def evaluate_ik_samples(
     limits: dict[str, tuple[float | int, float | int]] = {}
     for raw_name, raw_bounds in joint_limits.items():
         name = _identifier(raw_name, "joint id")
-        if type(raw_bounds) not in (tuple, list) or len(raw_bounds) != 2:
+        if (type(raw_bounds) is not tuple and type(raw_bounds) is not list) or len(raw_bounds) != 2:
             raise ValueError("each joint limit must be a lower/upper pair")
         lower, upper = raw_bounds
         if not _finite(lower) or not _finite(upper):
