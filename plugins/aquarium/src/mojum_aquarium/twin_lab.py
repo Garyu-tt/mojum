@@ -4,9 +4,10 @@ from __future__ import annotations
 import argparse
 import copy
 import json
-from importlib.resources import as_file, files
+from importlib.resources import files
 import math
 import os
+import sqlite3
 from pathlib import Path
 
 from .aquarium import Aquarium, AquariumError, KINDS, MAX_REPLAY_EVENTS, _movement
@@ -14,6 +15,7 @@ from mojum.genesis import sha256, validate_seed
 from mojum_core.graph import load_graph, validate as validate_graph
 from mojum_compat.legacy_sim import PORTS
 from .cli_seed import load_seed_file
+from .cli_storage import journal_is_locked
 
 RECEIPT_SCHEMA = "mojum.twin-lab.synthetic-receipt/1"
 
@@ -173,15 +175,18 @@ def main():
     args = parser.parse_args()
     try:
         template = load_seed_file(args.genome)
-        with as_file(args.graph) as graph_path:
-            graph = load_graph(graph_path)
+        graph = load_graph(args.graph)
         if args.command == "pair":
             result = create_pair(args.left_db, args.right_db, args.left_id,
                                  args.right_id, template, graph)
         else:
             result = mentor_steps(args.db, args.agent_id, template, graph,
                                   ticks=args.ticks, dx=args.dx, dy=args.dy)
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, sqlite3.Error) as exc:
+        if journal_is_locked(exc):
+            parser.exit(1, f"{parser.prog}: SQLite journal database is busy or locked\n")
+        if isinstance(exc, sqlite3.Error):
+            parser.exit(1, f"{parser.prog}: cannot access SQLite journal: {exc}\n")
         parser.error(str(exc))
     # Keep committed receipts writable even on a narrow stdout encoding.
     print(json.dumps(result, indent=2, ensure_ascii=True, allow_nan=False))

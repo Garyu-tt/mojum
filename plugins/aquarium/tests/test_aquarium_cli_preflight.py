@@ -1,7 +1,8 @@
 """Aquarium CLI rejects invalid input and reports recoverable journal errors."""
 
-from contextlib import closing
+from contextlib import closing, redirect_stdout
 from importlib.resources import files
+from io import StringIO
 import json
 import os
 from pathlib import Path
@@ -10,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 
 from mojum_aquarium.cli_seed import MAX_SEED_BYTES, load_seed_file
@@ -192,6 +194,35 @@ class AquariumCliPreflightTests(unittest.TestCase):
             bundle.writestr("genesis_seed.json", resource.read_bytes())
         with zipfile.ZipFile(archive) as bundle:
             self.assertEqual(load_seed_file(zipfile.Path(bundle, "genesis_seed.json")), expected)
+
+    def test_labs_boot_from_zip_resources_without_a_temp_directory(self):
+        from mojum_aquarium import infant_play, sensory_curiosity_lab, twin_lab
+
+        data = files("mojum_aquarium").joinpath("data")
+        archive = self.db.with_name("lab-inputs.zip")
+        with zipfile.ZipFile(archive, "w") as bundle:
+            for name in ("first_loop.json", "genesis_seed.json"):
+                bundle.writestr("data/" + name, data.joinpath(name).read_bytes())
+
+        left, right = self.db.with_name("left.db"), self.db.with_name("right.db")
+        sensory = self.db.with_name("sensory.db")
+        cases = (
+            (infant_play, ["--db", str(self.db), "--ticks", "1"], [self.db]),
+            (sensory_curiosity_lab, ["--db", str(sensory), "--ticks", "1"], [sensory]),
+            (twin_lab, ["pair", "--left-db", str(left), "--right-db", str(right),
+                        "--left-id", "left", "--right-id", "right"], [left, right]),
+        )
+        with zipfile.ZipFile(archive) as bundle:
+            for module, args, journals in cases:
+                with self.subTest(module=module.__name__), patch.object(
+                    module, "files", return_value=zipfile.Path(bundle)
+                ), patch.object(sys, "argv", [module.__name__, *args]), patch.object(
+                    tempfile, "tempdir", str(self.db.parent / "missing-temp")
+                ), redirect_stdout(StringIO()) as output:
+                    module.main()
+                    self.assertIsInstance(json.loads(output.getvalue()), dict)
+                    for journal in journals:
+                        self.assertTrue(journal.is_file())
 
     def test_busy_journal_reports_storage_error_and_can_resume(self):
         first = self.run_cli(1)
