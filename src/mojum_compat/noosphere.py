@@ -172,6 +172,15 @@ def _require_empty_schema(db):
         raise NoosphereError("refusing to initialize an unrelated SQLite database")
 
 
+def _require_events_table(db):
+    # A newly initialized journal creates metadata and events in one
+    # transaction. Recreating only events would silently reset its history.
+    if not db.execute(
+        "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='events' COLLATE NOCASE"
+    ).fetchone():
+        raise NoosphereError("journal events table is missing")
+
+
 def _check_writable_owner(db, agent_id):
     if db.execute(
         "SELECT 1 FROM sqlite_schema "
@@ -180,12 +189,7 @@ def _check_writable_owner(db, agent_id):
         saved = dict(db.execute("SELECT k,v FROM metadata"))
         if saved != {"schema": STORE_SCHEMA, "owner": agent_id}:
             raise NoosphereError("database schema or agent owner does not match")
-        # A newly initialized journal creates metadata and events in one
-        # transaction. Recreating only events would silently reset its history.
-        if not db.execute(
-            "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='events' COLLATE NOCASE"
-        ).fetchone():
-            raise NoosphereError("journal events table is missing")
+        _require_events_table(db)
     else:
         _require_empty_schema(db)
 
@@ -317,6 +321,7 @@ class LocalNoosphere:
                 saved = dict(self._db.execute("SELECT k,v FROM metadata"))
                 if saved != {"schema": STORE_SCHEMA, "owner": self.agent_id}:
                     raise NoosphereError("read-only journal owner or schema mismatch")
+                _require_events_table(self._db)
             else:
                 # Reject existing unowned schemas before any persistent
                 # initialization; _setup repeats admission in its transaction.
