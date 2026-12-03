@@ -32,6 +32,20 @@ python tools/package_room_designer.py --check
 python -m unittest discover -s tests -p test_room_designer_source_build.py -v
 ```
 
-Both builder modes are read-only. The installed Aquarium export remains a
-separate capability. The historic source-builder publication contract and
-the remaining frozen test inventory entry remain subject to separate review.
+The stdout and `--check` modes are read-only. To publish the generated HTML to
+a new standalone file in an existing directory, run:
+
+```sh
+python tools/package_room_designer.py --out room.html
+```
+
+The output filename must have an `.html` extension (case-insensitive). The
+builder publishes a complete file, refuses an existing destination, and uses
+owner-only permissions on POSIX. Its JSON receipt includes the destination,
+byte count, SHA-256 and status `NEW_STANDALONE_OFFLINE_ROOM_DESIGNER_WRITTEN`.
+It also records `privacy: local_file_only_no_journal_created`. The builder
+does not create directories or a journal. `--out` and `--check` are mutually
+exclusive.
+
+The installed Aquarium export remains a separate capability. The remaining
+frozen test inventory entry remains subject to separate review.
