@@ -295,6 +295,8 @@ class LocalNoosphere:
             raise NoosphereError("database path cannot be a symbolic link")
         if path.is_dir():
             raise NoosphereError("database path cannot be a directory")
+        if path.exists() and not path.is_file():
+            raise NoosphereError("database path must be a regular file")
         # Check the normalized filename passed to SQLite: Path removes dot
         # components and trailing separators from aliases such as './:memory:'.
         if not path.name or str(path) == ":memory:":
