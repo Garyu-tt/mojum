@@ -183,7 +183,8 @@ def main():
                                   ticks=args.ticks, dx=args.dx, dy=args.dy)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
-    print(json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False))
+    # Keep committed receipts writable even on a narrow stdout encoding.
+    print(json.dumps(result, indent=2, ensure_ascii=True, allow_nan=False))
 
 
 if __name__ == "__main__":

@@ -5,6 +5,10 @@ The executable wire remains mechanicus.universal-graph/1. The v2 bridge is audit
 
 The initial graph extraction described above predates the current executor and plugin loader. The runnable migration example below uses both. Existing full regression suite remains in legacy. The differential tests here are only a small first slice. Keep legacy sim.py unchanged until effect staging and replay semantics are covered. Registry input is trusted configuration, not a sandbox for executing Python. No claims of runtime isolation or compatibility with all plugins. Independent review and expanded contract tests required before promotion.
 
+Local developer-agent orchestration is outside the V2 product boundary. The
+current retirement inventory and mixed-use review queue are documented in
+[`docs/V2_DEVELOPMENT_AUTOMATION_RETIREMENT_R01.md`](docs/V2_DEVELOPMENT_AUTOMATION_RETIREMENT_R01.md).
+
 ## Run the Core + GENESIS migration example
 
 From this checkout, fetch the pinned plugin once and run the example:
