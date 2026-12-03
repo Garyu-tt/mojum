@@ -1,0 +1,182 @@
+{
+  "schema": "mojum.v2-product-scope-catalog/1",
+  "owner_issue": 1804,
+  "transition_pr": 1807,
+  "base_commit": "e22357e03b6c4055b38cc2e481e3a9e09b140960",
+  "components": [
+    {
+      "id": "local-resource-capacity",
+      "disposition": "retain-product-runtime",
+      "decision": "Keep the read-only local cgroup capacity diagnostic as a bounded product runtime preflight.",
+      "required_paths": [
+        "src/mojum_compat/cpu_legion_capacity.py",
+        "tests/test_cpu_legion_capacity.py"
+      ],
+      "transition_paths": [],
+      "post_transition_paths": [],
+      "console_scripts": [
+        {
+          "name": "mojum-local-capacity",
+          "target": "mojum_compat.cpu_legion_capacity:main",
+          "phase": "required"
+        }
+      ]
+    },
+    {
+      "id": "gpu-model-diagnostics",
+      "disposition": "retain-product-runtime",
+      "decision": "Keep read-only placement, artifact integrity and loopback inference diagnostics for product model operation.",
+      "required_paths": [
+        "docs/GPU_LEGION_CAPPED_PLACEMENT_R01.md",
+        "docs/GPU_LEGION_LOOPBACK_CANARY_R01.md",
+        "examples/gpu_legion_7xp106.synthetic.json",
+        "integration_tests/installed_gpu_canary_smoke.py",
+        "integration_tests/installed_gpu_placement_smoke.py",
+        "src/mojum_compat/gpu_legion_artifact_check.py",
+        "src/mojum_compat/gpu_legion_canary.py",
+        "src/mojum_compat/gpu_legion_plan.py",
+        "tests/test_gpu_legion_artifact_check.py",
+        "tests/test_gpu_legion_canary.py",
+        "tests/test_gpu_legion_capped_placement.py",
+        "tests/test_gpu_legion_plan.py"
+      ],
+      "transition_paths": [],
+      "post_transition_paths": [],
+      "console_scripts": [
+        {
+          "name": "mojum-gpu-artifact-check",
+          "target": "mojum_compat.gpu_legion_artifact_check:main",
+          "phase": "required"
+        },
+        {
+          "name": "mojum-gpu-canary",
+          "target": "mojum_compat.gpu_legion_canary:main",
+          "phase": "required"
+        },
+        {
+          "name": "mojum-gpu-placement",
+          "target": "mojum_compat.gpu_legion_plan:main",
+          "phase": "required"
+        }
+      ]
+    },
+    {
+      "id": "external-agent-security",
+      "disposition": "hold-consumer-review",
+      "decision": "Preserve bounded heartbeat authentication, key metadata and ingress admission until a named product consumer review resolves their runtime ownership.",
+      "required_paths": [
+        "src/mojum_compat/agent_heartbeat.py",
+        "src/mojum_compat/agent_key_lifecycle.py",
+        "src/mojum_compat/external_agent_ingress_limit.py",
+        "tests/test_agent_heartbeat.py",
+        "tests/test_agent_key_lifecycle.py",
+        "tests/test_external_agent_ingress_limit.py"
+      ],
+      "transition_paths": [],
+      "post_transition_paths": [],
+      "console_scripts": []
+    },
+    {
+      "id": "mesh-runtime-infrastructure",
+      "disposition": "retain-product-runtime",
+      "decision": "Keep mesh contracts, fencing, placement verification and NATS delivery as shared product runtime infrastructure.",
+      "required_paths": [
+        "src/mojum_compat/fencing.py",
+        "src/mojum_compat/mesh_contract.py",
+        "src/mojum_compat/nats_delivery_contract.py",
+        "src/mojum_compat/placement.py",
+        "src/mojum_compat/placement_verify.py",
+        "tests/test_fencing.py",
+        "tests/test_mesh_contract.py",
+        "tests/test_nats_delivery_contract.py",
+        "tests/test_placement.py",
+        "tests/test_placement_record_recheck.py",
+        "tests/test_placement_verify.py"
+      ],
+      "transition_paths": [],
+      "post_transition_paths": [],
+      "console_scripts": []
+    },
+    {
+      "id": "development-agent-orchestration",
+      "disposition": "retire-development-automation",
+      "decision": "Remove local developer-worker, PR triage, QA supervision and merge evaluation surfaces under owner issue 1804 and transition PR 1807.",
+      "required_paths": [],
+      "transition_paths": [
+        "docs/CPU_LEGION_MULTIHOST_CAPACITY_R01.md",
+        "docs/GPU_LEGION_FANOUT_R01.md",
+        "examples/cpu_legion_inventory.example.json",
+        "integration_tests/installed_gpu_fanout_smoke.py",
+        "integration_tests/installed_spartan_inflight_audit_smoke.py",
+        "src/mojum_compat/cpu_legion_multihost_capacity.py",
+        "src/mojum_compat/gpu_legion_fanout.py",
+        "src/mojum_compat/independent_review_gate.py",
+        "src/mojum_compat/pr_queue_triage.py",
+        "src/mojum_compat/qa_ci_evidence.py",
+        "src/mojum_compat/qa_lifecycle.py",
+        "src/mojum_compat/qa_pr_snapshot.py",
+        "src/mojum_compat/qa_runnable_selection.py",
+        "src/mojum_compat/qa_work_queue.py",
+        "src/mojum_compat/spartan_inflight_audit.py",
+        "src/mojum_core/merge_gate.py",
+        "tests/test_cpu_legion_multihost_capacity.py",
+        "tests/test_gpu_legion_fanout.py",
+        "tests/test_independent_review_gate.py",
+        "tests/test_merge_gate.py",
+        "tests/test_merge_gate_aliases.py",
+        "tests/test_merge_gate_hybrid_state.py",
+        "tests/test_merge_gate_snapshot_input.py",
+        "tests/test_pr_queue_triage.py",
+        "tests/test_qa_ci_evidence.py",
+        "tests/test_qa_lifecycle.py",
+        "tests/test_qa_pr_snapshot.py",
+        "tests/test_qa_runnable_selection.py",
+        "tests/test_qa_work_queue.py",
+        "tests/test_spartan_inflight_audit.py"
+      ],
+      "post_transition_paths": [],
+      "console_scripts": [
+        {
+          "name": "mojum-gpu-fanout",
+          "target": "mojum_compat.gpu_legion_fanout:main",
+          "phase": "transition"
+        },
+        {
+          "name": "mojum-merge-gate",
+          "target": "mojum_core.merge_gate:main",
+          "phase": "transition"
+        },
+        {
+          "name": "mojum-multihost-capacity",
+          "target": "mojum_compat.cpu_legion_multihost_capacity:main",
+          "phase": "transition"
+        },
+        {
+          "name": "mojum-pr-queue-triage",
+          "target": "mojum_compat.pr_queue_triage:main",
+          "phase": "transition"
+        },
+        {
+          "name": "mojum-spartan-inflight-audit",
+          "target": "mojum_compat.spartan_inflight_audit:main",
+          "phase": "transition"
+        }
+      ]
+    },
+    {
+      "id": "scope-retirement-evidence",
+      "disposition": "retain-product-evidence",
+      "decision": "Keep exact retirement inventory and installed-package absence checks as release evidence for the corrected V2 boundary.",
+      "required_paths": [
+        "docs/V2_DEVELOPMENT_AUTOMATION_RETIREMENT_R01.md",
+        "tests/test_v2_scope_retirement.py"
+      ],
+      "transition_paths": [],
+      "post_transition_paths": [
+        "docs/cutover-inventory/P0_DEVELOPMENT_AUTOMATION_RETIREMENT_20261203.md",
+        "integration_tests/installed_product_scope_smoke.py"
+      ],
+      "console_scripts": []
+    }
+  ]
+}
