@@ -50,6 +50,16 @@ class NoosphereOwnerPreflightTests(unittest.TestCase):
         with LocalNoosphere(self.path, OWNER, read_only=True) as journal:
             self.assertEqual(journal.verify_chain(external_expected_head=self.head)["count"], 1)
 
+    def test_read_only_open_rejects_missing_event_table(self):
+        with closing(sqlite3.connect(self.path)) as db:
+            db.execute("DROP TABLE events")
+        original = self.path.read_bytes()
+        with self.assertRaisesRegex(NoosphereError, "events table is missing"):
+            with LocalNoosphere(self.path, OWNER, read_only=True):
+                pass
+        self.assertEqual(self.path.read_bytes(), original)
+        self.assertEqual(set(self.path.parent.iterdir()), {self.path})
+
     def test_corrupt_schema_rejected_before_wal_and_permission_changes(self):
         with closing(sqlite3.connect(self.path)) as db:
             db.execute("UPDATE metadata SET v = ? WHERE k = 'schema'", ("invalid-fixture-schema",))
