@@ -50,6 +50,11 @@ class InstallableAquariumTests(unittest.TestCase):
                 observer = DATA.joinpath(name).read_text(encoding="utf-8")
                 self.assertEqual(hashlib.sha256(observer.encode("utf-8")).hexdigest(), digest)
 
+    def test_packaged_vrm_projector_matches_core_bytes(self):
+        core_projector = files("mojum_compat").joinpath("data", "vrm_pose_projector.mjs")
+        aquarium_projector = DATA.joinpath("vrm_pose_projector.mjs")
+        self.assertEqual(aquarium_projector.read_bytes(), core_projector.read_bytes())
+
     def test_package_metadata_and_console_scripts_are_declared(self):
         contracts = (
             ("mojum-core", "2.0.0a0", set(), {
