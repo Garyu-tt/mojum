@@ -81,7 +81,7 @@ def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return result
 
 
-def _read_input(path: Path) -> bytes:
+def _read_input(path: Path) -> tuple[bytes, os.stat_result]:
     """Admit the opened regular file before a bounded read, including symlinks."""
     if os.name == "posix" and not getattr(os, "O_NONBLOCK", 0):
         raise BenchmarkError("POSIX benchmark input requires O_NONBLOCK")
@@ -90,7 +90,8 @@ def _read_input(path: Path) -> bytes:
         flags = (os.O_RDONLY | getattr(os, "O_NONBLOCK", 0)
                  | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_BINARY", 0))
         descriptor = os.open(path, flags)
-        if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+        input_info = os.fstat(descriptor)
+        if not stat.S_ISREG(input_info.st_mode):
             raise BenchmarkError("benchmark input must be a regular file")
         with os.fdopen(descriptor, "rb") as source:
             descriptor = -1  # The stream now owns and closes the descriptor.
@@ -100,7 +101,7 @@ def _read_input(path: Path) -> bytes:
             os.close(descriptor)
     if len(raw_bytes) > MAX_INPUT_BYTES:
         raise BenchmarkError(f"input exceeds {MAX_INPUT_BYTES} byte limit")
-    return raw_bytes
+    return raw_bytes, input_info
 
 
 def _decode_document(raw_bytes: bytes) -> Any:
@@ -226,11 +227,22 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", type=Path, help="write summary JSON (default: stdout)")
     args = parser.parse_args(argv)
     try:
-        document = _decode_document(_read_input(args.input))
+        raw_bytes, input_info = _read_input(args.input)
+        document = _decode_document(raw_bytes)
         report = summarize(document)
         rendered = json.dumps(report, sort_keys=True, indent=2, allow_nan=False) + "\n"
         if args.output:
-            args.output.write_text(rendered, encoding="utf-8")
+            # Compare the opened files before truncating, including hard-link aliases.
+            def open_output(path, flags):
+                return os.open(path, flags & ~os.O_TRUNC, 0o666)
+
+            with open(args.output, "w", encoding="utf-8", opener=open_output) as output:
+                output_info = os.fstat(output.fileno())
+                if os.path.samestat(input_info, output_info):
+                    raise BenchmarkError("output must differ from the input measurements")
+                if stat.S_ISREG(output_info.st_mode):
+                    output.truncate(0)
+                output.write(rendered)
         else:
             sys.stdout.write(rendered)
     except (OSError, UnicodeError, json.JSONDecodeError, BenchmarkError) as exc:
