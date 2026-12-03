@@ -94,3 +94,28 @@ python docs/cutover-inventory/generate_test_module_inventory.py \
   --retire-development-automation-final --retain-product-renames-batch4 \
   --check docs/cutover-inventory/v1-test-module-migration-p0-final-5f43e7fe2a5552b930c8d08d2de226bf204b6746.tsv
 ```
+
+### Controller raw-wire replay
+
+At candidate `b690ad6c914c439782613387ca152783c0a87793`, frozen
+`tests/test_controller_raw_wire.py` is retained as
+`DevelopmentalBrainContractTests.test_controller_replay_rejects_noncanonical_sqlite_wire`
+in `plugins/aquarium/tests/test_developmental_brain.py`. Both regressions
+corrupt only a disposable SQLite frame while preserving its parsed event and
+committed hash. They prove that non-strict chain verification accepts the
+logical event, strict verification rejects its noncanonical wire bytes, and
+the developmental controller refuses to reopen it. The V2 case strengthens
+the mutation from trailing whitespace to a fully reformatted JSON wire.
+
+Reproduce the updated
+[254-path inventory](v1-test-module-migration-p0-final-b690ad6c914c439782613387ca152783c0a87793.tsv)
+from the repository root:
+
+```sh
+python docs/cutover-inventory/generate_test_module_inventory.py \
+  --v1 074b14c152c8c5e3291e6e56595255386a751af9 \
+  --candidate b690ad6c914c439782613387ca152783c0a87793 \
+  --provider 5d8848103f3e3f11ea6735afb70209b4bce83212 \
+  --retire-development-automation-final --retain-product-renames-batch5 \
+  --check docs/cutover-inventory/v1-test-module-migration-p0-final-b690ad6c914c439782613387ca152783c0a87793.tsv
+```
