@@ -322,6 +322,21 @@ class PortableHostTests(unittest.TestCase):
         self.assertEqual(control.returncode, 0, control.stderr)
         self.assertEqual(json.loads(control.stdout)["journal_head"], continued["journal_head"])
 
+    def test_existing_journal_missing_events_cannot_restart_as_new(self):
+        first = self.invoke("--ticks", "1")
+        self.assertEqual(first.returncode, 0, first.stderr)
+        with closing(sqlite3.connect(self.db)) as db:
+            db.execute("PRAGMA journal_mode=DELETE")
+            db.execute("DROP TABLE events")
+            db.commit()
+        before = self.db.read_bytes()
+        rejected = self.invoke("--ticks", "1")
+        self.assertEqual(rejected.returncode, 2, rejected.stderr)
+        self.assertIn("events table is missing", rejected.stderr)
+        self.assertEqual(rejected.stdout, "")
+        self.assertEqual(self.db.read_bytes(), before)
+        self.assertEqual(set(self.root.iterdir()), {self.db})
+
     def test_locked_journal_reports_storage_error_and_resumes(self):
         first = self.invoke("--ticks", "1")
         self.assertEqual(first.returncode, 0, first.stderr)
