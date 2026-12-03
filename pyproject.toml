@@ -33,7 +33,7 @@ package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["mojum_core", "mojum_compat"]
+include = ["mojum_core", "mojum_compat", "mojum_compat.data"]
 namespaces = false
 
 [tool.setuptools.package-data]
