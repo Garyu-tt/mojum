@@ -705,8 +705,9 @@ journal head, world revision and shadow learner state.
 
 ### Create a custom habitat room
 
-Write the bundled editor to a new `.html` file in an existing directory. The
-immediate parent must be a real directory. Open the file in your browser,
+Write the bundled editor to a new file in an existing directory, preferably
+with an `.html` extension so it opens easily in a browser. The immediate
+parent must be a real directory. Open the file in your browser,
 place the start point and obstacles, then save the draft as `room.json`.
 
 ```sh
