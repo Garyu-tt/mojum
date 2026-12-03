@@ -1,15 +1,23 @@
 import json
 import unittest
+from importlib.resources import files
 from pathlib import Path
+
+from mojum_compat.legacy_sim import LegacySimulation, PORTS
 from mojum_core.executor import Executor, detached
 from unittest.mock import patch
 from threading import Event, Thread
 from mojum_core.graph import GraphError
-from mojum.graph import PORTS
-from mojum.sim import Simulation
 
-ROOT = Path(__file__).resolve().parents[1]
-FIXTURE = json.loads((ROOT/"legacy/examples/first_loop.json").read_text(encoding="utf-8"))
+LEGACY_CHECKOUT = Path(__file__).resolve().parents[1] / "legacy" / "src"
+if LEGACY_CHECKOUT.is_dir():
+    from mojum.sim import Simulation
+else:
+    Simulation = None
+
+FIXTURE = json.loads(
+    files("mojum_compat.data").joinpath("first_loop.json").read_text(encoding="utf-8")
+)
 
 # Legacy domain handlers are test-side composition, never core imports.
 def seed(i,c,t,ns):
@@ -43,7 +51,19 @@ def generic():
 GENERIC_PORTS={"demo.source":({},{"x":"value/1"}),"demo.sink":({"x":"value/1"},{})}
 
 class ExecutorTests(unittest.TestCase):
-    def test_legacy_differential(self):
+    def test_compatibility_adapter_contract(self):
+        old=LegacySimulation(FIXTURE)
+        new=Executor(FIXTURE,ports=PORTS,handlers=HANDLERS)
+        events=[]
+        for _ in range(120):
+            result=new.step()
+            self.assertEqual(result["outputs"],old.step())
+            events.extend(result["effects"])
+        self.assertEqual(events,old.episodes)
+        self.assertEqual(new.tick,old.tick)
+
+    @unittest.skipUnless(Simulation, "frozen V1 reference checkout unavailable")
+    def test_frozen_v1_differential(self):
         old=Simulation(FIXTURE)
         new=Executor(FIXTURE,ports=PORTS,handlers=HANDLERS)
         events=[]
