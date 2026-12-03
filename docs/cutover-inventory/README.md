@@ -38,9 +38,13 @@ pinned snapshot and the controller wire assertion disposition.
 
 The [#1804 P0 development-automation retirement inventory](P0_DEVELOPMENT_AUTOMATION_RETIREMENT_20261203.md)
 records the 2026-12-03 product scope correction, exact retired paths,
-mixed-use review candidates and explicit-scope test inventory procedure.
-Use the revised scope for subsequent release evidence while preserving
-all of the historical pinned snapshots above.
+resolved external-agent consumer review (#1811) and explicit-scope test
+inventory procedure. The [final scoped snapshot](v1-test-module-migration-p0-final-e97f4cd0c7305d8e9fd7552f8c44ae0bb3e01866.tsv)
+classifies 31 of 254 frozen test paths as intentionally retired with no
+remaining test counterparts. The full installed audit covers fourteen
+retired modules and five entry points after #1816. Use the final scope
+for subsequent release evidence while preserving all historical pinned
+snapshots above, including the initial 28-path scoped inventory.
 
 The [first P0 legacy PR dispositions](P0_RETIRED_LEGACY_PR_DISPOSITIONS_20261203.md)
 record ten individually reviewed, closed-unmerged legacy PRs with exact
