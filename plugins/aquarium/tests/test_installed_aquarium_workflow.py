@@ -163,6 +163,53 @@ class InstalledAquariumWorkflowTests(unittest.TestCase):
                 with Aquarium(copy, SEED, GRAPH, read_only=True, **options) as aquarium:
                     self.assertEqual(aquarium.checkpoint(), final)
 
+    def test_pending_genesis_acquisition_survives_independent_cold_copy_restart(self):
+        source, flags, _, born = self.host_fixture(
+            width=5, sensory="toy_probe_v2", neural="shadow", brain="developmental_controller")
+        replay = (*flags, "--sensory-scene", "empty")
+        pending = self.success(self.run_module(
+            "aquarium_genesis", "acquire", "--db", source, *replay,
+            "--expected-head", born["journal_head"], "--event-id", "heartbeat-at-four",
+            "--gene", "heartbeat_bpm", "--delta", 15, "--valid-from-tick", 4,
+            "--source", "synthetic-fixture", "--evidence", "workflow-test"))
+        self.assertEqual((pending["tick"], pending["pending_acquisitions"]), (2, 1))
+        self.quiescent(source)
+        copy = self.root / "pending-copy.sqlite3"
+        receipt = self.success(self.run_module(
+            "aquarium_cold_copy", "export", "--db", source, *replay, "--output", copy))
+        self.assertEqual(receipt["journal_head"], pending["journal_head"])
+        verified = self.success(self.run_module(
+            "aquarium_cold_copy", "verify", "--db", copy, *replay,
+            "--expected-head", pending["journal_head"], "--expected-tick", 2,
+            "--expected-sha256", receipt["db_sha256"]))
+        self.assertEqual(verified["journal_head"], pending["journal_head"])
+
+        def advance(db, head):
+            return self.success(self.run_module(
+                "portable_host", "--db", db, *flags, "--ticks", 1,
+                "--interval-ms", 20, "--expected-head", head))["journal_head"]
+
+        def status(db, head):
+            return self.success(self.run_module(
+                "aquarium_genesis", "status", "--db", db, *replay, "--expected-head", head))
+
+        original = source.read_bytes()
+        head = pending["journal_head"]
+        heads = []
+        for tick, effective in ((3, 0), (4, 1)):
+            head = advance(copy, head)
+            heads.append(head)
+            state = status(copy, head)
+            self.assertEqual((state["tick"], state["effective_acquisitions"],
+                              state["pending_acquisitions"]), (tick, effective, 1 - effective))
+            self.assertEqual(state["genome_revision"], pending["genome_revision"])
+        self.assertEqual(source.read_bytes(), original)
+        self.assertEqual(status(source, pending["journal_head"])["pending_acquisitions"], 1)
+        head = pending["journal_head"]
+        for expected in heads:
+            head = advance(source, head)
+            self.assertEqual(head, expected)
+
     def test_wrong_or_invalid_scene_preserves_authored_journals(self):
         for width in (4, 5):
             with self.subTest(width=width):
