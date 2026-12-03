@@ -17,6 +17,7 @@ from generate_test_module_inventory import (
     RETAINED_PRODUCT_RENAMES_BATCH5,
     RETAINED_PRODUCT_RENAMES_BATCH6,
     RETAINED_PRODUCT_RENAMES_BATCH7,
+    RETAINED_PRODUCT_RENAMES_BATCH8,
     render_inventory,
 )
 
@@ -202,6 +203,29 @@ class InventoryRowsTests(unittest.TestCase):
         self.assertIn(old_row, previous)
         self.assertEqual(current, previous.replace(old_row, new_row))
 
+    def test_room_designer_source_build_adds_final_mapping(self):
+        source = "tests/test_package_room_designer.py"
+        target = "tests/test_room_designer_source_build.py"
+        previous_renames = {
+            **RETAINED_PRODUCT_RENAMES,
+            **RETAINED_PRODUCT_RENAMES_BATCH2,
+            **RETAINED_PRODUCT_RENAMES_BATCH3,
+            **RETAINED_PRODUCT_RENAMES_BATCH4,
+            **RETAINED_PRODUCT_RENAMES_BATCH5,
+            **RETAINED_PRODUCT_RENAMES_BATCH6,
+            **RETAINED_PRODUCT_RENAMES_BATCH7,
+        }
+        args = (self.v1 + list(previous_renames) + [source],
+                self.v2 + list(previous_renames.values()) + [target],
+                self.provider, self.candidate_pin, self.provider_pin)
+        previous = render_inventory(*args, retain_product_renames_batch7=True)
+        current = render_inventory(*args, retain_product_renames_batch8=True)
+        old_row = f"{source}\tno-listed-match\t-\t-\n".encode()
+        new_row = f"{source}\taccepted-rename\t{target}\t{self.candidate_pin}\n".encode()
+        self.assertEqual(RETAINED_PRODUCT_RENAMES_BATCH8, {source: target})
+        self.assertIn(old_row, previous)
+        self.assertEqual(current, previous.replace(old_row, new_row))
+
     def test_missing_rename_target_fails_even_when_provider_matches(self):
         self.v2.remove(ACCEPTED_RENAMES["tests/test_streaming_replay.py"])
         self.provider.append("tests/test_streaming_replay.py")
@@ -359,17 +383,29 @@ class InventoryCliTests(unittest.TestCase):
         self.root = Path(temp.name)
         self.repo = self.root / "candidate repo"
         self.provider_repo = self.root / "provider repo"
+        retained = {
+            **RETAINED_PRODUCT_RENAMES,
+            **RETAINED_PRODUCT_RENAMES_BATCH2,
+            **RETAINED_PRODUCT_RENAMES_BATCH3,
+            **RETAINED_PRODUCT_RENAMES_BATCH4,
+            **RETAINED_PRODUCT_RENAMES_BATCH5,
+            **RETAINED_PRODUCT_RENAMES_BATCH6,
+            **RETAINED_PRODUCT_RENAMES_BATCH7,
+            **RETAINED_PRODUCT_RENAMES_BATCH8,
+        }
         for repo in (self.repo, self.provider_repo):
             repo.mkdir()
             self.git(repo, "init", "-q")
         for path in [*ACCEPTED_RENAMES, "tests/nested/test_same.py", "tests/test_provider.py",
                      "tests/test_absent.py", "tests/test_spartan_worktree.py",
-                     "tests/test_agent_heartbeat.py", "tests/test_cpu_legion.py"]:
+                     "tests/test_agent_heartbeat.py", "tests/test_cpu_legion.py",
+                     *retained]:
             self.write(self.repo, path)
         self.v1 = self.commit(self.repo)
         shutil.rmtree(self.repo / "tests")
         for path in [*ACCEPTED_RENAMES.values(), "integration_tests/test_same.py",
-                     "tests/helper.py", "examples/test_absent.py", "tests/test_ignore.txt"]:
+                     *retained.values(), "tests/helper.py",
+                     "examples/test_absent.py", "tests/test_ignore.txt"]:
             self.write(self.repo, path)
         self.v2 = self.commit(self.repo)
         self.write(self.provider_repo, "tests/test_provider.py")
@@ -474,6 +510,22 @@ class InventoryCliTests(unittest.TestCase):
         saved.write_bytes(combined.stdout)
         self.assertEqual(self.cli(final_flag, flag, "--check", str(saved)).returncode, 0)
         self.assertEqual(self.cli(final_flag, "--check", str(saved)).returncode, 1)
+
+    def test_room_designer_batch8_is_cumulative_and_reproducible(self):
+        previous = self.cli("--retain-product-renames-batch7")
+        final = self.cli("--retain-product-renames-batch8")
+        source = b"tests/test_package_room_designer.py"
+        target = b"tests/test_room_designer_source_build.py"
+        self.assertEqual(previous.returncode, 0, previous.stderr)
+        self.assertEqual(final.returncode, 0, final.stderr)
+        self.assertIn(source + b"\tno-listed-match\t-\t-\n", previous.stdout)
+        self.assertIn(source + b"\taccepted-rename\t" + target + b"\t", final.stdout)
+        saved = self.root / "room-designer-final.tsv"
+        saved.write_bytes(final.stdout)
+        self.assertEqual(self.cli("--retain-product-renames-batch8",
+                                  "--check", str(saved)).returncode, 0)
+        self.assertEqual(self.cli("--retain-product-renames-batch7",
+                                  "--check", str(saved)).returncode, 1)
 
     def test_rejects_non_commit_and_unpinned_revisions(self):
         blob = self.git(self.repo, "rev-parse", f"{self.v2}:tests/helper.py")

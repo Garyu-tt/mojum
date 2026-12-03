@@ -47,5 +47,7 @@ It also records `privacy: local_file_only_no_journal_created`. The builder
 does not create directories or a journal. `--out` and `--check` are mutually
 exclusive.
 
-The installed Aquarium export remains a separate capability. The remaining
-frozen test inventory entry remains subject to separate review.
+The installed Aquarium export remains a separate capability. The final frozen
+test path ownership, observed assertion coverage and remaining source-builder
+parity work are recorded in the
+[room designer test-path evidence](cutover-inventory/P0_ROOM_DESIGNER_SOURCE_BUILD_MIGRATION_20261203.md).
