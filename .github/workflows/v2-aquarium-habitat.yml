@@ -37,6 +37,8 @@ jobs:
           cd "$RUNNER_TEMP/wheels"
           sha256sum *.whl | awk '{print "./" $2 " --hash=sha256:" $1}' > requirements.txt
           python -I "$GITHUB_WORKSPACE/integration_tests/wheelhouse_provenance.py" write . "$GITHUB_SHA"
+          git -C "$GITHUB_WORKSPACE" show "$GITHUB_SHA:integration_tests/wheelhouse_provenance.py" > verify-wheelhouse.py
+          python -I verify-wheelhouse.py verify . "$GITHUB_SHA"
           "$RUNNER_TEMP/habitat/bin/python" -m pip install --no-index --require-hashes -r requirements.txt
           "$RUNNER_TEMP/habitat/bin/python" -m pip check
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/integration_tests/installed_console_entrypoints_smoke.py" "$GITHUB_WORKSPACE/pyproject.toml"
@@ -334,6 +336,7 @@ jobs:
             ${{ runner.temp }}/wheels/*.whl
             ${{ runner.temp }}/wheels/requirements.txt
             ${{ runner.temp }}/wheels/WHEELHOUSE.json
+            ${{ runner.temp }}/wheels/verify-wheelhouse.py
           if-no-files-found: error
           retention-days: 14
   windows-wheelhouse-replay:
@@ -352,6 +355,18 @@ jobs:
           name: mojum-aquarium-wheels-${{ github.sha }}
           path: downloaded-wheelhouse
       - name: Verify the downloaded wheelhouse provenance
-        run: python -I integration_tests/wheelhouse_provenance.py verify downloaded-wheelhouse $env:GITHUB_SHA
+        run: |
+          python -I integration_tests/wheelhouse_provenance.py verify downloaded-wheelhouse $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Downloaded wheelhouse provenance verification failed.' }
+          # Compare committed bytes rather than the Windows checkout's line endings.
+          python -I -c "from pathlib import Path; import os, subprocess, sys; sys.exit(0 if Path('downloaded-wheelhouse/verify-wheelhouse.py').read_bytes() == subprocess.check_output(['git', 'show', os.environ['GITHUB_SHA'] + ':integration_tests/wheelhouse_provenance.py']) else 'Published wheelhouse verifier differs from the checked-out revision.')"
+          if ($LASTEXITCODE -ne 0) { throw 'Downloaded wheelhouse verifier comparison failed.' }
+          Push-Location downloaded-wheelhouse
+          try {
+              python -I verify-wheelhouse.py verify . $env:GITHUB_SHA
+              if ($LASTEXITCODE -ne 0) { throw 'Published wheelhouse verifier failed.' }
+          } finally {
+              Pop-Location
+          }
       - name: Replay and transfer on Windows using the published wheelhouse
         run: python -I integration_tests/installed_aquarium_launcher_smoke.py --wheelhouse downloaded-wheelhouse --real-viewer
