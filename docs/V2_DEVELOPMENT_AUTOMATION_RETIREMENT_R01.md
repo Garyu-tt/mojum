@@ -12,6 +12,7 @@ excluded from the installable Mojum V2 product.
 | Installed command and documentation | `pyproject.toml`, `README.md` | Remove `mojum-spartan-inflight-audit` and its operator section. |
 | Package and wheelhouse coverage | `.github/workflows/v2-installed-package.yml`, `integration_tests/installed_aquarium_launcher_smoke.py` | Remove obsolete execution and replace it with a regression that rejects restored Spartan source or entry points. |
 | Retired restoration candidates | PR #1802 and PR #1803 | Closed unmerged after scope verification. Both extend retired developer-agent accounting or patch intake. |
+| External-agent heartbeat and ingress policy | `src/mojum_compat/agent_heartbeat.py`, `src/mojum_compat/agent_key_lifecycle.py`, `src/mojum_compat/external_agent_ingress_limit.py`, matching tests, README examples and installed-package invocations | Remove after the named-consumer review found only Cezar developer-agent lifecycle provenance under #717 and no product-runtime import or consumer. |
 
 The frozen V1 source and the generated cutover inventories are retained as
 historical evidence. The archived Spartan tests are intentionally out of V2
@@ -25,7 +26,7 @@ coverage.
 | Local QA scheduler | `src/mojum_compat/qa_lifecycle.py`, `src/mojum_compat/qa_runnable_selection.py`, `src/mojum_compat/qa_work_queue.py`, matching `tests/test_qa_*.py`, and README examples | Retired by PR #1807 as local developer QA supervision. |
 | PR queue triage | `src/mojum_compat/pr_queue_triage.py`, `tests/test_pr_queue_triage.py`, `pyproject.toml`, README and installed-package coverage | Retired by PR #1807 as local developer dispatch tooling. |
 | GPU fanout | `src/mojum_compat/gpu_legion_fanout.py`, `tests/test_gpu_legion_fanout.py`, `integration_tests/installed_gpu_fanout_smoke.py`, `docs/GPU_LEGION_FANOUT_R01.md`, `pyproject.toml`, README and installed-package coverage | Retired by PR #1807 as developer-agent fanout. Separate product GPU placement, artifact integrity and loopback diagnostics remain in scope. |
-| Heartbeat and ingress policies | `src/mojum_compat/agent_heartbeat.py`, `src/mojum_compat/agent_key_lifecycle.py`, `src/mojum_compat/external_agent_ingress_limit.py` and matching tests/docs | Hold for mixed-use review. Distributed product workers may need the generic authentication and rate-boundary primitives. |
+| Heartbeat and ingress policies | `src/mojum_compat/agent_heartbeat.py`, `src/mojum_compat/agent_key_lifecycle.py`, `src/mojum_compat/external_agent_ingress_limit.py` and matching tests/docs | Retired by PR #1811 after the named-consumer review found no active Mojum product-runtime consumer. |
 
 PR #1807 additionally retires local CI evidence and PR-snapshot evaluators,
 multihost planning for developer-agent admission, and the packaged developer
