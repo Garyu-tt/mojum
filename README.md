@@ -705,8 +705,9 @@ journal head, world revision and shadow learner state.
 
 ### Create a custom habitat room
 
-Write the bundled editor to a new local file. Open it in your browser, place
-the start point and obstacles, then save the draft as `room.json`.
+Write the bundled editor to a new `.html` file in an existing directory. The
+immediate parent must be a real directory. Open the file in your browser,
+place the start point and obstacles, then save the draft as `room.json`.
 
 ```sh
 .venv-habitat/bin/mojum-room-designer --output designer.html
