@@ -59,6 +59,17 @@ class ClothFlexSpikeTests(unittest.TestCase):
         self.assertAlmostEqual(floor, .014)
         self.assertAlmostEqual(sphere, .134)
 
+    def test_empty_vertex_sample_has_no_penetration_measurement(self):
+        class Empty:
+            flexvert_xpos = []
+        self.assertEqual(_vertex_penetrations(Empty()), (None, None))
+
+    def test_partial_vertex_sample_cannot_report_a_mesh_maximum(self):
+        class Partial:
+            flexvert_xpos = [(0.0, 0.0, 1.0)]
+        with self.assertRaisesRegex(RuntimeError, "vertex count"):
+            _vertex_penetrations(Partial(), expected_vertices=2)
+
     def test_nonfinite_solver_vertex_positions_fail_closed(self):
         # max(0, nan) otherwise reports a false zero penetration.
         for bad in (float("nan"), float("inf"), -float("inf")):
