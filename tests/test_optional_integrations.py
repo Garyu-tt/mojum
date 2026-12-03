@@ -1,11 +1,16 @@
+from contextlib import redirect_stdout
 import io
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
+from zipfile import ZIP_DEFLATED, ZipFile
 
-from mojum_compat.optional_integrations import PRODUCT_ISSUES, SCHEMA, load_catalog
+from mojum_compat import optional_integrations
+from mojum_compat.optional_integrations import DEFAULT_CATALOG, PRODUCT_ISSUES, SCHEMA, load_catalog
 
 
 class OptionalIntegrationCatalogTests(unittest.TestCase):
@@ -20,6 +25,57 @@ class OptionalIntegrationCatalogTests(unittest.TestCase):
         self.assertTrue(all(x["optional"] and x["status"] == "planned"
                             and x["license_review"] == "required"
                             for x in data["entries"]))
+
+    def test_valid_explicit_catalog_path(self):
+        default = load_catalog()
+        self.assertIsInstance(DEFAULT_CATALOG, Path)
+        self.assertEqual(load_catalog(DEFAULT_CATALOG), default)
+        default["entries"].reverse()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "catalog.json"
+            path.write_text(json.dumps(default), encoding="utf-8")
+            self.assertEqual(load_catalog(path), default)
+            with redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(optional_integrations.main(["--catalog", str(path), "--json"]), 0)
+            self.assertEqual(json.loads(output.getvalue()), default)
+
+    def test_zip_catalog_matches_filesystem_report(self):
+        with redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(optional_integrations.main(["--json"]), 0)
+        normal_report = output.getvalue()
+        package = Path(optional_integrations.__file__).resolve().parent
+        script = """
+import sys
+import zipimport
+
+sys.path.insert(0, sys.argv[1])
+from mojum_compat import optional_integrations
+
+assert isinstance(optional_integrations.__loader__, zipimport.zipimporter)
+assert optional_integrations.__loader__.archive == sys.argv[1]
+raise SystemExit(optional_integrations.main(sys.argv[2:]))
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            archive_path = Path(tmp) / "package.zip"
+            with ZipFile(archive_path, "w", compression=ZIP_DEFLATED) as archive:
+                for path in [package, *sorted(package.rglob("*"))]:
+                    if "__pycache__" not in path.relative_to(package).parts:
+                        archive.write(path, path.relative_to(package.parent))
+
+            command = [sys.executable, "-I", "-c", script, str(archive_path)]
+            result = subprocess.run([*command, "--json"], cwd=tmp, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout, normal_report)
+
+            alternate = json.loads(normal_report)
+            alternate["entries"].reverse()
+            path = Path(tmp) / "catalog.json"
+            path.write_text(json.dumps(alternate), encoding="utf-8")
+            explicit = subprocess.run(
+                [*command, "--json", "--catalog", str(path)], cwd=tmp, capture_output=True, text=True,
+            )
+            self.assertEqual(explicit.returncode, 0, explicit.stderr)
+            self.assertEqual(json.loads(explicit.stdout), alternate)
 
     def check_rejected(self, blob):
         with tempfile.TemporaryDirectory() as tmp:
