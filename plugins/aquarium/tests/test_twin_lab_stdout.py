@@ -1,7 +1,9 @@
 """Verify lossless installed Twin Lab receipts on narrow stdout pipes."""
+from contextlib import closing
 import json
 import os
 from pathlib import Path
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -84,6 +86,26 @@ class TwinLabStdoutTests(unittest.TestCase):
                     self.assertEqual(reopened, report)
                     self.assertEqual(left.read_bytes(), after)
                     self.assertEqual(right.read_bytes(), sibling)
+
+    def test_mentor_reports_contention_and_leaves_both_twins_resumable(self):
+        left = self.work / "left.sqlite3"
+        right = self.work / "right.sqlite3"
+        self.receipt(self.cli("ascii", *self.pair_args(left, right)))
+        initial = self.receipt(self.cli("ascii", *self.mentor_args(left, LEFT_ID, 0)))
+        sibling = right.read_bytes()
+        for lock in ("IMMEDIATE", "EXCLUSIVE"):
+            with self.subTest(lock=lock), closing(sqlite3.connect(left)) as writer:
+                writer.execute("PRAGMA journal_mode=DELETE")
+                writer.execute("BEGIN " + lock)
+                result = self.cli("ascii", *self.mentor_args(left, LEFT_ID, 1))
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertIn(b"database is busy or locked", result.stderr)
+                self.assertNotIn(b"Traceback", result.stderr)
+                self.assertEqual(result.stdout, b"")
+        self.assertEqual(self.receipt(self.cli("ascii", *self.mentor_args(left, LEFT_ID, 0))), initial)
+        resumed = self.receipt(self.cli("ascii", *self.mentor_args(left, LEFT_ID, 1)))
+        self.assertEqual((resumed["twin"]["tick"], resumed["twin"]["stored_events"]), (1, 2))
+        self.assertEqual(right.read_bytes(), sibling)
 
     def test_ascii_only_receipt_preserves_pretty_printed_wire(self):
         left = self.work / "plain-left.sqlite3"
