@@ -1,2 +1,4 @@
 src/mojum_compat/data/vrm_pose_projector.mjs binary
 plugins/aquarium/src/mojum_aquarium/data/room_designer.html text eol=lf
+plugins/aquarium/src/mojum_aquarium/data/aquarium_trace_viewer.html text eol=lf
+plugins/aquarium/src/mojum_aquarium/data/vrm_pose_projector.mjs text eol=lf
