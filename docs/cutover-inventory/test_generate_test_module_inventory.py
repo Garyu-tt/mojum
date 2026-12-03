@@ -13,6 +13,7 @@ from generate_test_module_inventory import (
     RETAINED_PRODUCT_RENAMES,
     RETAINED_PRODUCT_RENAMES_BATCH2,
     RETAINED_PRODUCT_RENAMES_BATCH3,
+    RETAINED_PRODUCT_RENAMES_BATCH4,
     render_inventory,
 )
 
@@ -121,6 +122,19 @@ class InventoryRowsTests(unittest.TestCase):
                 f"{source}\taccepted-rename\t{target}\t{self.candidate_pin}\n".encode(),
                 third_batch,
             )
+
+    def test_sensory_export_mapping_adds_one_row_to_the_previous_mode(self):
+        renames = {**RETAINED_PRODUCT_RENAMES, **RETAINED_PRODUCT_RENAMES_BATCH2,
+                   **RETAINED_PRODUCT_RENAMES_BATCH3, **RETAINED_PRODUCT_RENAMES_BATCH4}
+        args = (self.v1 + list(renames), self.v2 + list(renames.values()),
+                self.provider, self.candidate_pin, self.provider_pin)
+        previous = render_inventory(*args, retain_product_renames_batch3=True)
+        current = render_inventory(*args, retain_product_renames_batch4=True)
+        source, target = next(iter(RETAINED_PRODUCT_RENAMES_BATCH4.items()))
+        old_row = f"{source}\tno-listed-match\t-\t-\n".encode()
+        new_row = f"{source}\taccepted-rename\t{target}\t{self.candidate_pin}\n".encode()
+        self.assertIn(old_row, previous)
+        self.assertEqual(current, previous.replace(old_row, new_row))
 
     def test_missing_rename_target_fails_even_when_provider_matches(self):
         self.v2.remove(ACCEPTED_RENAMES["tests/test_streaming_replay.py"])

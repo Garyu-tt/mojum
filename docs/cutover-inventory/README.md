@@ -69,3 +69,24 @@ remaining product/scope review list from 13 paths to 11.
 The [third retained product-test rename evidence](P0_RETAINED_TEST_RENAMES_20261203_BATCH3.md)
 records the stronger installed Aquarium CLI batch-budget port and reduces the
 remaining product/scope review list from 11 paths to ten.
+
+### Sensory scene export
+
+At candidate `5f43e7fe2a5552b930c8d08d2de226bf204b6746`, the ten frozen
+`tests/test_cli_sensory_scene.py` cases run as
+`plugins/aquarium/tests/test_aquarium_sensory_export_roundtrip.py`.
+The port changes imports, resource lookup and subprocess isolation. The
+scenarios and assertions are identical. They exercise private trace export,
+cold copy and verification for default and empty scenes, including rejection
+of a mismatched scene or missing independent verification anchors.
+
+Reproduce the [254-path inventory](v1-test-module-migration-p0-final-5f43e7fe2a5552b930c8d08d2de226bf204b6746.tsv) from the repository root:
+
+```sh
+python docs/cutover-inventory/generate_test_module_inventory.py \
+  --v1 074b14c152c8c5e3291e6e56595255386a751af9 \
+  --candidate 5f43e7fe2a5552b930c8d08d2de226bf204b6746 \
+  --provider 5d8848103f3e3f11ea6735afb70209b4bce83212 \
+  --retire-development-automation-final --retain-product-renames-batch4 \
+  --check docs/cutover-inventory/v1-test-module-migration-p0-final-5f43e7fe2a5552b930c8d08d2de226bf204b6746.tsv
+```
