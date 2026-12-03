@@ -16,6 +16,7 @@ from generate_test_module_inventory import (
     RETAINED_PRODUCT_RENAMES_BATCH4,
     RETAINED_PRODUCT_RENAMES_BATCH5,
     RETAINED_PRODUCT_RENAMES_BATCH6,
+    RETAINED_PRODUCT_RENAMES_BATCH7,
     render_inventory,
 )
 
@@ -176,6 +177,28 @@ class InventoryRowsTests(unittest.TestCase):
         old_row = f"{source}\tno-listed-match\t-\t-\n".encode()
         new_row = f"{source}\taccepted-rename\t{target}\t{self.candidate_pin}\n".encode()
         self.assertEqual(RETAINED_PRODUCT_RENAMES_BATCH6, {source: target})
+        self.assertIn(old_row, previous)
+        self.assertEqual(current, previous.replace(old_row, new_row))
+
+    def test_legion_http_cleanup_mapping_adds_one_row_to_the_previous_mode(self):
+        source = "tests/test_legion_http_response_cleanup.py"
+        target = "tests/test_gpu_legion_canary.py"
+        previous_renames = {
+            **RETAINED_PRODUCT_RENAMES,
+            **RETAINED_PRODUCT_RENAMES_BATCH2,
+            **RETAINED_PRODUCT_RENAMES_BATCH3,
+            **RETAINED_PRODUCT_RENAMES_BATCH4,
+            **RETAINED_PRODUCT_RENAMES_BATCH5,
+            **RETAINED_PRODUCT_RENAMES_BATCH6,
+        }
+        args = (self.v1 + list(previous_renames) + [source],
+                self.v2 + list(previous_renames.values()) + [target],
+                self.provider, self.candidate_pin, self.provider_pin)
+        previous = render_inventory(*args, retain_product_renames_batch6=True)
+        current = render_inventory(*args, retain_product_renames_batch7=True)
+        old_row = f"{source}\tno-listed-match\t-\t-\n".encode()
+        new_row = f"{source}\taccepted-rename\t{target}\t{self.candidate_pin}\n".encode()
+        self.assertEqual(RETAINED_PRODUCT_RENAMES_BATCH7, {source: target})
         self.assertIn(old_row, previous)
         self.assertEqual(current, previous.replace(old_row, new_row))
 
