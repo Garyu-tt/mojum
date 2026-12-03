@@ -117,9 +117,13 @@ def benchmark(mjcf: str, *, steps: int, warmup: int) -> dict:
         # Deterministic bounded position target for the articulated pinned edge.
         # A joint/servo provides solver-compatible anchor velocities.
         data.ctrl[0] = .045 * math.sin(2 * math.pi * i / 160)
+        before = data.time
         start = time.perf_counter_ns()
         mujoco.mj_step(model, data)
         elapsed = time.perf_counter_ns() - start
+        # A solver reset can leave finite vertices but rewind the episode.
+        if not math.isclose(data.time - before, model.opt.timestep, rel_tol=1e-10):
+            raise RuntimeError(f"unexpected simulation time advance at step {i + 1}")
         if i >= warmup:
             timings.append(elapsed)
             floor, sphere = _vertex_penetrations(data, expected_vertices=model.nflexvert)
