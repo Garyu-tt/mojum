@@ -689,6 +689,50 @@ The Core and Aquarium source distributions contain their respective wheel
 build inputs. Run the complete test suites from a repository checkout, where
 the cross-package integration fixtures and tools are available.
 
+Download `mojum-aquarium-sources-<commit>` from a successful **V2 full
+installed-wheel suite** run in GitHub Actions to obtain the two tested source
+archives. The artifact includes `SHA256SUMS` and `source-provenance.json` with
+the tested Git commit, event, archive names, sizes and digests. Check that the
+manifest's `source_commit` matches the artifact name suffix. A pull request run
+records the merge preview commit. For an accepted integration snapshot,
+use the successful push run on `integration/v2-cutover` or `main` for that
+commit.
+
+After extracting the artifact, verify the archives and rebuild the wheels
+with the declared build backend (`setuptools>=77.0.3`) available in your
+Python environment:
+
+```sh
+sha256sum --check SHA256SUMS
+python -m pip wheel --no-index --no-deps --no-build-isolation -w wheels mojum_core-*.tar.gz mojum_aquarium-*.tar.gz
+```
+
+On Windows, verify both archives in PowerShell:
+
+```powershell
+$source = Get-Content source-provenance.json -Raw | ConvertFrom-Json
+foreach ($archive in $source.archives) {
+    $digest = (Get-FileHash -LiteralPath $archive.filename -Algorithm SHA256).Hash.ToLowerInvariant()
+    $size = (Get-Item -LiteralPath $archive.filename).Length
+    if ($digest -ne $archive.sha256 -or $size -ne $archive.size_bytes) { throw "Archive mismatch: $($archive.filename)" }
+}
+$archivePaths = @($source.archives | ForEach-Object { $_.filename })
+python -m pip wheel --no-index --no-deps --no-build-isolation -w wheels @archivePaths
+if ($LASTEXITCODE -ne 0) { throw 'Could not rebuild the tested source archives.' }
+```
+
+The GENESIS provider is separate from the source artifact. Add the independently
+verified provider wheel from the matching `mojum-aquarium-wheels-<commit>`
+artifact to `wheels`, or build it from the pinned provider source below. Then
+install Aquarium into a fresh environment:
+
+```sh
+python -m venv .venv-habitat
+.venv-habitat/bin/python -m pip install --no-index --find-links wheels mojum-aquarium
+```
+
+On Windows, use `.venv-habitat\Scripts\python.exe` instead.
+
 From this checkout, build the Core, the pinned GENESIS provider and the
 Aquarium plugin into one wheel directory, then install them in a fresh
 environment. The example uses a new journal and resumes it in a second process.
