@@ -119,3 +119,27 @@ python docs/cutover-inventory/generate_test_module_inventory.py \
   --retire-development-automation-final --retain-product-renames-batch5 \
   --check docs/cutover-inventory/v1-test-module-migration-p0-final-b690ad6c914c439782613387ca152783c0a87793.tsv
 ```
+
+### Simulation pinned graph identity
+
+At candidate `2b9b745af5c371127d93b6078bb161eab0e695fe`, frozen
+`tests/test_sim_pinned_graph_hash.py` is retained in
+`plugins/aquarium/tests/test_sim_restore_replay.py`. The V1 regression copies
+a mutable mapping subclass before its caller-side mutation and proves that the
+checkpoint identifies the executed graph. V2 enforces a stricter native-JSON
+admission boundary, then proves caller mutation cannot change the pinned graph,
+checkpoint hash, executed frames, cold restore or continued replay. A separate
+case rejects mapping subclasses before invoking their copy hooks.
+
+Reproduce the updated
+[254-path inventory](v1-test-module-migration-p0-final-2b9b745af5c371127d93b6078bb161eab0e695fe.tsv)
+from the repository root:
+
+```sh
+python docs/cutover-inventory/generate_test_module_inventory.py \
+  --v1 074b14c152c8c5e3291e6e56595255386a751af9 \
+  --candidate 2b9b745af5c371127d93b6078bb161eab0e695fe \
+  --provider 5d8848103f3e3f11ea6735afb70209b4bce83212 \
+  --retire-development-automation-final --retain-product-renames-batch6 \
+  --check docs/cutover-inventory/v1-test-module-migration-p0-final-2b9b745af5c371127d93b6078bb161eab0e695fe.tsv
+```
