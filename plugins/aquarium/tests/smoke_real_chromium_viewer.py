@@ -128,6 +128,35 @@ window.addEventListener("load", async () => {
     return original_html.replace("</body>", boot + "\n</body>")
 
 
+def run_desktop_chrome(command, *, timeout=40):
+    # Wait on the browser itself, not on pipe EOF from its helper processes.
+    # Files also leave portable progress counters available if Chrome times out.
+    with tempfile.TemporaryFile() as stdout, tempfile.TemporaryFile() as stderr:
+        start = time.monotonic()
+        try:
+            run = subprocess.run(command, stdout=stdout, stderr=stderr,
+                                 timeout=timeout, check=False)
+        except subprocess.TimeoutExpired:
+            stdout_size = stdout.seek(0, os.SEEK_END)
+            stderr_size = stderr.seek(0, os.SEEK_END)
+            stdout.seek(0)
+            dom_started = b"<html" in stdout.read(4096).lower()
+            raise AssertionError(
+                f"real Chrome timed out after {time.monotonic() - start:.1f}s "
+                f"(limit={timeout}s, stdout_bytes={stdout_size}, "
+                f"stderr_bytes={stderr_size}, dom_started={dom_started})"
+            ) from None
+        if run.returncode:
+            end = stderr.seek(0, os.SEEK_END)
+            stderr.seek(max(0, end - 500))
+            raise AssertionError(
+                f"real Chrome exited with status {run.returncode}: "
+                + stderr.read(500).decode("utf-8", errors="replace")
+            )
+        stdout.seek(0)
+        return stdout.read().decode("utf-8", errors="replace")
+
+
 def inspect_actual_browser(chrome, html, *, width, height):
     with tempfile.TemporaryDirectory(prefix="mojum-real-chrome-") as scratch:
         page = Path(scratch) / "viewer.actual.chromium.html"
@@ -142,15 +171,8 @@ def inspect_actual_browser(chrome, html, *, width, height):
             "--virtual-time-budget=3500",
             "--dump-dom", page.as_uri(),
         ]
-        run = subprocess.run(command, encoding="utf-8", errors="replace", capture_output=True,
-                             timeout=40, check=False)
-        if run.returncode:
-            raise AssertionError(
-                "real Chrome exited with status " + str(run.returncode)
-                + ": " + run.stderr[-500:]
-            )
         found = Probe()
-        found.feed(run.stdout)
+        found.feed(run_desktop_chrome(command))
         if found.smoke is None:
             raise AssertionError(
                 "actual Chromium DOM does not contain completed viewer smoke output"
