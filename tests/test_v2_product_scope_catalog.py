@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -62,12 +63,18 @@ class ProductScopeCatalogTests(unittest.TestCase):
 
     def test_retired_console_target_drift_is_rejected_while_present(self):
         catalog = load_catalog()
+        scripts = {
+            item["name"]: item["target"]
+            for component in catalog["components"]
+            for item in component["console_scripts"]
+        }
         retired = next(
             component for component in catalog["components"]
             if component["disposition"] == "retire-development-automation"
         )
         retired["console_scripts"][0]["target"] = "mojum_compat.wrong:main"
-        self._assert_rejected(catalog, "transition console script mismatches")
+        with mock.patch.object(validator, "_scripts", return_value=scripts):
+            self._assert_rejected(catalog, "transition console script mismatches")
 
     def test_path_traversal_is_rejected(self):
         catalog = load_catalog()
