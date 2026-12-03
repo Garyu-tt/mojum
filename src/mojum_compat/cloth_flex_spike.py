@@ -137,7 +137,7 @@ def benchmark(mjcf: str, *, steps: int, warmup: int) -> dict:
         "schema": "mojum.cloth-spike-benchmark/1",
         "engine": "mujoco", "engine_version": mujoco.__version__,
         "mjcf_sha256": hashlib.sha256(mjcf.encode("utf-8")).hexdigest(),
-        "steps": steps, "warmup_steps": warmup, "dt_seconds": DT,
+        "steps": steps, "warmup_steps": warmup, "dt_seconds": float(model.opt.timestep),
         "vertices": int(model.nflexvert), "flexes": int(model.nflex),
         "cpu_ms_per_step_p50": round(statistics.median(timings) / 1_000_000, 6),
         "cpu_ms_per_step_p95": round(_percentile_ms(timings, .95), 6),

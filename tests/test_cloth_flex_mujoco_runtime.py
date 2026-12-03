@@ -8,6 +8,7 @@ import importlib.util
 import math
 import os
 import unittest
+import xml.etree.ElementTree as ET
 
 from mojum_compat import cloth_flex_spike
 
@@ -59,6 +60,12 @@ class ActualMuJoCoClothTests(unittest.TestCase):
         self.assertLessEqual(abs(x), 0.0601, "anchor joint must remain bounded")
         self.assertGreater(edge_x - start_x, 0.001,
                            "the pinned flex vertex must follow its anchor")
+
+    def test_report_uses_the_compiled_model_timestep(self):
+        scene = ET.fromstring(self.spike.make_mjcf())
+        scene.find("option").set("timestep", "0.001")
+        report = self.spike.benchmark(ET.tostring(scene, encoding="unicode"), steps=4, warmup=2)
+        self.assertEqual(report["dt_seconds"], 0.001)
 
     def test_short_headless_step_and_report_are_finite(self):
         for passive in (True, False):
