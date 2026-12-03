@@ -685,6 +685,10 @@ for the next resume.
 
 ### Build and install from source
 
+The Core and Aquarium source distributions contain their respective wheel
+build inputs. Run the complete test suites from a repository checkout, where
+the cross-package integration fixtures and tools are available.
+
 From this checkout, build the Core, the pinned GENESIS provider and the
 Aquarium plugin into one wheel directory, then install them in a fresh
 environment. The example uses a new journal and resumes it in a second process.

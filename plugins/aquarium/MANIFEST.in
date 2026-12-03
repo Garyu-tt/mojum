@@ -1,0 +1,2 @@
+# The checkout suite requires files outside this standalone package.
+prune tests

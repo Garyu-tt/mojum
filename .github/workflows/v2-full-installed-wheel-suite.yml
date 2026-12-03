@@ -42,3 +42,11 @@ jobs:
           "$RUNNER_TEMP/wheel-env/bin/python" -I -c 'import os, pathlib, mojum_core, mojum_compat; source = pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve(); assert all(source not in pathlib.Path(package.__file__).resolve().parents for package in (mojum_core, mojum_compat))'
           "$RUNNER_TEMP/wheel-env/bin/python" -I -c "import sys, unittest; suite = unittest.defaultTestLoader.discover(sys.argv[1]); result = unittest.TextTestRunner(verbosity=2).run(suite); sys.exit(0 if result.wasSuccessful() and result.testsRun > len(result.skipped) + len(result.expectedFailures) else 1)" "$GITHUB_WORKSPACE/tests"
           "$RUNNER_TEMP/wheel-env/bin/python" -m pip check
+      - name: Verify split source distributions and wheel payload parity
+        if: github.base_ref == 'integration/v2-cutover' || github.ref_name == 'integration/v2-cutover' || github.base_ref == 'main' || github.ref_name == 'main'
+        run: |
+          set -euo pipefail
+          git diff --quiet HEAD --
+          python -m venv "$RUNNER_TEMP/sdist-env"
+          "$RUNNER_TEMP/sdist-env/bin/python" -m pip install 'setuptools>=77.0.3'
+          "$RUNNER_TEMP/sdist-env/bin/python" -I "$GITHUB_WORKSPACE/integration_tests/sdist_wheel_contract.py" "$GITHUB_WORKSPACE" "$RUNNER_TEMP/sdist-work"
