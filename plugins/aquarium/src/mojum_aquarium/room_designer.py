@@ -26,8 +26,6 @@ def export_designer(destination):
     path = Path(destination)
     if path.exists() or path.is_symlink():
         raise RoomDesignerError("designer output already exists; choose a new path")
-    if path.suffix.lower() != ".html":
-        raise RoomDesignerError("designer output must be a new .html file")
     if path.parent.is_symlink() or not path.parent.is_dir():
         raise RoomDesignerError("designer output requires an existing nonsymlink directory")
     data = files(__package__).joinpath("data", "room_designer.html").read_bytes()
@@ -55,7 +53,7 @@ def export_designer(destination):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Write the standalone offline point-room designer")
     parser.add_argument("--output", type=Path, required=True,
-                        help="new .html file in an existing nonsymlink directory")
+                        help="new file in an existing nonsymlink directory (.html recommended)")
     args = parser.parse_args(argv)
     try:
         receipt = export_designer(args.output)
