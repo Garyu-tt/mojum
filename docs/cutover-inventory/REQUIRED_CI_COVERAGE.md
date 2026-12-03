@@ -4,11 +4,11 @@ Evidence for #1589 and #1543, not a release or branch-protection decision.
 
 The [#1804 P0 scope correction](P0_DEVELOPMENT_AUTOMATION_RETIREMENT_20261203.md)
 reclassifies exact frozen development-automation test paths as intentionally
-retired from active V2. After #1811, #1816 and seven
-[retained product-test rename reviews](README.md#legion-http-response-cleanup), its
-[latest final scoped snapshot](v1-test-module-migration-p0-final-5b30087f6e38e133b96189b40d1ebc1eba799e0e.tsv)
-has 201 active basename matches, 15 accepted renames, two provider
-matches, five paths requiring separate product/scope review and 31 retired
+retired from active V2. After #1811, #1816, seven retained product-test
+rename reviews and the [installed cloth-spike port](README.md#installed-mujoco-cloth-spike), its
+[latest final scoped snapshot](v1-test-module-migration-p0-final-6c361a97e3962fd746952f58cb641b66c9020e48.tsv)
+has 204 active basename matches, 15 accepted renames, two provider
+matches, two paths requiring separate product/scope review and 31 retired
 paths with no counterparts (254 total). The installed absence audit
 covers fourteen retired modules and five entry points. Use the explicit
 `--retire-development-automation-final` and
