@@ -11,10 +11,11 @@ The module is `mojum_compat.kinematics_evaluator` and its report schema is
 `mojum.kinematics-benchmark/1` evidence-container contract is not interchangeable
 with this evaluator's input or output.
 
-The V2 module preserves the reviewed evaluator source from #1326
-(`3a755b140d64f8c032b4b7b6102d002bc9cb28ff`) byte-for-byte, with the
-compatibility-package import adapted in the original regression suite. This
-is an isolated installed-wheel contract with no integration into the runtime.
+The V2 module originated in the byte-for-byte evaluator port from #1326
+(`3a755b140d64f8c032b4b7b6102d002bc9cb28ff`), with the compatibility-package
+import adapted in the original regression suite. Its native numeric and
+collection type checks now use type identity. This is an isolated
+installed-wheel contract with no integration into the runtime.
 
 ## Wire input
 

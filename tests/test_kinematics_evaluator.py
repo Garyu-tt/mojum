@@ -1,3 +1,4 @@
+from collections import deque
 import math
 import unittest
 
@@ -35,6 +36,33 @@ class KinematicsEvaluatorTests(unittest.TestCase):
         a = evaluate_ik_samples(SAMPLES, LIMITS, rig_revision="rig-r1")
         b = evaluate_ik_samples(list(reversed(SAMPLES)), dict(reversed(list(LIMITS.items()))), rig_revision="rig-r1")
         self.assertEqual(a.digest, b.digest)
+
+    def test_native_list_and_tuple_inputs_agree(self):
+        samples = tuple(dict(sample, target_m=list(sample["target_m"]),
+                             achieved_m=list(sample["achieved_m"])) for sample in SAMPLES)
+        limits = {joint: list(bounds) for joint, bounds in LIMITS.items()}
+        self.assertEqual(
+            evaluate_ik_samples(samples, limits, rig_revision="rig-r1"),
+            evaluate_ik_samples(SAMPLES, LIMITS, rig_revision="rig-r1"),
+        )
+
+    def test_other_sequence_types_rejected(self):
+        with self.assertRaisesRegex(ValueError, "sample collection size"):
+            evaluate_ik_samples(deque(SAMPLES), LIMITS, rig_revision="r")
+        with self.assertRaisesRegex(ValueError, "three coordinates"):
+            self._single_joint_report(0, (-1, 1), target=deque([0, 0, 0]))
+        with self.assertRaisesRegex(ValueError, "lower/upper pair"):
+            self._single_joint_report(0, deque([-1, 1]))
+
+    def test_non_native_numeric_values_rejected(self):
+        for value in (True, "1", 1 + 0j):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(ValueError, "native numbers"):
+                    self._single_joint_report(0, (-1, 2), target=(value, 0, 0))
+                with self.assertRaisesRegex(ValueError, "joint limits.*native numbers"):
+                    self._single_joint_report(0, (-1, value))
+                with self.assertRaisesRegex(ValueError, "joint positions.*native numbers"):
+                    self._single_joint_report(value, (-1, 2))
 
     def test_budget_is_advisory_and_reported(self):
         report = evaluate_ik_samples(SAMPLES, LIMITS, rig_revision="rig-r1",
