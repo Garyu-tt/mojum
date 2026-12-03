@@ -1,15 +1,46 @@
 import copy
 import json
 import unittest
+from importlib.resources import files
 from pathlib import Path
-from mojum_core.graph import GraphError, validate
-from mojum.graph import PORTS, validate as legacy_validate, GraphError as LegacyError
 
-ROOT = Path(__file__).resolve().parents[1]
-FIXTURE = json.loads((ROOT/"legacy/examples/first_loop.json").read_text(encoding="utf-8"))
+from mojum_compat.legacy_sim import PORTS
+from mojum_core.graph import GraphError, validate
+
+LEGACY_CHECKOUT = Path(__file__).resolve().parents[1] / "legacy" / "src"
+if LEGACY_CHECKOUT.is_dir():
+    from mojum.graph import GraphError as LegacyError
+    from mojum.graph import validate as legacy_validate
+else:
+    LegacyError = None
+    legacy_validate = None
+
+FIXTURE = json.loads(
+    files("mojum_compat.data").joinpath("first_loop.json").read_text(encoding="utf-8")
+)
 
 class GraphExtractionTests(unittest.TestCase):
-    def test_legacy_contract_and_topology(self):
+    def test_fixture_contract_and_topology(self):
+        nodes, incoming, order = validate(FIXTURE, ports=PORTS)
+        self.assertEqual(
+            order,
+            ["genome", "heart", "room", "sense", "brain", "episode"],
+        )
+        self.assertEqual(set(nodes), set(order))
+        self.assertEqual(
+            dict(incoming["brain"]),
+            {"sensory": ("sense", "sensory"), "world": ("room", "world")},
+        )
+        self.assertEqual(
+            dict(incoming["episode"]),
+            {
+                "sensory": ("sense", "sensory"),
+                "observation": ("brain", "observation"),
+            },
+        )
+
+    @unittest.skipUnless(legacy_validate, "frozen V1 reference checkout unavailable")
+    def test_frozen_v1_contract_and_topology(self):
         self.assertEqual(validate(FIXTURE, ports=PORTS), legacy_validate(FIXTURE))
 
     def test_registry_independent_of_domain(self):
@@ -34,7 +65,19 @@ class GraphExtractionTests(unittest.TestCase):
         self.assertEqual(nodes,before)
         self.assertEqual(len(order),len(nodes))
 
-    def test_legacy_rejections(self):
+    def test_fixture_rejections(self):
+        cases=[]
+        x=copy.deepcopy(FIXTURE); x["extra"]=True; cases.append(x)
+        x=copy.deepcopy(FIXTURE); x["nodes"][0]["kind"]="unknown"; cases.append(x)
+        x=copy.deepcopy(FIXTURE); x["nodes"][0]["config"]["bad"]=float("nan"); cases.append(x)
+        x=copy.deepcopy(FIXTURE); x["edges"][0]["to"]["port"]="invalid"; cases.append(x)
+        x=copy.deepcopy(FIXTURE); x["nodes"].append(copy.deepcopy(x["nodes"][0])); cases.append(x)
+        for graph in cases:
+            with self.assertRaises(GraphError):
+                validate(graph,ports=PORTS)
+
+    @unittest.skipUnless(legacy_validate, "frozen V1 reference checkout unavailable")
+    def test_frozen_v1_rejections(self):
         cases=[]
         x=copy.deepcopy(FIXTURE); x["extra"]=True; cases.append(x)
         x=copy.deepcopy(FIXTURE); x["nodes"][0]["kind"]="unknown"; cases.append(x)

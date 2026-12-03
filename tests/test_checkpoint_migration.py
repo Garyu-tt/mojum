@@ -1,15 +1,22 @@
 import copy
 import json
 import unittest
+from importlib.resources import files
+from pathlib import Path
 from threading import Event, Thread
 from unittest.mock import patch
-from pathlib import Path
 from mojum_compat.legacy_sim import LegacySimulation, digest, MAX_REPLAY_TICKS
 from mojum_core.graph import GraphError
-from mojum.sim import Simulation
 
-ROOT=Path(__file__).resolve().parents[1]
-GRAPH=json.loads((ROOT/"legacy/examples/first_loop.json").read_text(encoding="utf-8"))
+LEGACY_CHECKOUT = Path(__file__).resolve().parents[1] / "legacy" / "src"
+if LEGACY_CHECKOUT.is_dir():
+    from mojum.sim import Simulation
+else:
+    Simulation = None
+
+GRAPH=json.loads(
+    files("mojum_compat.data").joinpath("first_loop.json").read_text(encoding="utf-8")
+)
 
 def graph_sinks(n):
     g=copy.deepcopy(GRAPH)
@@ -28,7 +35,24 @@ def graph_sinks(n):
     return g
 
 class CheckpointCompatibility(unittest.TestCase):
-    def test_bidirectional_legacy_restore(self):
+    def test_checkpoint_roundtrip_across_instances(self):
+        for n in (0,1,2):
+            with self.subTest(sinks=n):
+                g=graph_sinks(n)
+                old=LegacySimulation(g)
+                for _ in range(7): old.step()
+                new=LegacySimulation(g)
+                new.restore(old.snapshot())
+                self.assertEqual(new.snapshot(),old.snapshot())
+                for _ in range(11): self.assertEqual(new.step(),old.step())
+                self.assertEqual(new.snapshot(),old.snapshot())
+                cold=LegacySimulation(g)
+                cold.restore(new.snapshot())
+                self.assertEqual(cold.step(),new.step())
+                self.assertEqual(cold.snapshot(),new.snapshot())
+
+    @unittest.skipUnless(Simulation, "frozen V1 reference checkout unavailable")
+    def test_bidirectional_frozen_v1_restore(self):
         for n in (0,1,2):
             with self.subTest(sinks=n):
                 g=graph_sinks(n)
@@ -154,7 +178,7 @@ class CheckpointCompatibility(unittest.TestCase):
                 with self.assertRaises(type(failure)):
                     sim.step()
             self.assertEqual(sim.snapshot(),before)
-        old=Simulation(graph_sinks(2))
+        old=LegacySimulation(graph_sinks(2))
         old.restore(before)
         self.assertEqual(sim.step(),old.step())
         self.assertEqual(sim.snapshot(),old.snapshot())
