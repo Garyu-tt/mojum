@@ -132,7 +132,8 @@ def plan_delivery(
 ) -> DeliveryPlan:
     """Return an advisory deterministic consumer decision; never mutates state."""
     admitted = _admit_envelope_object(envelope)
-    if type(seen_delivery_keys) not in (list, tuple) or len(seen_delivery_keys) > MAX_SEEN:
+    seen_type = type(seen_delivery_keys)
+    if (seen_type is not list and seen_type is not tuple) or len(seen_delivery_keys) > MAX_SEEN:
         raise ContractError("seen_delivery_keys must be a bounded native list or tuple")
     for item in seen_delivery_keys:
         _digest(item, "seen_delivery_key")
