@@ -180,6 +180,12 @@ def _check_writable_owner(db, agent_id):
         saved = dict(db.execute("SELECT k,v FROM metadata"))
         if saved != {"schema": STORE_SCHEMA, "owner": agent_id}:
             raise NoosphereError("database schema or agent owner does not match")
+        # A newly initialized journal creates metadata and events in one
+        # transaction. Recreating only events would silently reset its history.
+        if not db.execute(
+            "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='events' COLLATE NOCASE"
+        ).fetchone():
+            raise NoosphereError("journal events table is missing")
     else:
         _require_empty_schema(db)
 
