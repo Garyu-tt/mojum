@@ -639,14 +639,24 @@ perform election, quorum, scheduling or network communication.
 
 For an offline installation, download the `mojum-aquarium-wheels-<commit>`
 artifact from a successful **V2 installed Aquarium habitat** run in GitHub
-Actions. Extract it and open a terminal in the directory containing
-`requirements.txt`. The archive includes Core, the pinned GENESIS provider
-and Aquarium. Use Python 3.11, 3.12 or 3.13.
+Actions. Extract it into a fresh empty directory and open a terminal there.
+The archive includes Core, the pinned GENESIS provider, Aquarium,
+`requirements.txt`, `WHEELHOUSE.json` and the standard-library verifier
+`verify-wheelhouse.py`. Use Python 3.11, 3.12 or 3.13.
+
+Replace the placeholder below with the full 40-character hexadecimal commit
+suffix from the artifact name in the successful GitHub Actions run. Pull
+request runs use the merge preview commit. For an accepted integration
+snapshot, use a successful push run on `integration/v2-cutover` or `main` for
+that commit. The verifier checks the source commit in `WHEELHOUSE.json` and
+the sizes and SHA-256 digests of the three wheels and `requirements.txt`.
 
 ```sh
-python -m venv .venv-habitat
-.venv-habitat/bin/python -m pip install --no-index --require-hashes -r requirements.txt
-.venv-habitat/bin/mojum-aquarium --db habitat.sqlite --ticks 3
+expected_commit='REPLACE_WITH_THE_40_HEX_SUFFIX'
+python -I verify-wheelhouse.py verify . "$expected_commit" &&
+python -m venv .venv-habitat &&
+.venv-habitat/bin/python -m pip install --no-index --require-hashes -r requirements.txt &&
+.venv-habitat/bin/mojum-aquarium --db habitat.sqlite --ticks 3 &&
 .venv-habitat/bin/mojum-aquarium --db habitat.sqlite --ticks 1
 ```
 
@@ -656,12 +666,27 @@ The second invocation resumes the same journal at tick 4.
 
 Use a successful integration run that includes the installed
 `mojum-aquarium-inspect` command. In PowerShell, open the extracted artifact
-folder that contains `requirements.txt` and the three `.whl` files. Use a
-fresh folder for this example. The commands use the virtual environment
-directly, so there is no need to activate it or change PowerShell policy.
+folder that contains `requirements.txt`, `WHEELHOUSE.json`,
+`verify-wheelhouse.py` and the three `.whl` files. Use a fresh empty directory
+for extraction and replace the placeholder with the artifact name's exact
+commit suffix as above. The commands use the virtual environment directly,
+so there is no need to activate it or change PowerShell policy.
+If you have Python 3.11 or 3.13 installed through the launcher, set
+`$pythonArgs` to `@('-3.11')` or `@('-3.13')` instead of `@('-3.12')`.
 
 ```powershell
-py -3.12 -m venv .venv-habitat
+$expectedCommit = 'REPLACE_WITH_THE_40_HEX_SUFFIX'
+if (Get-Command py -ErrorAction SilentlyContinue) {
+    $python = 'py'
+    $pythonArgs = @('-3.12')
+} else {
+    $python = 'python'
+    $pythonArgs = @()
+}
+if (-not (Get-Command $python -ErrorAction SilentlyContinue)) { throw 'Python is required.' }
+& $python @pythonArgs -I verify-wheelhouse.py verify . $expectedCommit
+if ($LASTEXITCODE -ne 0) { throw 'Offline wheelhouse verification failed.' }
+& $python @pythonArgs -m venv .venv-habitat
 if ($LASTEXITCODE -ne 0) { throw 'Could not create the virtual environment.' }
 & .\.venv-habitat\Scripts\python.exe -m pip install --no-index --require-hashes -r requirements.txt
 if ($LASTEXITCODE -ne 0) { throw 'Offline wheel installation failed.' }
@@ -677,8 +702,8 @@ if ($LASTEXITCODE -ne 0) { throw 'The journal did not match the saved head.' }
 if ($LASTEXITCODE -ne 0) { throw 'Could not resume the demo.' }
 ```
 
-If the Windows Python launcher (`py`) is unavailable, use
-`python -m venv .venv-habitat` with an installed Python 3.11, 3.12, or 3.13.
+If the Windows Python launcher (`py`) is unavailable, the commands use
+`python` instead. Ensure that it resolves to Python 3.11, 3.12, or 3.13.
 The read-only inspection reports two frames. The final host receipt reports
 `start_tick: 2` and `end_tick: 5`. Keep that receipt's new `journal_head`
 for the next resume.
@@ -721,10 +746,12 @@ python -m pip wheel --no-index --no-deps --no-build-isolation -w wheels @archive
 if ($LASTEXITCODE -ne 0) { throw 'Could not rebuild the tested source archives.' }
 ```
 
-The GENESIS provider is separate from the source artifact. Add the independently
-verified provider wheel from the matching `mojum-aquarium-wheels-<commit>`
-artifact to `wheels`, or build it from the pinned provider source below. Then
-install Aquarium into a fresh environment:
+The GENESIS provider is separate from the source artifact. Download the matching
+`mojum-aquarium-wheels-<commit>` artifact, extract it into a separate fresh
+directory, and verify it using `verify-wheelhouse.py` as above with the same
+commit suffix as the source artifact. Copy only its `mojum_genesis_ledger-*.whl`
+to your source build's `wheels` directory, or build the provider from the pinned
+source below. Then install Aquarium into a fresh environment:
 
 ```sh
 python -m venv .venv-habitat
