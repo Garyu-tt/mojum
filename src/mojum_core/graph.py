@@ -1,6 +1,7 @@
 """Typed graph contract validator: no dynamically executable user code."""
 
 from collections import defaultdict
+from importlib.resources.abc import Traversable
 import json
 import math
 import os
@@ -201,10 +202,15 @@ def load_graph(path):
         # Nonblocking open lets POSIX FIFO admission finish even with no
         # writer. Check the opened object, including a followed symlink,
         # before any read; the file context owns descriptor cleanup.
-        with open(os.fspath(path), "rb", opener=open_nonblocking) as stream:
-            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
-                raise GraphError("Graph input must be a regular file")
-            payload = stream.read(MAX_GRAPH_BYTES + 1)
+        if not isinstance(path, (str, bytes, os.PathLike)) and isinstance(path, Traversable):
+            # Zip-backed package data has no filesystem descriptor.
+            with path.open("rb") as stream:
+                payload = stream.read(MAX_GRAPH_BYTES + 1)
+        else:
+            with open(os.fspath(path), "rb", opener=open_nonblocking) as stream:
+                if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                    raise GraphError("Graph input must be a regular file")
+                payload = stream.read(MAX_GRAPH_BYTES + 1)
         if len(payload) > MAX_GRAPH_BYTES:
             raise GraphError("Graph JSON exceeds 256 KiB byte limit")
         raw = payload.decode("utf-8", errors="strict")
