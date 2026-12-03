@@ -206,3 +206,42 @@ python docs/cutover-inventory/generate_test_module_inventory.py \
   --retire-development-automation-final --retain-product-renames-batch7 \
   --check docs/cutover-inventory/v1-test-module-migration-p0-final-6c361a97e3962fd746952f58cb641b66c9020e48.tsv
 ```
+
+### Legacy CPU worker test disposition
+
+At accepted candidate `d702b50db74486766b871b8ae2d02e6c1738ff01`, the frozen
+`tests/test_cpu_legion.py` (blob `4b1d73b1d8bda1d36e2ab5839cddcab66caa8dcc`)
+and its legacy worker path `tools/cpu_legion.py` (blob
+`14fbfa7300abbc2352a8f08710c66c302f2bda92`) are absent from V2. The
+accepted [mixed legacy review](P0_MIXED_LEGACY_PATH_REVIEW_20261203.md)
+([#1830](https://github.com/Garyu-tt/mojum/pull/1830)) records this worker
+test as retired under [#1804](https://github.com/Garyu-tt/mojum/issues/1804).
+The generic capacity diagnostic retains its accepted product-runtime classification
+under [#1809](https://github.com/Garyu-tt/mojum/pull/1809). Its source
+`src/mojum_compat/cpu_legion_capacity.py`, test
+`tests/test_cpu_legion_capacity.py` and `mojum-local-capacity` command
+remain in V2. The historical [#1529](https://github.com/Garyu-tt/mojum/pull/1529)
+and [#1556](https://github.com/Garyu-tt/mojum/pull/1556) remain open for
+separate review.
+
+The separate `--retire-legacy-cpu-worker-test` flag records this exact
+frozen path. At the pinned candidate, using it with the previous final
+scope and batch7 flags gives 204 same-basename matches, 15 accepted renames,
+two provider matches, 32 intentionally retired paths and one unmatched
+path (`tests/test_package_room_designer.py`), for 254 frozen test paths.
+The room designer source-builder remains subject to separate review. All
+earlier snapshots remain reproducible with their original flags.
+
+Reproduce the updated
+[254-path inventory](v1-test-module-migration-p0-final-d702b50db74486766b871b8ae2d02e6c1738ff01.tsv)
+from the repository root:
+
+```sh
+python docs/cutover-inventory/generate_test_module_inventory.py \
+  --v1 074b14c152c8c5e3291e6e56595255386a751af9 \
+  --candidate d702b50db74486766b871b8ae2d02e6c1738ff01 \
+  --provider 5d8848103f3e3f11ea6735afb70209b4bce83212 \
+  --retire-development-automation-final --retain-product-renames-batch7 \
+  --retire-legacy-cpu-worker-test \
+  --check docs/cutover-inventory/v1-test-module-migration-p0-final-d702b50db74486766b871b8ae2d02e6c1738ff01.tsv
+```

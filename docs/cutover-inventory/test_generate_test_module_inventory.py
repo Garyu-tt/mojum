@@ -311,6 +311,46 @@ class InventoryRowsTests(unittest.TestCase):
                                  retire_development_automation_final=True)
         self.assertIn(f"{nested_path}\tno-listed-match\t-\t-\t-\n".encode(), final)
 
+    def test_cpu_worker_scope_adds_only_one_row_to_final_scope(self):
+        worker = "tests/test_cpu_legion.py"
+        capacity = "tests/test_cpu_legion_capacity.py"
+        room_builder = "tests/test_package_room_designer.py"
+        self.v1.extend(RETIRED_DEVELOPMENT_TESTS)
+        self.v1.extend(RETIRED_EXTERNAL_AGENT_TESTS)
+        self.v1.extend([worker, capacity, room_builder])
+        self.v2.append(capacity)
+
+        def rows(**scope):
+            data = render_inventory(
+                self.v1, self.v2, self.provider, self.candidate_pin, self.provider_pin,
+                retire_development_automation_final=True, **scope,
+            )
+            return {row[0]: row[1:] for row in
+                    (line.split("\t") for line in data.decode("utf-8").splitlines()[1:])}
+
+        final = rows()
+        updated = rows(retire_legacy_cpu_worker_test=True)
+        self.assertEqual({path for path in final if final[path] != updated[path]}, {worker})
+        self.assertEqual(final[worker], ["no-listed-match", "-", "-", "-"])
+        self.assertEqual(updated[worker], ["intentionally-retired", "-", "-",
+                                          "Legacy CPU software-development worker retired by #1804 and #1830"])
+        self.assertEqual(updated[capacity], ["same-basename", capacity, self.candidate_pin, "-"])
+        self.assertEqual(updated[room_builder], ["no-listed-match", "-", "-", "-"])
+        self.assertEqual(sum(row[0] == "intentionally-retired" for row in final.values()), 31)
+        self.assertEqual(sum(row[0] == "intentionally-retired" for row in updated.values()), 32)
+        self.assertEqual(sum(row[0] == "no-listed-match" for row in updated.values()),
+                         sum(row[0] == "no-listed-match" for row in final.values()) - 1)
+        self.assertEqual(len(updated), len(final))
+
+    def test_cpu_worker_scope_uses_exact_frozen_path(self):
+        nested_path = "tests/nested/test_cpu_legion.py"
+        self.v1.append(nested_path)
+        scoped = render_inventory(self.v1, self.v2, self.provider,
+                                  self.candidate_pin, self.provider_pin,
+                                  retire_legacy_cpu_worker_test=True)
+        self.assertIn(f"{nested_path}\tno-listed-match\t-\t-\t-\n".encode(), scoped)
+        self.assertNotIn(b"intentionally-retired", scoped)
+
 
 class InventoryCliTests(unittest.TestCase):
     def setUp(self):
@@ -324,7 +364,7 @@ class InventoryCliTests(unittest.TestCase):
             self.git(repo, "init", "-q")
         for path in [*ACCEPTED_RENAMES, "tests/nested/test_same.py", "tests/test_provider.py",
                      "tests/test_absent.py", "tests/test_spartan_worktree.py",
-                     "tests/test_agent_heartbeat.py"]:
+                     "tests/test_agent_heartbeat.py", "tests/test_cpu_legion.py"]:
             self.write(self.repo, path)
         self.v1 = self.commit(self.repo)
         shutil.rmtree(self.repo / "tests")
@@ -414,6 +454,26 @@ class InventoryCliTests(unittest.TestCase):
                          1)
         self.assertEqual(self.cli("--retire-development-automation",
                                   "--retire-development-automation-final").returncode, 2)
+
+    def test_cpu_worker_scope_flag_is_independent_and_reproducible(self):
+        flag = "--retire-legacy-cpu-worker-test"
+        final_flag = "--retire-development-automation-final"
+        historical = self.cli()
+        final = self.cli(final_flag)
+        scoped = self.cli(flag)
+        combined = self.cli(final_flag, flag)
+        self.assertEqual(scoped.returncode, 0, scoped.stderr)
+        self.assertEqual(combined.returncode, 0, combined.stderr)
+        self.assertIn(b"tests/test_cpu_legion.py\tno-listed-match\t-\t-\n", historical.stdout)
+        self.assertIn(b"tests/test_cpu_legion.py\tno-listed-match\t-\t-\t-\n", final.stdout)
+        self.assertIn(b"tests/test_cpu_legion.py\tintentionally-retired\t-\t-\t", scoped.stdout)
+        self.assertIn(b"tests/test_spartan_worktree.py\tno-listed-match\t-\t-\t-\n", scoped.stdout)
+        self.assertIn(b"tests/test_agent_heartbeat.py\tintentionally-retired\t-\t-\t", combined.stdout)
+        self.assertIn(b"tests/test_cpu_legion.py\tintentionally-retired\t-\t-\t", combined.stdout)
+        saved = self.root / "cpu-scoped.tsv"
+        saved.write_bytes(combined.stdout)
+        self.assertEqual(self.cli(final_flag, flag, "--check", str(saved)).returncode, 0)
+        self.assertEqual(self.cli(final_flag, "--check", str(saved)).returncode, 1)
 
     def test_rejects_non_commit_and_unpinned_revisions(self):
         blob = self.git(self.repo, "rev-parse", f"{self.v2}:tests/helper.py")

@@ -6,13 +6,21 @@ The [#1804 P0 scope correction](P0_DEVELOPMENT_AUTOMATION_RETIREMENT_20261203.md
 reclassifies exact frozen development-automation test paths as intentionally
 retired from active V2. After #1811, #1816, seven retained product-test
 rename reviews and the [installed cloth-spike port](README.md#installed-mujoco-cloth-spike), its
-[latest final scoped snapshot](v1-test-module-migration-p0-final-6c361a97e3962fd746952f58cb641b66c9020e48.tsv)
+[31-path scoped snapshot](v1-test-module-migration-p0-final-6c361a97e3962fd746952f58cb641b66c9020e48.tsv)
 has 204 active basename matches, 15 accepted renames, two provider
 matches, two paths requiring separate product/scope review and 31 retired
-paths with no counterparts (254 total). The installed absence audit
+paths with no counterparts (254 total). The subsequent
+[legacy CPU worker test disposition](README.md#legacy-cpu-worker-test-disposition)
+adds one retired path using a separate opt-in flag. The
+[latest final scoped snapshot](v1-test-module-migration-p0-final-d702b50db74486766b871b8ae2d02e6c1738ff01.tsv)
+has 204 active basename matches, 15 accepted renames, two provider matches,
+one path requiring separate review (`tests/test_package_room_designer.py`)
+and 32 retired paths with no counterparts (254 total). The installed absence audit
 covers fourteen retired modules and five entry points. Use the explicit
 `--retire-development-automation-final` and
-`--retain-product-renames-batch7` inventory modes for new release evidence.
+`--retain-product-renames-batch7` inventory modes with
+`--retire-legacy-cpu-worker-test` for new release evidence.
+Use the former two flags alone for the 31-path scoped snapshot.
 The initial 28-path snapshot remains reproducible with
 `--retire-development-automation`; the following historical cutover
 records remain reproducible in the original four-column mode. Required
