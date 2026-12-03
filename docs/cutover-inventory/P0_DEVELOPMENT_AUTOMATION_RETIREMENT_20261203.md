@@ -144,35 +144,31 @@ This revised path evidence does not establish assertion-level parity or
 successful execution of the surviving tests. Hosted CI must provide
 that evidence for its own pinned candidate.
 
-## Next scope-review candidates and retained mixed-use surfaces
+## Reviewed product surfaces and remaining consumer review
 
 Do not infer retirement from a name alone. The following modules have
 development-oriented origins but broader diagnostic or security potential.
-They remain present pending separate review of live product callers,
-interfaces and acceptance requirements. The pre-cleanup product source
-imports no modules in the CPU, GPU or external-agent groups below; the
-references are primarily in tests, packaging, README and CI. Provenance
-and lack of current product imports warrant explicit follow-up.
+The accepted [product-scope catalog](v2-product-scope-catalog-20261203.json)
+(#1809) retains CPU capacity, GPU diagnostics and Mesh infrastructure as
+product runtime, with external-agent security held for named consumer review.
+The pre-cleanup product source imports no modules in the CPU, GPU or
+external-agent groups below; the references are primarily in tests, packaging,
+README and CI. The catalog records explicit path and console-script decisions.
 
-| Surface and exact active paths | Frozen provenance, V2 PR | First-cleanup disposition |
+| Surface and exact active paths | Frozen provenance, V2 PR | Current disposition |
 | --- | --- | --- |
-| `src/mojum_compat/cpu_legion_capacity.py`, `tests/test_cpu_legion_capacity.py`, `mojum-local-capacity` | `src/mojum/cpu_legion_capacity.py` (#490), originally a read-only cgroup capacity preflight for Spartan #478; #1728 | Keep generic local cgroup capacity diagnostic pending classification. |
-| `src/mojum_compat/gpu_legion_plan.py`, `src/mojum_compat/gpu_legion_artifact_check.py`, `src/mojum_compat/gpu_legion_canary.py` | Frozen `tools/gpu_legion_plan.py` and `tools/gpu_legion_artifact_check.py` (#504 under #478), `tools/gpu_legion_canary.py` (#509); #1782, #1790/#1791, #1793 | Keep GPU placement, model artifact integrity and loopback canary pending classification as product model diagnostics. |
+| `src/mojum_compat/cpu_legion_capacity.py`, `tests/test_cpu_legion_capacity.py`, `mojum-local-capacity` | `src/mojum/cpu_legion_capacity.py` (#490), originally a read-only cgroup capacity preflight for Spartan #478; #1728 | Retain the generic local cgroup capacity diagnostic as product runtime under #1809. |
+| `src/mojum_compat/gpu_legion_plan.py`, `src/mojum_compat/gpu_legion_artifact_check.py`, `src/mojum_compat/gpu_legion_canary.py` | Frozen `tools/gpu_legion_plan.py` and `tools/gpu_legion_artifact_check.py` (#504 under #478), `tools/gpu_legion_canary.py` (#509); #1782, #1790/#1791, #1793 | Retain GPU placement, model artifact integrity and loopback canary as product model diagnostics under #1809. |
 | `tests/test_gpu_legion_plan.py`, `tests/test_gpu_legion_capped_placement.py`, `tests/test_gpu_legion_artifact_check.py`, `tests/test_gpu_legion_canary.py`, `integration_tests/installed_gpu_placement_smoke.py`, `integration_tests/installed_gpu_canary_smoke.py`, `examples/gpu_legion_7xp106.synthetic.json`, `docs/GPU_LEGION_CAPPED_PLACEMENT_R01.md`, `docs/GPU_LEGION_LOOPBACK_CANARY_R01.md` | GPU diagnostics above | Keep matching coverage, examples, installed checks and CLI entries `mojum-gpu-placement`, `mojum-gpu-artifact-check`, `mojum-gpu-canary` while their module contracts remain active. |
-| `src/mojum_compat/agent_heartbeat.py`, `src/mojum_compat/agent_key_lifecycle.py`, `src/mojum_compat/external_agent_ingress_limit.py` and `tests/test_agent_heartbeat.py`, `tests/test_agent_key_lifecycle.py`, `tests/test_external_agent_ingress_limit.py` | Frozen `src/mojum/` modules; external Cezar agent work #717, key lifecycle #1303, ingress #1240, heartbeat fix #1422; #1737, #1755, #1745/#1748 | Keep heartbeat admission, key metadata and ingress bounds pending a security/product classification. |
+| `src/mojum_compat/agent_heartbeat.py`, `src/mojum_compat/agent_key_lifecycle.py`, `src/mojum_compat/external_agent_ingress_limit.py` and `tests/test_agent_heartbeat.py`, `tests/test_agent_key_lifecycle.py`, `tests/test_external_agent_ingress_limit.py` | Frozen `src/mojum/` modules; external Cezar agent work #717, key lifecycle #1303, ingress #1240, heartbeat fix #1422; #1737, #1755, #1745/#1748 | Hold heartbeat admission, key metadata and ingress bounds for named product consumer review under #1809. |
 | `src/mojum_compat/mesh_contract.py`, `src/mojum_compat/fencing.py`, `src/mojum_compat/placement.py`, `src/mojum_compat/placement_verify.py`, `src/mojum_compat/nats_delivery_contract.py` | Product Mesh #12 and Noosphere #8 work, including fencing #31, advisory placement #50, placement verifier #524 and NATS product contract | Preserve genuine product mesh, fencing, placement and messaging. |
 
-The next clearly development-oriented catalog candidates in
-`src/mojum_compat/data/optional_integrations.json` are `fleet` #696
-(Cezar/Spartan provider admission), `eval` #697 (Cezar/Spartan quality
-and PR/dashboard observability) and `schedule` #701 (Ray/Temporal delegated
-Cezar/Spartan scheduling). They are planned optional integrations, not
-installed dependencies. `multi` #698 serves product Mesh/Noosphere and
-remains in scope. Catalog removal requires a separate reviewed schema and
-version decision since `src/mojum_compat/optional_integrations.py` validates
-the exact issue set 689–702 and schema `mojum.optional-integrations/1`.
-The related surfaces are `tests/test_optional_integrations.py`,
-`integration_tests/installed_offline_optional_smoke.py` (14-entry marker),
-`mojum-optional-integrations` and the installed-package workflow and package
-manifest. Preserve their current contract until the follow-up migration
-is approved.
+Accepted PR #1810 removed the development-only optional integration entries
+`fleet` #696, `eval` #697 and `schedule` #701 from
+`src/mojum_compat/data/optional_integrations.json`. The reviewed contract
+`mojum.optional-integrations/2` retains eleven product entries, including
+`multi` #698 (Mesh and Noosphere), and rejects the three retired entries.
+The unit tests, installed offline console smoke and installed-package workflow
+all enforce the eleven-entry receipt. See the [optional integration scope
+correction](P0_OPTIONAL_INTEGRATION_SCOPE_20261203.md) for the exact issue
+scope and current schema decision.

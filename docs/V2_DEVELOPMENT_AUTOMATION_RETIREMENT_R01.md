@@ -11,7 +11,7 @@ excluded from the installable Mojum V2 product.
 | Spartan in-flight telemetry audit | `src/mojum_compat/spartan_inflight_audit.py`, `tests/test_spartan_inflight_audit.py`, `integration_tests/installed_spartan_inflight_audit_smoke.py` | Remove the module, installed command, tests and platform smoke. It measures developer-model calls and has no product-runtime consumer. |
 | Installed command and documentation | `pyproject.toml`, `README.md` | Remove `mojum-spartan-inflight-audit` and its operator section. |
 | Package and wheelhouse coverage | `.github/workflows/v2-installed-package.yml`, `integration_tests/installed_aquarium_launcher_smoke.py` | Remove obsolete execution and replace it with a regression that rejects restored Spartan source or entry points. |
-| Open restoration candidates | PR #1802 and PR #1803 | Do not merge. Both extend retired developer-agent accounting or patch intake. |
+| Retired restoration candidates | PR #1802 and PR #1803 | Closed unmerged after scope verification. Both extend retired developer-agent accounting or patch intake. |
 
 The frozen V1 source and the generated cutover inventories are retained as
 historical evidence. The archived Spartan tests are intentionally out of V2
@@ -37,8 +37,12 @@ records exact files, retired tests and remaining mixed-use review.
 - Hosted independent-review evidence and ordinary CI remain active because
   #1804 requires branch protections and exact-head acceptance.
 - CPU capacity, GPU placement, GGUF verification and the loopback model canary
-  remain active pending mixed-use review. They support local product model
-  execution without requiring developer-agent orchestration.
+  are retained product runtime under the accepted [scope catalog](cutover-inventory/v2-product-scope-catalog-20261203.json)
+  (#1809). They support local product model execution without requiring
+  developer-agent orchestration.
+- The [optional integration scope correction](cutover-inventory/P0_OPTIONAL_INTEGRATION_SCOPE_20261203.md)
+  (#1810) removes the three developer-only catalog entries and retains the
+  eleven product entries in schema `mojum.optional-integrations/2`.
 - Core, GENESIS, Aquarium, Noosphere, model, sensor and organism runtime paths
   are unchanged by this revision.
 

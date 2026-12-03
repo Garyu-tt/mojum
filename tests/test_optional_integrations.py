@@ -5,15 +5,16 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from mojum_compat.optional_integrations import load_catalog
+from mojum_compat.optional_integrations import PRODUCT_ISSUES, SCHEMA, load_catalog
 
 
 class OptionalIntegrationCatalogTests(unittest.TestCase):
     def test_catalog_is_complete_and_never_installed_by_default(self):
         data = load_catalog()
+        self.assertEqual(data["schema"], SCHEMA)
         self.assertFalse(data["default_enabled"])
         self.assertEqual(data["cpu_baseline"], "stdlib-unchanged")
-        self.assertEqual(set(range(689, 703)), {
+        self.assertEqual(PRODUCT_ISSUES, {
             item["issue"] for item in data["entries"]
         })
         self.assertTrue(all(x["optional"] and x["status"] == "planned"
@@ -95,6 +96,31 @@ class OptionalIntegrationCatalogTests(unittest.TestCase):
         self.check_rejected(json.dumps(data).encode())
         data = load_catalog()
         data["entries"].pop()
+        self.check_rejected(json.dumps(data).encode())
+
+    def test_retired_development_integrations_cannot_return(self):
+        retired = {
+            "fleet": (696, "llama_cpp", "https://github.com/ggml-org/llama.cpp"),
+            "eval": (697, "langfuse", "https://github.com/langfuse/langfuse"),
+            "schedule": (701, "ray", "https://docs.ray.io/"),
+        }
+        for key, (issue, package, url) in retired.items():
+            with self.subTest(key=key):
+                data = load_catalog()
+                data["entries"].append({
+                    "key": key,
+                    "issue": issue,
+                    "priority": "P1",
+                    "status": "planned",
+                    "optional": True,
+                    "license_review": "required",
+                    "packages": [{"name": package, "url": url}],
+                })
+                self.check_rejected(json.dumps(data).encode())
+
+    def test_v1_schema_is_rejected_after_scope_correction(self):
+        data = load_catalog()
+        data["schema"] = "mojum.optional-integrations/1"
         self.check_rejected(json.dumps(data).encode())
 
     def test_accepted_status_requires_approved_license(self):
