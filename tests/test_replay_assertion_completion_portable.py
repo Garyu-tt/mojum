@@ -4,6 +4,7 @@ import hashlib
 import json
 import sys
 import unittest
+from importlib.resources import files
 from pathlib import Path
 from unittest.mock import patch
 
@@ -50,13 +51,14 @@ class ReplayAssertionCompletion(unittest.TestCase):
 
         adapter_file = Path(adapter.__file__).resolve()
         core_file = Path(core.__file__).resolve()
-        root = adapter_file.parents[2]
-        self.assertEqual(adapter_file, root / "src/mojum_compat/legacy_sim.py")
-        self.assertEqual(core_file, root / "src/mojum_core/executor.py")
+        self.assertEqual(adapter_file.name, "legacy_sim.py")
+        self.assertEqual(adapter_file.parent.name, "mojum_compat")
+        self.assertEqual(core_file.name, "executor.py")
+        self.assertEqual(core_file.parent.name, "mojum_core")
         self.assertEqual(blob(adapter_file), "7dc00e19012b2af64d53a6f36a5c903988264f14")
         self.assertEqual(blob(core_file), "9dc61e55f68ae2d0cecb5c79c56f5e2fa609b1ef")
 
-        graph_file = root / "legacy/examples/first_loop.json"
+        graph_file = files("mojum_compat").joinpath("data", "first_loop.json")
         self.assertEqual(
             hashlib.sha256(graph_file.read_bytes()).hexdigest(),
             "1c293728ce79ac14d2747827a9dbdce7bfda6fbabe595b856514c60e31209a20",
