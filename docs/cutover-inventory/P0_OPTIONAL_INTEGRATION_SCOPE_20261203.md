@@ -27,3 +27,6 @@ The validator rejects schema `/1`, any missing product issue, any additional
 issue and reintroduction of #696, #697 or #701. Unit coverage and the installed
 offline console smoke verify the same eleven-entry receipt without importing,
 installing or contacting an optional upstream.
+
+The installed-package workflow pins the same eleven-entry count after running
+the unit suite and console launcher from the built wheel.
