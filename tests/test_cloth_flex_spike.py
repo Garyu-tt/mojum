@@ -3,12 +3,15 @@ import contextlib
 import importlib.util
 import io
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 import xml.etree.ElementTree as ET
 
 from mojum_compat.cloth_flex_spike import (
     GRID,
     _percentile_ms,
     _vertex_penetrations,
+    benchmark,
     main,
     make_mjcf,
 )
@@ -86,6 +89,25 @@ class ClothFlexSpikeTests(unittest.TestCase):
                         RuntimeError, "nonfinite flex vertex coordinate"
                     ):
                         _vertex_penetrations(Vertices())
+
+    def test_benchmark_rejects_clock_reset_during_warmup_or_measurement(self):
+        model = SimpleNamespace(nmocap=0, nu=1, nflex=1, nflexvert=1,
+                                opt=SimpleNamespace(timestep=0.002))
+        for warmup in (0, 2):
+            with self.subTest(warmup=warmup):
+                data = SimpleNamespace(time=0.0, ctrl=[0.0], flexvert_xpos=[(0, 0, 1)])
+                times = iter([0.002, 0.002, 0.004, 0.006])
+
+                def step(model, data):
+                    data.time = next(times)
+
+                engine = SimpleNamespace(
+                    MjModel=SimpleNamespace(from_xml_string=lambda xml: model),
+                    MjData=lambda model: data, mj_step=step, __version__="test",
+                )
+                with patch.dict("sys.modules", mujoco=engine):
+                    with self.assertRaisesRegex(RuntimeError, "simulation time.*step 2"):
+                        benchmark(make_mjcf(), steps=2, warmup=warmup)
 
     def test_print_xml_offline_no_dependency(self):
         output = io.StringIO()
