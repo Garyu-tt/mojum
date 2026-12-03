@@ -312,6 +312,34 @@ class SensoryCuriosityTests(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_cli_preserves_sensory_history_when_a_writer_holds_the_journal(self):
+        with self.open() as baby:
+            baby.step()
+            before = baby.checkpoint()
+        command = [sys.executable]
+        if sys.flags.isolated:
+            command.append("-I")
+        command.extend(["-m", "mojum_aquarium.sensory_curiosity_lab", "--db",
+                        str(self.path), "--ticks", "1", "--watch"])
+        for lock in ("IMMEDIATE", "EXCLUSIVE"):
+            with self.subTest(lock=lock), closing(sqlite3.connect(self.path)) as db:
+                db.execute("PRAGMA journal_mode=DELETE")
+                db.execute("BEGIN " + lock)
+                result = subprocess.run(command, capture_output=True, text=True,
+                                        cwd=self.path.parent, timeout=30)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertIn("database is busy or locked", result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+                self.assertEqual(result.stdout, "")
+        with self.open() as baby:
+            self.assertEqual(baby.checkpoint(), before)
+        resumed = subprocess.check_output(command, cwd=self.path.parent, timeout=30)
+        frame, summary = map(json.loads, resumed.splitlines())
+        with SensoryPlay(self.path.with_name("control.sqlite3"), GRAPH) as control:
+            control.step()
+            self.assertEqual(frame, control.step())
+            self.assertEqual(summary["checkpoint"], control.checkpoint())
+
     def test_cli_restarts_on_same_private_journal(self):
         command = [sys.executable]
         if sys.flags.isolated:
