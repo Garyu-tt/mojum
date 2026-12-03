@@ -162,8 +162,10 @@ def _evaluate(model, frozen, frames):
 def run_temporal_benchmark():
     """Compare learned numeric transitions with untrained/persistence control."""
     model, frozen = TemporalRangeModel(), TemporalRangeModel()
+    # Start halfway inside each 10-cm bucket so translating a scene cannot
+    # change its bucket through rounding at a sensor boundary.
     training = measured_transition(
-        toy_id="training.red", center_x=1.2, start_x=.8,
+        toy_id="training.red", center_x=1.15, start_x=.8,
         rgb=(220, 70, 30),
     )
     for pair in training:
@@ -173,18 +175,18 @@ def run_temporal_benchmark():
 
     before_eval, frozen_before = model.snapshot(), frozen.snapshot()
     novel_rgb = _evaluate(model, frozen, measured_transition(
-        toy_id="heldout.green", center_x=2.8, start_x=2.4,
+        toy_id="heldout.green", center_x=2.75, start_x=2.4,
         rgb=(30, 210, 95),
     ))
     # Same numeric law but a 4-bucket initial context not observed in training.
     shifted = _evaluate(model, frozen, measured_transition(
-        toy_id="heldout.orange", center_x=3.2, start_x=2.8,
+        toy_id="heldout.orange", center_x=3.25, start_x=2.8,
         rgb=(230, 120, 40),
     ))
     # A previously unseen wall blocks the actual movement. This model
     # has no forward ray or privileged obstacle geometry, so it SHOULD err.
     walled = _evaluate(model, frozen, measured_transition(
-        toy_id="heldout.blocked", center_x=2.8, start_x=2.4,
+        toy_id="heldout.blocked", center_x=2.75, start_x=2.4,
         rgb=(30, 210, 95),
         room=Room(4., 4., ((2.45, 1.95, .01, .10),)),
         count=1,
