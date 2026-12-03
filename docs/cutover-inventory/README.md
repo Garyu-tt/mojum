@@ -53,3 +53,7 @@ Git path evidence and closure receipts.
 The [second P0 legacy PR dispositions](P0_RETIRED_LEGACY_PR_DISPOSITIONS_20261203_BATCH2.md)
 record seven further exact closures and identify the stacked and mixed
 candidates held for separate scope review.
+
+The [third P0 legacy stacked PR dispositions](P0_RETIRED_STACKED_PR_DISPOSITIONS_20261203.md)
+record the subsequent ordered closure of three retired-only stacks and
+the exact individual and inherited Git deltas.
