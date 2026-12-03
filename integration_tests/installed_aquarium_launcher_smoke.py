@@ -729,6 +729,9 @@ def main():
         run(python, "-I", "-m", "pip", "install", "--no-index",
             "--require-hashes", "-r", manifest, cwd=wheels)
         run(python, "-I", "-m", "pip", "check", cwd=work)
+        console_smoke = checkout / "integration_tests" / "installed_console_entrypoints_smoke.py"
+        run(python, "-I", console_smoke, checkout / "pyproject.toml", cwd=work)
+        run(python, "-I", console_smoke, checkout / "plugins/aquarium/pyproject.toml", cwd=work)
         run(python, "-I", checkout / "integration_tests/installed_product_scope_smoke.py", cwd=work)
         run(python, "-I", checkout / "integration_tests/installed_gpu_placement_smoke.py", cwd=work)
         run(python, "-I", checkout / "integration_tests/installed_local_cpu_capacity_smoke.py", cwd=work)
