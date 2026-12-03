@@ -62,6 +62,11 @@ The [mixed legacy PR path review](P0_MIXED_LEGACY_PATH_REVIEW_20261203.md)
 records the standalone retired #1325 disposition and the specific retained
 product evidence and remaining review paths for mixed #1449 and #1529.
 
+The [resolved mixed legacy PR dispositions](P0_RESOLVED_MIXED_LEGACY_DISPOSITIONS_20261203.md)
+record the subsequent ordered closures of #1449 and #1326 after acceptance
+of their retained V2 product paths and the follow-up contract correction.
+Mixed #1529 remains held for separate scope review.
+
 The [retained product-test rename evidence](P0_RETAINED_TEST_RENAMES_20261203.md)
 maps four frozen V1 tests to their existing V2 Core and Aquarium ports and
 reduces the final product/scope review list from 17 paths to 13.
