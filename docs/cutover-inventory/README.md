@@ -171,3 +171,33 @@ python docs/cutover-inventory/generate_test_module_inventory.py \
   --retire-development-automation-final --retain-product-renames-batch7 \
   --check docs/cutover-inventory/v1-test-module-migration-p0-final-5b30087f6e38e133b96189b40d1ebc1eba799e0e.tsv
 ```
+
+### Installed MuJoCo cloth spike
+
+Candidate `6c361a97e3962fd746952f58cb641b66c9020e48` restores the three
+frozen optional-integration test paths for the bounded headless cloth spike.
+The implementation now ships as `mojum_compat.cloth_flex_spike` with the
+`mojum-cloth-flex-spike` console command. The default wheel remains free of
+third-party dependencies and can generate the self-contained MJCF offline.
+
+The structural suite exercises XML admission, bounded work, percentile and
+penetration calculations, and fail-closed handling of non-finite solver data.
+The dedicated optional workflow installs exactly MuJoCo 3.17.0 and exercises
+the installed wheel on Python 3.11 and 3.12. It compiles the flex model,
+drives the articulated anchor, checks finite solver state in all four contact
+modes, and validates the bounded JSON report. This experiment remains
+separate from Aquarium and does not claim garment, body-contact, realtime or
+hardware behavior.
+
+Reproduce the resulting
+[254-path inventory](v1-test-module-migration-p0-final-6c361a97e3962fd746952f58cb641b66c9020e48.tsv)
+from the repository root:
+
+```sh
+python docs/cutover-inventory/generate_test_module_inventory.py \
+  --v1 074b14c152c8c5e3291e6e56595255386a751af9 \
+  --candidate 6c361a97e3962fd746952f58cb641b66c9020e48 \
+  --provider 5d8848103f3e3f11ea6735afb70209b4bce83212 \
+  --retire-development-automation-final --retain-product-renames-batch7 \
+  --check docs/cutover-inventory/v1-test-module-migration-p0-final-6c361a97e3962fd746952f58cb641b66c9020e48.tsv
+```
