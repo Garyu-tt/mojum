@@ -2,6 +2,16 @@ src/mojum_compat/data/vrm_pose_projector.mjs binary
 plugins/aquarium/src/mojum_aquarium/data/room_designer.html text eol=lf
 plugins/aquarium/src/mojum_aquarium/data/aquarium_trace_viewer.html text eol=lf
 plugins/aquarium/src/mojum_aquarium/data/vrm_pose_projector.mjs text eol=lf
+LICENSE text eol=lf
+examples/genesis_archive_main.py text eol=lf
+examples/run_genesis_episodes.py text eol=lf
+examples/run_genesis_graph.py text eol=lf
+examples/run_genesis_heartbeat.py text eol=lf
+examples/genesis_demo.lock.json text eol=lf
+examples/genesis_rollback.lock.json text eol=lf
+integration_tests/fixtures/genesis_smoke_graph.json text eol=lf
+src/mojum_core/*.py text eol=lf
+src/mojum_compat/__init__.py text eol=lf
 src/mojum_compat/legacy_sim.py text eol=lf
 src/mojum_core/executor.py text eol=lf
 src/mojum_compat/data/first_loop.json text eol=lf

@@ -44,6 +44,23 @@ jobs:
           PYTHONPATH=src python examples/build_genesis_demo.py "$output"
           rollback="$RUNNER_TEMP/genesis-demo/mojum-genesis-rollback.pyz"
           PYTHONPATH=src python examples/build_genesis_demo.py --rollback "$rollback"
+          crlf_checkout="$RUNNER_TEMP/genesis-demo-crlf-checkout"
+          git -c core.autocrlf=true -c core.eol=crlf clone --no-hardlinks "$GITHUB_WORKSPACE" "$crlf_checkout"
+          test "$(git -C "$crlf_checkout" rev-parse HEAD)" = "$GITHUB_SHA"
+          python - "$crlf_checkout/README.md" <<'PY'
+          import sys
+          from pathlib import Path
+          if b"\r\n" not in Path(sys.argv[1]).read_bytes():
+              raise SystemExit("fresh checkout did not exercise CRLF conversion")
+          PY
+          crlf_revision=$(python -c 'import json; print(json.load(open("examples/genesis_demo.lock.json"))["plugins"][0]["revision"])' < /dev/null)
+          git -C "$crlf_checkout" fetch --no-tags --depth=1 "$GITHUB_WORKSPACE" "$crlf_revision"
+          crlf_output="$RUNNER_TEMP/genesis-demo-crlf.pyz"
+          crlf_rollback="$RUNNER_TEMP/genesis-demo-crlf-rollback.pyz"
+          PYTHONPATH="$crlf_checkout/src" python "$crlf_checkout/examples/build_genesis_demo.py" "$crlf_output"
+          PYTHONPATH="$crlf_checkout/src" python "$crlf_checkout/examples/build_genesis_demo.py" --rollback "$crlf_rollback"
+          cmp "$output" "$crlf_output"
+          cmp "$rollback" "$crlf_rollback"
           python - "$rollback" <<'PY'
           import sys, zipfile
           from pathlib import Path
