@@ -58,6 +58,10 @@ The [third P0 legacy stacked PR dispositions](P0_RETIRED_STACKED_PR_DISPOSITIONS
 record the subsequent ordered closure of three retired-only stacks and
 the exact individual and inherited Git deltas.
 
+The [mixed legacy PR path review](P0_MIXED_LEGACY_PATH_REVIEW_20261203.md)
+records the standalone retired #1325 disposition and the specific retained
+product evidence and remaining review paths for mixed #1449 and #1529.
+
 The [retained product-test rename evidence](P0_RETAINED_TEST_RENAMES_20261203.md)
 maps four frozen V1 tests to their existing V2 Core and Aquarium ports and
 reduces the final product/scope review list from 17 paths to 13.
