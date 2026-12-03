@@ -94,6 +94,9 @@ RETIRED_EXTERNAL_AGENT_TESTS = {
     "tests/test_agent_key_lifecycle.py": "Cezar external developer-agent key lifecycle (#1303) retired by #1804 and #1811",
     "tests/test_external_agent_ingress_limit.py": "Cezar external developer-agent ingress bounds (#1240) retired by #1804 and #1811",
 }
+RETIRED_LEGACY_CPU_WORKER_TESTS = {
+    "tests/test_cpu_legion.py": "Legacy CPU software-development worker retired by #1804 and #1830",
+}
 
 
 class InventoryError(ValueError):
@@ -149,6 +152,7 @@ def index_by_basename(paths, label):
 def render_inventory(v1_paths, v2_paths, provider_paths, candidate, provider,
                      *, retire_development_automation=False,
                      retire_development_automation_final=False,
+                     retire_legacy_cpu_worker_test=False,
                      retain_product_renames=False,
                      retain_product_renames_batch2=False,
                      retain_product_renames_batch3=False,
@@ -189,6 +193,8 @@ def render_inventory(v1_paths, v2_paths, provider_paths, candidate, provider,
         retired_tests.update(RETIRED_DEVELOPMENT_TESTS)
     if retire_development_automation_final:
         retired_tests.update(RETIRED_EXTERNAL_AGENT_TESTS)
+    if retire_legacy_cpu_worker_test:
+        retired_tests.update(RETIRED_LEGACY_CPU_WORKER_TESTS)
     rows = [(*HEADER, "scope_rationale") if retired_tests else HEADER]
     for path in sorted(v1_paths):
         basename = PurePosixPath(path).name
@@ -215,6 +221,7 @@ def render_inventory(v1_paths, v2_paths, provider_paths, candidate, provider,
 def generate_inventory(repo, provider_repo, v1, candidate, provider,
                        *, retire_development_automation=False,
                        retire_development_automation_final=False,
+                       retire_legacy_cpu_worker_test=False,
                        retain_product_renames=False,
                        retain_product_renames_batch2=False,
                        retain_product_renames_batch3=False,
@@ -230,6 +237,7 @@ def generate_inventory(repo, provider_repo, v1, candidate, provider,
         provider,
         retire_development_automation=retire_development_automation,
         retire_development_automation_final=retire_development_automation_final,
+        retire_legacy_cpu_worker_test=retire_legacy_cpu_worker_test,
         retain_product_renames=retain_product_renames,
         retain_product_renames_batch2=retain_product_renames_batch2,
         retain_product_renames_batch3=retain_product_renames_batch3,
@@ -254,6 +262,8 @@ def main(argv=None):
                        help="apply the initial #1804 scope and add the scope_rationale column")
     scope.add_argument("--retire-development-automation-final", action="store_true",
                        help="apply the final #1804 scope including #1811 and add the scope_rationale column")
+    parser.add_argument("--retire-legacy-cpu-worker-test", action="store_true",
+                        help="classify the exact legacy CPU worker test as retired under #1804 and #1830")
     retained = parser.add_mutually_exclusive_group()
     retained.add_argument("--retain-product-renames", action="store_true",
                           help="classify the first reviewed V2 product-test rename batch")
@@ -277,6 +287,7 @@ def main(argv=None):
             args.repo, args.provider_repo or args.repo, args.v1, args.candidate, args.provider,
             retire_development_automation=args.retire_development_automation,
             retire_development_automation_final=args.retire_development_automation_final,
+            retire_legacy_cpu_worker_test=args.retire_legacy_cpu_worker_test,
             retain_product_renames=args.retain_product_renames,
             retain_product_renames_batch2=args.retain_product_renames_batch2,
             retain_product_renames_batch3=args.retain_product_renames_batch3,
