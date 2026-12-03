@@ -38,6 +38,8 @@ jobs:
           sha256sum *.whl | awk '{print "./" $2 " --hash=sha256:" $1}' > requirements.txt
           "$RUNNER_TEMP/habitat/bin/python" -m pip install --no-index --require-hashes -r requirements.txt
           "$RUNNER_TEMP/habitat/bin/python" -m pip check
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/integration_tests/installed_console_entrypoints_smoke.py" "$GITHUB_WORKSPACE/pyproject.toml"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/integration_tests/installed_console_entrypoints_smoke.py" "$GITHUB_WORKSPACE/plugins/aquarium/pyproject.toml"
       - name: Check installed habitat and compare startup and restart with V1
         run: |
           cd "$RUNNER_TEMP"

@@ -18,9 +18,10 @@ def main() -> None:
 
     project_file = Path(sys.argv[1]).resolve()
     project = tomllib.loads(project_file.read_text(encoding="utf-8"))
+    distribution_name = project["project"]["name"]
     expected = project["project"]["scripts"]
 
-    distribution = importlib.metadata.distribution("mojum-core")
+    distribution = importlib.metadata.distribution(distribution_name)
     installed = {
         entry.name: entry.value
         for entry in distribution.entry_points
@@ -28,7 +29,7 @@ def main() -> None:
     }
     if installed != expected:
         raise RuntimeError(
-            f"installed console scripts differ from pyproject.toml: "
+            f"installed {distribution_name} console scripts differ from pyproject.toml: "
             f"installed={installed!r} expected={expected!r}"
         )
 
@@ -65,7 +66,10 @@ def main() -> None:
         if list(work.iterdir()):
             raise RuntimeError("installed console help wrote to its working directory")
 
-    print(f"INSTALLED_CONSOLE_ENTRYPOINTS_OK commands={len(installed)}")
+    print(
+        f"INSTALLED_CONSOLE_ENTRYPOINTS_OK "
+        f"distribution={distribution_name} commands={len(installed)}"
+    )
 
 
 if __name__ == "__main__":
