@@ -39,13 +39,50 @@ def checkpoint(launcher, workspace, journal, ticks, *options):
     return json.loads(result.stdout)
 
 
-def installed_command_result(launcher, work, *options):
-    env = {key: value for key, value in os.environ.items()
-           if key.upper() not in {"PYTHONHOME", "PYTHONPATH"}}
+def installed_command_result(launcher, work, *options, stdout_encoding=None):
+    excluded = {"PYTHONHOME", "PYTHONPATH"}
+    if stdout_encoding is not None:
+        excluded.add("PYTHONIOENCODING")
+    env = {key: value for key, value in os.environ.items() if key.upper() not in excluded}
+    if stdout_encoding is not None:
+        env["PYTHONIOENCODING"] = stdout_encoding
     return subprocess.run(
         [str(launcher), *map(str, options)], cwd=work, capture_output=True,
         encoding="utf-8", env=env, timeout=60,
     )
+
+
+def check_fixture_unicode_stdout(launcher, work, source):
+    """Run the same Unicode graph with three strict stdout encodings."""
+    node_id = "room-星🦋"
+    graph = json.loads(source.read_text(encoding="utf-8"))
+    next(node for node in graph["nodes"] if node["id"] == "room")["id"] = node_id
+    for edge in graph["edges"]:
+        for endpoint in (edge["from"], edge["to"]):
+            if endpoint["node"] == "room":
+                endpoint["node"] = node_id
+
+    with tempfile.TemporaryDirectory(prefix="fixture stdout ", dir=work) as folder:
+        scratch = Path(folder)
+        fixture = scratch / "graph 星 %#.json"
+        original = json.dumps(graph, ensure_ascii=False).encode("utf-8")
+        fixture.write_bytes(original)
+        reports = []
+        for codec in ("utf-8", "ascii", "cp1251"):
+            result = installed_command_result(launcher, scratch, fixture, "--ticks", "2",
+                                              stdout_encoding=f"{codec}:strict")
+            if result.returncode or result.stderr:
+                raise RuntimeError(f"Installed fixture failed with {codec}: {result.stderr!r}")
+            report = json.loads(result.stdout)
+            if (report["tick"] != 2 or report["last_episode"] is None
+                    or node_id not in report["last_frame"] or "room" in report["last_frame"]):
+                raise RuntimeError(f"Installed fixture lost the Unicode graph node with {codec}")
+            reports.append(report)
+        if reports[1:] != [reports[0], reports[0]]:
+            raise RuntimeError("Installed fixture receipt changed with stdout encoding")
+        if sorted(scratch.iterdir()) != [fixture] or fixture.read_bytes() != original:
+            raise RuntimeError("Installed stdout-only fixture wrote to its input directory")
+    print(f"INSTALLED_CORE_FIXTURE_UNICODE_STDOUT_OK os={os.name} encodings=3")
 
 
 def check_vrm_pose_projector(exporter, work):
@@ -692,6 +729,9 @@ def main():
         run(python, "-I", "-m", "pip", "install", "--no-index",
             "--require-hashes", "-r", manifest, cwd=wheels)
         run(python, "-I", "-m", "pip", "check", cwd=work)
+        console_smoke = checkout / "integration_tests" / "installed_console_entrypoints_smoke.py"
+        run(python, "-I", console_smoke, checkout / "pyproject.toml", cwd=work)
+        run(python, "-I", console_smoke, checkout / "plugins/aquarium/pyproject.toml", cwd=work)
         run(python, "-I", checkout / "integration_tests/installed_product_scope_smoke.py", cwd=work)
         run(python, "-I", checkout / "integration_tests/installed_gpu_placement_smoke.py", cwd=work)
         run(python, "-I", checkout / "integration_tests/installed_local_cpu_capacity_smoke.py", cwd=work)
@@ -776,6 +816,8 @@ def main():
         if report["tick"] != 2 or report["last_episode"] is None:
             raise RuntimeError("Installed fixture CLI did not report two ticks and an episode")
         print(f"INSTALLED_CORE_LEGACY_FIXTURE_OK os={os.name} ticks=2")
+        check_fixture_unicode_stdout(fixture_cli, work,
+                                     checkout / "src/mojum_compat/data/first_loop.json")
 
         run(python, "-I", checkout / "tests" / "test_gpu_legion_artifact_check.py", "-v",
             "ArtifactCheckTests.test_missing_descriptor_flags_fail_closed_without_open",

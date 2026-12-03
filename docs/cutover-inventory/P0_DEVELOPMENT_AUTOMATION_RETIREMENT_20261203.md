@@ -47,7 +47,7 @@ evaluation. No active product source imports these eleven retired modules.
 | `README.md` | Sections headed **Select runnable QA work offline**, **Claim local QA jobs across processes**, **Admit a public pull-request snapshot offline**, **Triage a bounded pull-request queue offline**, **Inspect a CI evidence snapshot offline**, **Validate a hypothetical QA state transition offline**, **Evaluate independent review evidence offline**, **Preflight an exact-head merge snapshot**, **Plan bounded capacity across synthetic host inventories**, **Fan out bounded work across two local model replicas**, and **Audit completed model-call concurrency from local telemetry**. |
 | Installed smoke fixtures | `integration_tests/installed_gpu_fanout_smoke.py`, `integration_tests/installed_spartan_inflight_audit_smoke.py` removed. Their calls in `integration_tests/installed_aquarium_launcher_smoke.py` are removed. |
 | `.github/workflows/v2-installed-package.yml` | Removed dedicated steps **Verify installed multi-host capacity advisory**, **Verify installed loopback GPU fanout**, **Verify installed Spartan in-flight audit**, **Verify installed offline CI evidence evaluator**, **Verify installed offline PR queue triage**, **Verify installed independent review evidence evaluator**, **Verify installed exact-head merge preflight**. |
-| Package-boundary regression | New `integration_tests/installed_product_scope_smoke.py` verifies eleven retired module imports and five console entry points/launchers are absent from the installed wheel and environment. It runs in **Verify retired development tooling is absent** in the existing installed-package workflow and in `integration_tests/installed_aquarium_launcher_smoke.py`. |
+| Package-boundary regression | `integration_tests/installed_product_scope_smoke.py` verifies all fourteen retired module imports and five console entry points/launchers are absent from the installed wheel and environment after the external-agent resolution in #1811 and the unified audit in #1816. It runs in **Verify retired development tooling is absent** in the existing installed-package workflow and in `integration_tests/installed_aquarium_launcher_smoke.py`. |
 
 The workflow names, job contexts, product smoke checks, independent mesh and
 motor-gate QA and all required branch checks remain in place. The removed
@@ -139,18 +139,18 @@ python docs/cutover-inventory/generate_test_module_inventory.py \
 ```
 
 Use the same pins and flag with `--check <new-file>` to verify the generated
-bytes. Preserve all earlier TSVs and the historical coverage narrative.
-This revised path evidence does not establish assertion-level parity or
-successful execution of the surviving tests. Hosted CI must provide
-that evidence for its own pinned candidate.
+bytes. The `--retire-development-automation` flag retains the initial
+28-path classification for this historical snapshot. All earlier TSVs and
+the historical coverage narrative remain available.
 
-## Reviewed product surfaces and remaining consumer review
+## Reviewed product surfaces and resolved consumer review
 
 Do not infer retirement from a name alone. The following modules have
 development-oriented origins but broader diagnostic or security potential.
 The accepted [product-scope catalog](v2-product-scope-catalog-20261203.json)
 (#1809) retains CPU capacity, GPU diagnostics and Mesh infrastructure as
-product runtime, with external-agent security held for named consumer review.
+product runtime. Its external-agent hold was resolved by the accepted #1811
+consumer review, with the installed absence audit extended in #1816.
 The pre-cleanup product source imports no modules in the CPU, GPU or
 external-agent groups below; the references are primarily in tests, packaging,
 README and CI. The catalog records explicit path and console-script decisions.
@@ -160,7 +160,7 @@ README and CI. The catalog records explicit path and console-script decisions.
 | `src/mojum_compat/cpu_legion_capacity.py`, `tests/test_cpu_legion_capacity.py`, `mojum-local-capacity` | `src/mojum/cpu_legion_capacity.py` (#490), originally a read-only cgroup capacity preflight for Spartan #478; #1728 | Retain the generic local cgroup capacity diagnostic as product runtime under #1809. |
 | `src/mojum_compat/gpu_legion_plan.py`, `src/mojum_compat/gpu_legion_artifact_check.py`, `src/mojum_compat/gpu_legion_canary.py` | Frozen `tools/gpu_legion_plan.py` and `tools/gpu_legion_artifact_check.py` (#504 under #478), `tools/gpu_legion_canary.py` (#509); #1782, #1790/#1791, #1793 | Retain GPU placement, model artifact integrity and loopback canary as product model diagnostics under #1809. |
 | `tests/test_gpu_legion_plan.py`, `tests/test_gpu_legion_capped_placement.py`, `tests/test_gpu_legion_artifact_check.py`, `tests/test_gpu_legion_canary.py`, `integration_tests/installed_gpu_placement_smoke.py`, `integration_tests/installed_gpu_canary_smoke.py`, `examples/gpu_legion_7xp106.synthetic.json`, `docs/GPU_LEGION_CAPPED_PLACEMENT_R01.md`, `docs/GPU_LEGION_LOOPBACK_CANARY_R01.md` | GPU diagnostics above | Keep matching coverage, examples, installed checks and CLI entries `mojum-gpu-placement`, `mojum-gpu-artifact-check`, `mojum-gpu-canary` while their module contracts remain active. |
-| `src/mojum_compat/agent_heartbeat.py`, `src/mojum_compat/agent_key_lifecycle.py`, `src/mojum_compat/external_agent_ingress_limit.py` and `tests/test_agent_heartbeat.py`, `tests/test_agent_key_lifecycle.py`, `tests/test_external_agent_ingress_limit.py` | Frozen `src/mojum/` modules; external Cezar agent work #717, key lifecycle #1303, ingress #1240, heartbeat fix #1422; #1737, #1755, #1745/#1748 | Hold heartbeat admission, key metadata and ingress bounds for named product consumer review under #1809. |
+| `src/mojum_compat/agent_heartbeat.py`, `src/mojum_compat/agent_key_lifecycle.py`, `src/mojum_compat/external_agent_ingress_limit.py` and `tests/test_agent_heartbeat.py`, `tests/test_agent_key_lifecycle.py`, `tests/test_external_agent_ingress_limit.py` | Frozen `src/mojum/` modules; external Cezar agent work #717, key lifecycle #1303, ingress #1240, heartbeat fix #1422; #1737, #1755, #1745/#1748 | Retired by #1811 after named product consumer review. The [resolution evidence](P0_EXTERNAL_AGENT_SECURITY_RESOLUTION_20261203.md) retains Mesh and Noosphere product security. |
 | `src/mojum_compat/mesh_contract.py`, `src/mojum_compat/fencing.py`, `src/mojum_compat/placement.py`, `src/mojum_compat/placement_verify.py`, `src/mojum_compat/nats_delivery_contract.py` | Product Mesh #12 and Noosphere #8 work, including fencing #31, advisory placement #50, placement verifier #524 and NATS product contract | Preserve genuine product mesh, fencing, placement and messaging. |
 
 Accepted PR #1810 removed the development-only optional integration entries
@@ -172,3 +172,56 @@ The unit tests, installed offline console smoke and installed-package workflow
 all enforce the eleven-entry receipt. See the [optional integration scope
 correction](P0_OPTIONAL_INTEGRATION_SCOPE_20261203.md) for the exact issue
 scope and current schema decision.
+
+## Final scoped frozen test inventory after #1811 and #1816
+
+The accepted #1811 resolution adds exactly three frozen test paths to the
+development-automation retirement set, with Cezar provenance documented
+in the [consumer review](P0_EXTERNAL_AGENT_SECURITY_RESOLUTION_20261203.md).
+
+| Frozen test path | Retirement rationale |
+| --- | --- |
+| `tests/test_agent_heartbeat.py` | External developer-agent heartbeat (#717) |
+| `tests/test_agent_key_lifecycle.py` | External developer-agent key lifecycle (#1303) |
+| `tests/test_external_agent_ingress_limit.py` | External developer-agent ingress bounds (#1240) |
+
+The [final scoped snapshot](v1-test-module-migration-p0-final-e97f4cd0c7305d8e9fd7552f8c44ae0bb3e01866.tsv)
+is pinned to accepted integration `e97f4cd0c7305d8e9fd7552f8c44ae0bb3e01866`. The frozen V1
+and provider pins are unchanged. The final mode retains all 254 frozen
+identities and classifies 31 exact paths as intentionally retired.
+
+| Frozen path classification | Initial retirement mode on this pin | Final retirement mode on this pin |
+| --- | ---: | ---: |
+| Same basename under active V2 test directories | 200 | 200 |
+| Accepted rename | 4 | 4 |
+| Same basename in pinned GENESIS provider | 2 | 2 |
+| No listed match requiring separate product/scope review | 20 | 17 |
+| Intentionally retired | 28 | 31 |
+| Total frozen modules | 254 | 254 |
+| Retired paths still having a test counterpart | 0 | 0 |
+
+The three paths added by the final mode move from `no-listed-match` to
+`intentionally-retired` on this pin. All 31 retired paths have no matching
+candidate or provider test counterpart. If a later pinned tree has a
+counterpart, the generator continues to report its actual path and
+revision alongside the retirement decision. The separate installed
+absence audit covers fourteen retired modules and five entry points
+after #1816. Retained product security and required CI remain in scope.
+
+Reproduce the final scoped snapshot with the new explicit flag.
+
+```sh
+python docs/cutover-inventory/generate_test_module_inventory.py \
+  --v1 074b14c152c8c5e3291e6e56595255386a751af9 \
+  --candidate e97f4cd0c7305d8e9fd7552f8c44ae0bb3e01866 \
+  --provider 5d8848103f3e3f11ea6735afb70209b4bce83212 \
+  --retire-development-automation-final \
+  --check docs/cutover-inventory/v1-test-module-migration-p0-final-e97f4cd0c7305d8e9fd7552f8c44ae0bb3e01866.tsv
+```
+
+Omit `--check` to generate the same TSV bytes. The original four-column
+mode and the initial `--retire-development-automation` mode continue
+to reproduce all seven previously published inventories byte-for-byte.
+Path evidence describes matches, absences and explicit scope decisions.
+Assertion-level parity and execution of surviving tests require hosted
+CI on the exact candidate.

@@ -9,6 +9,7 @@ from generate_test_module_inventory import (
     ACCEPTED_RENAMES,
     InventoryError,
     RETIRED_DEVELOPMENT_TESTS,
+    RETIRED_EXTERNAL_AGENT_TESTS,
     render_inventory,
 )
 
@@ -111,6 +112,52 @@ class InventoryRowsTests(unittest.TestCase):
         self.assertIn(b"tests/nested/test_spartan_worktree.py\tno-listed-match\t-\t-\t-\n",
                       scoped)
 
+    def test_final_scope_adds_only_three_external_agent_paths(self):
+        self.v1.extend(RETIRED_DEVELOPMENT_TESTS)
+        self.v1.extend(RETIRED_EXTERNAL_AGENT_TESTS)
+        active = "tests/test_agent_heartbeat.py"
+        provider_only = "tests/test_agent_key_lifecycle.py"
+        absent = "tests/test_external_agent_ingress_limit.py"
+        self.v2.append("plugins/aquarium/" + active)
+        self.provider.append(provider_only)
+        self.v1.append("tests/test_noosphere_key_lifecycle.py")
+        self.v2.append("tests/test_noosphere_key_lifecycle.py")
+
+        initial = render_inventory(
+            self.v1, self.v2, self.provider, self.candidate_pin, self.provider_pin,
+            retire_development_automation=True,
+        )
+        final = render_inventory(
+            self.v1, self.v2, self.provider, self.candidate_pin, self.provider_pin,
+            retire_development_automation_final=True,
+        )
+        initial_lines = initial.decode("utf-8").splitlines()
+        final_lines = final.decode("utf-8").splitlines()
+        self.assertEqual(initial_lines[0], final_lines[0])
+        initial_rows = {row[0]: row[1:] for row in (line.split("\t") for line in initial_lines[1:])}
+        final_rows = {row[0]: row[1:] for row in (line.split("\t") for line in final_lines[1:])}
+        self.assertEqual({path for path in initial_rows if initial_rows[path] != final_rows[path]},
+                         set(RETIRED_EXTERNAL_AGENT_TESTS))
+        self.assertEqual(len([row for row in final_rows.values() if row[0] == "intentionally-retired"]),
+                         31)
+        self.assertEqual(initial_rows[active], ["same-basename", "plugins/aquarium/" + active,
+                                                self.candidate_pin, "-"])
+        self.assertEqual(initial_rows[provider_only], ["provider-same-basename", provider_only,
+                                                       self.provider_pin, "-"])
+        self.assertEqual(initial_rows[absent], ["no-listed-match", "-", "-", "-"])
+        for path in RETIRED_EXTERNAL_AGENT_TESTS:
+            self.assertEqual(final_rows[path], ["intentionally-retired", *initial_rows[path][1:3],
+                                                RETIRED_EXTERNAL_AGENT_TESTS[path]])
+            self.assertIn("#1811", final_rows[path][3])
+
+    def test_final_scope_uses_exact_frozen_path(self):
+        nested_path = "tests/nested/test_agent_heartbeat.py"
+        self.v1.append(nested_path)
+        final = render_inventory(self.v1, self.v2, self.provider,
+                                 self.candidate_pin, self.provider_pin,
+                                 retire_development_automation_final=True)
+        self.assertIn(f"{nested_path}\tno-listed-match\t-\t-\t-\n".encode(), final)
+
 
 class InventoryCliTests(unittest.TestCase):
     def setUp(self):
@@ -123,7 +170,8 @@ class InventoryCliTests(unittest.TestCase):
             repo.mkdir()
             self.git(repo, "init", "-q")
         for path in [*ACCEPTED_RENAMES, "tests/nested/test_same.py", "tests/test_provider.py",
-                     "tests/test_absent.py", "tests/test_spartan_worktree.py"]:
+                     "tests/test_absent.py", "tests/test_spartan_worktree.py",
+                     "tests/test_agent_heartbeat.py"]:
             self.write(self.repo, path)
         self.v1 = self.commit(self.repo)
         shutil.rmtree(self.repo / "tests")
@@ -196,6 +244,23 @@ class InventoryCliTests(unittest.TestCase):
         self.assertEqual(self.cli("--retire-development-automation", "--check", str(saved)).returncode,
                          0)
         self.assertEqual(self.cli("--check", str(saved)).returncode, 1)
+
+    def test_final_scope_flag_is_independent_and_reproducible(self):
+        historical = self.cli()
+        initial = self.cli("--retire-development-automation")
+        final = self.cli("--retire-development-automation-final")
+        self.assertEqual(final.returncode, 0, final.stderr)
+        self.assertIn(b"tests/test_agent_heartbeat.py\tno-listed-match\t-\t-\n", historical.stdout)
+        self.assertIn(b"tests/test_agent_heartbeat.py\tno-listed-match\t-\t-\t-\n", initial.stdout)
+        self.assertIn(b"tests/test_agent_heartbeat.py\tintentionally-retired\t-\t-\t", final.stdout)
+        saved = self.root / "final-scoped.tsv"
+        saved.write_bytes(final.stdout)
+        self.assertEqual(self.cli("--retire-development-automation-final", "--check", str(saved)).returncode,
+                         0)
+        self.assertEqual(self.cli("--retire-development-automation", "--check", str(saved)).returncode,
+                         1)
+        self.assertEqual(self.cli("--retire-development-automation",
+                                  "--retire-development-automation-final").returncode, 2)
 
     def test_rejects_non_commit_and_unpinned_revisions(self):
         blob = self.git(self.repo, "rev-parse", f"{self.v2}:tests/helper.py")
