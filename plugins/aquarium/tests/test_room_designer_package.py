@@ -92,14 +92,17 @@ class RoomDesignerPackageTests(unittest.TestCase):
         self.assertEqual(existing.read_bytes(), b"keep user data")
         self.assertFalse(missing.exists())
 
-    def test_non_html_names_are_rejected_before_creating_files(self):
+    def test_non_html_names_export_complete_bundle(self):
+        published = set()
         for name in ("designer", "designer.txt", "designer.html.bak"):
             with self.subTest(name=name):
-                result = self.run_cli(self.root / name)
-                self.assertEqual(result.returncode, 2)
-                self.assertEqual(result.stdout, b"")
-                self.assertIn(b".html", result.stderr)
-                self.assertEqual(list(self.root.iterdir()), [])
+                output = self.root / name
+                result = self.run_cli(output)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stderr, b"")
+                self.assert_receipt(json.loads(result.stdout), output)
+                published.add(output)
+                self.assertEqual(set(self.root.iterdir()), published)
 
     def test_uppercase_html_extension_exports_owner_only_on_posix(self):
         output = self.root / "designer.HTML"
