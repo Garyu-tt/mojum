@@ -15,6 +15,7 @@ import tempfile
 import threading
 import time
 import unittest
+import zipfile
 from unittest.mock import patch
 
 from mojum_aquarium.aquarium import Aquarium, V4_MODE
@@ -92,6 +93,20 @@ class PortableHostTests(unittest.TestCase):
             self.db, SEED, GRAPH,
             motor_mode=V4_MODE, neural_mode="shadow", sensory_mode=sensory_mode,
         )
+
+    def test_packaged_zip_inputs_support_birth_and_anchored_restart(self):
+        archive = self.root / "resources.zip"
+        with zipfile.ZipFile(archive, "w") as bundle:
+            for name in ("genesis_seed.json", "first_loop.json"):
+                bundle.writestr("data/" + name, DATA.joinpath(name).read_bytes())
+        args = ["--db", str(self.db), "--ticks", "1"]
+        with zipfile.ZipFile(archive) as bundle, patch(
+            "mojum_aquarium.portable_host.files", return_value=zipfile.Path(bundle)
+        ), redirect_stdout(StringIO()):
+            born = host_main(args)
+            resumed = host_main([*args, "--expected-head", born["journal_head"]])
+        self.assertEqual((born["end_tick"], resumed["end_tick"]), (1, 2))
+        self.assertEqual(resumed["journal_events"], 3)
 
     def test_clock_paces_without_backlog_or_busy_loop(self):
         fake = Clock()
