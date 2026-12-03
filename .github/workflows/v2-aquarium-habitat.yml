@@ -36,6 +36,7 @@ jobs:
           python -m venv "$RUNNER_TEMP/habitat"
           cd "$RUNNER_TEMP/wheels"
           sha256sum *.whl | awk '{print "./" $2 " --hash=sha256:" $1}' > requirements.txt
+          python -I "$GITHUB_WORKSPACE/integration_tests/wheelhouse_provenance.py" write . "$GITHUB_SHA"
           "$RUNNER_TEMP/habitat/bin/python" -m pip install --no-index --require-hashes -r requirements.txt
           "$RUNNER_TEMP/habitat/bin/python" -m pip check
           "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/integration_tests/installed_console_entrypoints_smoke.py" "$GITHUB_WORKSPACE/pyproject.toml"
@@ -332,6 +333,7 @@ jobs:
           path: |
             ${{ runner.temp }}/wheels/*.whl
             ${{ runner.temp }}/wheels/requirements.txt
+            ${{ runner.temp }}/wheels/WHEELHOUSE.json
           if-no-files-found: error
           retention-days: 14
   windows-wheelhouse-replay:
@@ -349,5 +351,7 @@ jobs:
         with:
           name: mojum-aquarium-wheels-${{ github.sha }}
           path: downloaded-wheelhouse
+      - name: Verify the downloaded wheelhouse provenance
+        run: python -I integration_tests/wheelhouse_provenance.py verify downloaded-wheelhouse $env:GITHUB_SHA
       - name: Replay and transfer on Windows using the published wheelhouse
         run: python -I integration_tests/installed_aquarium_launcher_smoke.py --wheelhouse downloaded-wheelhouse --real-viewer
