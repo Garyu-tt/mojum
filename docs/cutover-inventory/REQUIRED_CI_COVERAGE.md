@@ -15,12 +15,20 @@ adds one retired path using a separate opt-in flag. The
 [latest final scoped snapshot](v1-test-module-migration-p0-final-d702b50db74486766b871b8ae2d02e6c1738ff01.tsv)
 has 204 active basename matches, 15 accepted renames, two provider matches,
 one path requiring separate review (`tests/test_package_room_designer.py`)
-and 32 retired paths with no counterparts (254 total). The installed absence audit
+and 32 retired paths with no counterparts (254 total). Accepted integration
+`659dcd7590526652bb09ea5c3f297b4e05875c8b` contains the reviewed room
+designer source build and the installed filename-compatibility correction.
+Its [test-ownership and assertion-disposition review](P0_ROOM_DESIGNER_SOURCE_BUILD_MIGRATION_20261203.md)
+and cumulative `--retain-product-renames-batch8` mode assign that last path to
+an active V2 suite, leaving zero unmatched rows in the newest pinned inventory.
+The mapping does not prove complete assertion parity. Source-builder gaps
+remain tracked by #1878 and stay part of release review. The installed absence audit
 covers fourteen retired modules and five entry points. Use the explicit
 `--retire-development-automation-final` and
-`--retain-product-renames-batch7` inventory modes with
+`--retain-product-renames-batch8` inventory modes with
 `--retire-legacy-cpu-worker-test` for new release evidence.
-Use the former two flags alone for the 31-path scoped snapshot.
+Use batch 7 for the preceding 32-retirement snapshot and the former scope flag
+with batch 7 alone for the 31-path scoped snapshot.
 The initial 28-path snapshot remains reproducible with
 `--retire-development-automation`; the following historical cutover
 records remain reproducible in the original four-column mode. Required

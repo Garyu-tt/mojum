@@ -229,8 +229,9 @@ frozen path. At the pinned candidate, using it with the previous final
 scope and batch7 flags gives 204 same-basename matches, 15 accepted renames,
 two provider matches, 32 intentionally retired paths and one unmatched
 path (`tests/test_package_room_designer.py`), for 254 frozen test paths.
-The room designer source-builder remains subject to separate review. All
-earlier snapshots remain reproducible with their original flags.
+At that pinned candidate, the room designer source-builder remained subject
+to separate review. All earlier snapshots remain reproducible with their
+original flags.
 
 Reproduce the updated
 [254-path inventory](v1-test-module-migration-p0-final-d702b50db74486766b871b8ae2d02e6c1738ff01.tsv)
@@ -244,4 +245,33 @@ python docs/cutover-inventory/generate_test_module_inventory.py \
   --retire-development-automation-final --retain-product-renames-batch7 \
   --retire-legacy-cpu-worker-test \
   --check docs/cutover-inventory/v1-test-module-migration-p0-final-d702b50db74486766b871b8ae2d02e6c1738ff01.tsv
+```
+
+### Final room designer test-path ownership
+
+Accepted integration `659dcd7590526652bb09ea5c3f297b4e05875c8b`
+contains the reviewed source builder, exact packaged-output check, publication
+work from #1869, #1872 and #1828, and installed filename compatibility from
+#1875. The [pinned ownership and assertion review](P0_ROOM_DESIGNER_SOURCE_BUILD_MIGRATION_20261203.md)
+maps frozen `tests/test_package_room_designer.py` to
+`tests/test_room_designer_source_build.py`. The installed companion suite has
+separate symlink, concurrent publication, zip-resource and Aquarium
+cold-restart evidence. It does not substitute for uncovered source-builder
+assertions, which remain tracked by #1878.
+
+The cumulative `--retain-product-renames-batch8` mode produces the final
+[254-path inventory](v1-test-module-migration-p0-final-659dcd7590526652bb09ea5c3f297b4e05875c8b.tsv):
+204 same-basename matches, 16 accepted renames, two provider matches, 32
+intentional retirements and zero unmatched paths. Earlier modes and snapshots
+remain unchanged. This count closes path ownership only and must not be used
+as evidence that #1878 is complete.
+
+```sh
+python docs/cutover-inventory/generate_test_module_inventory.py \
+  --v1 074b14c152c8c5e3291e6e56595255386a751af9 \
+  --candidate 659dcd7590526652bb09ea5c3f297b4e05875c8b \
+  --provider 5d8848103f3e3f11ea6735afb70209b4bce83212 \
+  --retire-development-automation-final --retain-product-renames-batch8 \
+  --retire-legacy-cpu-worker-test \
+  --check docs/cutover-inventory/v1-test-module-migration-p0-final-659dcd7590526652bb09ea5c3f297b4e05875c8b.tsv
 ```
