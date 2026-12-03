@@ -14,6 +14,21 @@ import tomllib
 import zipfile
 
 
+# These packaged files have explicit byte-preserving .gitattributes rules.
+# Compare to the committed blobs so two equally converted wheels cannot pass.
+CORE_CANONICAL_MEMBERS = (
+    "mojum_compat/legacy_sim.py",
+    "mojum_core/executor.py",
+    "mojum_compat/data/first_loop.json",
+    "mojum_compat/data/vrm_pose_projector.mjs",
+)
+AQUARIUM_CANONICAL_MEMBERS = (
+    "mojum_aquarium/data/room_designer.html",
+    "mojum_aquarium/data/aquarium_trace_viewer.html",
+    "mojum_aquarium/data/vrm_pose_projector.mjs",
+)
+
+
 def copy_checkout(repository: Path, destination: Path) -> None:
     tracked = subprocess.check_output(
         ["git", "ls-files", "-z"], cwd=repository
@@ -24,6 +39,20 @@ def copy_checkout(repository: Path, destination: Path) -> None:
             target = destination / path
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(repository / path, target)
+
+
+def canonical_payload(repository: Path, package: Path,
+                      members: tuple[str, ...]) -> dict[str, bytes]:
+    payload = {}
+    for member in members:
+        path = package / "src" / member
+        committed = subprocess.check_output(
+            ["git", "show", f"HEAD:{path.as_posix()}"], cwd=repository
+        )
+        if (repository / path).read_bytes() != committed:
+            raise ValueError(f"Checkout bytes differ from committed blob: {path}")
+        payload[member] = committed
+    return payload
 
 
 def only_file(directory: Path, pattern: str) -> Path:
@@ -99,7 +128,7 @@ def wheel_payload(wheel: Path, source: Path, project_name: str) -> dict[str, byt
     return payload
 
 
-def verify_package(source: Path, work: Path) -> None:
+def verify_package(source: Path, work: Path, canonical: dict[str, bytes]) -> None:
     project = tomllib.loads((source / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     name = project["name"]
     work.mkdir()
@@ -115,6 +144,10 @@ def verify_package(source: Path, work: Path) -> None:
 
     direct_payload = wheel_payload(direct, source, name)
     rebuilt_payload = wheel_payload(rebuilt, source, name)
+    for wheel, payload in ((direct, direct_payload), (rebuilt, rebuilt_payload)):
+        for member, committed in canonical.items():
+            if payload.get(member) != committed:
+                raise ValueError(f"{wheel.parent.name}/{wheel.name} differs from committed blob: {member}")
     if direct.name != rebuilt.name:
         raise ValueError(f"Wheel names differ: {direct.name}, {rebuilt.name}")
     if direct_payload != rebuilt_payload:
@@ -125,14 +158,18 @@ def verify_package(source: Path, work: Path) -> None:
         raise ValueError(f"{name} wheel payload differs: missing={sorted(missing)}, "
                          f"added={sorted(added)}, changed={changed}")
     print(f"{name}: complete source distribution, {len(direct_payload)} equal wheel members")
+    print(f"{name}: {len(canonical)} canonical Git members in direct and rebuilt wheels")
 
 
 def main(repository: Path, work: Path) -> None:
+    aquarium = Path("plugins/aquarium")
+    core_canonical = canonical_payload(repository, Path("."), CORE_CANONICAL_MEMBERS)
+    aquarium_canonical = canonical_payload(repository, aquarium, AQUARIUM_CANONICAL_MEMBERS)
     work.mkdir(parents=True)
     snapshot = work / "checkout"
     copy_checkout(repository, snapshot)
-    verify_package(snapshot, work / "core")
-    verify_package(snapshot / "plugins/aquarium", work / "aquarium")
+    verify_package(snapshot, work / "core", core_canonical)
+    verify_package(snapshot / aquarium, work / "aquarium", aquarium_canonical)
 
 
 if __name__ == "__main__":

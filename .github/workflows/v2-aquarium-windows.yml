@@ -24,3 +24,29 @@ jobs:
           python-version: '3.12'
       - name: Install the hashed wheelhouse offline and check cold restart and journal transfer
         run: python -I integration_tests/installed_aquarium_launcher_smoke.py
+      - name: Verify split source distributions and canonical wheel bytes from a CRLF checkout
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP ("sd-" + [Guid]::NewGuid().ToString("N").Substring(0, 8))
+          New-Item -ItemType Directory -Path $root -ErrorAction Stop | Out-Null
+          $checkout = Join-Path $root "src"
+          $venv = Join-Path $root "env"
+          $work = Join-Path $root "out"
+          git -c core.autocrlf=true worktree add --detach $checkout $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $checkoutSha = git -C $checkout rev-parse HEAD
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($checkoutSha -ne $env:GITHUB_SHA) { throw "Unexpected sdist checkout SHA: $checkoutSha" }
+          $readmeEol = git -C $checkout ls-files --eol -- README.md
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($readmeEol -notmatch 'w/crlf') { throw "Expected an ordinary CRLF README checkout: $readmeEol" }
+          Write-Host $readmeEol
+          python -m venv $venv
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $venvPython = Join-Path $venv "Scripts/python.exe"
+          & $venvPython -m pip install 'setuptools>=77.0.3'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $venvPython -I (Join-Path $checkout "integration_tests/sdist_wheel_contract.py") $checkout $work
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git -c core.autocrlf=true worktree remove $checkout
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
