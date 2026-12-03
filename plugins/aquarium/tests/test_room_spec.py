@@ -439,6 +439,22 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("warning: obstacles[0] overlaps obstacles[1]", out)
 
+    def test_invalid_draft_reports_obstacles_by_original_array_index(self):
+        path = self.root / "room.json"
+        path.write_bytes(encode({
+            "width": 8, "height": 8, "start": [1, 1],
+            "obstacles": [[], [1, 1, 2, 2], [0, 0, 0, 1], [1, 1, 2, 2], [2, 2, 1, 1]],
+        }))
+        code, out, _ = self._run([str(path), "--format", "json"])
+        self.assertEqual(code, 1)
+        report = json.loads(out)
+        self.assertIn("start lies inside obstacles[1] (closed boundaries block)", report["errors"])
+        self.assertEqual(report["warnings"], [
+            "obstacles[3] duplicates obstacles[1]",
+            "obstacles[1] overlaps obstacles[4]",
+            "obstacles[3] overlaps obstacles[4]",
+        ])
+
     def test_missing_file_reports_an_error_without_a_traceback(self):
         code, out, err = self._run([str(self.root / "missing.json")])
         self.assertEqual(code, 1)

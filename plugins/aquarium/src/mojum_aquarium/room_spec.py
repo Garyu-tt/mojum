@@ -272,7 +272,7 @@ def _validate_geometry(document):
             if height is not None and y + h > height:
                 errors.append("%s lies outside the room" % (label,))
                 continue
-            obstacles.append(rect)
+            obstacles.append((index, rect))
 
     start = _as_pair(document["start"], "start", errors)
     if start is not None:
@@ -284,7 +284,7 @@ def _validate_geometry(document):
             errors.append("start.y must lie within [0, height]")
             start = None
     if start is not None:
-        for index, (x, y, w, h) in enumerate(obstacles):
+        for index, (x, y, w, h) in obstacles:
             if x <= start[0] <= x + w and y <= start[1] <= y + h:
                 errors.append(
                     "start lies inside obstacles[%d] (closed boundaries block)"
@@ -305,14 +305,15 @@ def _validate_geometry(document):
             % (MAX_OVERLAP_ANALYSIS_OBSTACLES,)
         )
     else:
-        for later in range(len(obstacles)):
-            for earlier in range(later):
-                if obstacles[earlier] == obstacles[later]:
+        for position, (later, later_rect) in enumerate(obstacles):
+            for previous in range(position):
+                earlier, earlier_rect = obstacles[previous]
+                if earlier_rect == later_rect:
                     warnings.append(
                         "obstacles[%d] duplicates obstacles[%d]"
                         % (later, earlier)
                     )
-                elif _overlap(obstacles[earlier], obstacles[later]):
+                elif _overlap(earlier_rect, later_rect):
                     warnings.append(
                         "obstacles[%d] overlaps obstacles[%d]"
                         % (earlier, later)
@@ -321,7 +322,7 @@ def _validate_geometry(document):
     if errors:
         return RoomReport(tuple(errors), tuple(warnings), None)
 
-    areas = [w * h for _, _, w, h in obstacles]
+    areas = [w * h for _, (_, _, w, h) in obstacles]
     summary = {
         "width": str(document["width"]),
         "height": str(document["height"]),
