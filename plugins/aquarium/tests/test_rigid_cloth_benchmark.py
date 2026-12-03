@@ -141,6 +141,31 @@ class RigidClothBenchmarkTests(unittest.TestCase):
         with self.assertRaisesRegex(MODULE.BenchmarkError, "duplicate JSON object key"):
             MODULE._unique_object([("schema", "one"), ("schema", "two")])
 
+    def test_cli_preserves_input_when_output_names_the_same_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "measurements.json"
+            measurements = json.dumps(fixture()).encode("utf-8")
+            source.write_bytes(measurements)
+            alias = Path(directory) / "alias.json"
+            os.link(source, alias)
+            for output in (source, alias):
+                with self.subTest(output=output):
+                    run = self.run_cli(source, "--output", output)
+                    self.assertEqual(run.returncode, 2, run.stderr)
+                    self.assertIn("output must differ", run.stderr)
+                    self.assertEqual(source.read_bytes(), measurements)
+                    self.assertEqual(output.read_bytes(), measurements)
+
+    def test_cli_replaces_longer_existing_report(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "measurements.json"
+            source.write_text(json.dumps(fixture()), encoding="utf-8")
+            report = Path(directory) / "report.json"
+            report.write_bytes(b"stale" * 1000)
+            run = self.run_cli(source, "--output", report)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertEqual(json.loads(report.read_bytes()), MODULE.summarize(fixture()))
+
     def test_cli_bounds_input_read(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "too-large.json"
