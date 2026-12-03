@@ -104,9 +104,10 @@ def check_catalog(work, launcher):
     assert receipt(module_result) == report == expected
     assert module_result.stdout == result.stdout
     assert (report['schema'], report['default_enabled'], report['cpu_baseline']) == (
-        'mojum.optional-integrations/1', False, 'stdlib-unchanged')
+        'mojum.optional-integrations/2', False, 'stdlib-unchanged')
     entries = report['entries']
-    assert len(entries) == 14 and {entry['issue'] for entry in entries} == set(range(689, 703))
+    product_issues = {689, 690, 691, 692, 693, 694, 695, 698, 699, 700, 702}
+    assert len(entries) == 11 and {entry['issue'] for entry in entries} == product_issues
     assert all(entry['optional'] is True and entry['status'] == 'planned'
                and entry['license_review'] == 'required' for entry in entries)
     assert not list(work.iterdir())
@@ -140,7 +141,7 @@ def main():
         work.mkdir()
         check_navigation(work, scripts / ('mojum-vizdoom-offline' + suffix))
         check_catalog(work, scripts / ('mojum-optional-integrations' + suffix))
-    print(f'INSTALLED_CORE_OPTIONAL_FIXTURES_OK os={os.name} episodes=2 entries=14')
+    print(f'INSTALLED_CORE_OPTIONAL_FIXTURES_OK os={os.name} episodes=2 entries=11')
 
 
 if __name__ == '__main__':
