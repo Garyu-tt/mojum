@@ -337,6 +337,16 @@ class PortableHostTests(unittest.TestCase):
         self.assertEqual(self.db.read_bytes(), before)
         self.assertEqual(set(self.root.iterdir()), {self.db})
 
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "requires a named pipe")
+    def test_named_pipe_is_rejected_as_a_database_path(self):
+        os.mkfifo(self.db)
+        rejected = self.invoke("--ticks", "1")
+        self.assertEqual(rejected.returncode, 2, rejected.stderr)
+        self.assertIn("regular file", rejected.stderr)
+        self.assertEqual(rejected.stdout, "")
+        self.assertTrue(self.db.is_fifo())
+        self.assertEqual(set(self.root.iterdir()), {self.db})
+
     def test_locked_journal_reports_storage_error_and_resumes(self):
         first = self.invoke("--ticks", "1")
         self.assertEqual(first.returncode, 0, first.stderr)
