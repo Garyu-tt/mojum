@@ -14,7 +14,7 @@ SCHEMA = "mojum.room-designer.export/1"
 
 
 class RoomDesignerError(ValueError):
-    """The requested designer destination is already occupied."""
+    """The destination is unsuitable for a new designer export."""
 
 
 def export_designer(destination):
@@ -26,6 +26,10 @@ def export_designer(destination):
     path = Path(destination)
     if path.exists() or path.is_symlink():
         raise RoomDesignerError("designer output already exists; choose a new path")
+    if path.suffix.lower() != ".html":
+        raise RoomDesignerError("designer output must be a new .html file")
+    if path.parent.is_symlink() or not path.parent.is_dir():
+        raise RoomDesignerError("designer output requires an existing nonsymlink directory")
     data = files(__package__).joinpath("data", "room_designer.html").read_bytes()
     descriptor, temporary_name = tempfile.mkstemp(prefix=".mojum-designer-", dir=path.parent)
     temporary = Path(temporary_name)
@@ -51,7 +55,7 @@ def export_designer(destination):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Write the standalone offline point-room designer")
     parser.add_argument("--output", type=Path, required=True,
-                        help="new HTML file to create; existing paths are never overwritten")
+                        help="new .html file in an existing nonsymlink directory")
     args = parser.parse_args(argv)
     try:
         receipt = export_designer(args.output)

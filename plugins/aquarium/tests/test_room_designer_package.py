@@ -92,6 +92,35 @@ class RoomDesignerPackageTests(unittest.TestCase):
         self.assertEqual(existing.read_bytes(), b"keep user data")
         self.assertFalse(missing.exists())
 
+    def test_non_html_names_are_rejected_before_creating_files(self):
+        for name in ("designer", "designer.txt", "designer.html.bak"):
+            with self.subTest(name=name):
+                result = self.run_cli(self.root / name)
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, b"")
+                self.assertIn(b".html", result.stderr)
+                self.assertEqual(list(self.root.iterdir()), [])
+
+    def test_uppercase_html_extension_exports_owner_only_on_posix(self):
+        output = self.root / "designer.HTML"
+        self.assert_receipt(export_designer(output), output)
+        if os.name == "posix":
+            self.assertEqual(output.stat().st_mode & 0o777, 0o600)
+
+    def test_symlink_parent_is_rejected_before_publishing(self):
+        directory = self.root / "real"
+        directory.mkdir()
+        alias = self.root / "alias"
+        try:
+            alias.symlink_to(directory, target_is_directory=True)
+        except (NotImplementedError, OSError):
+            self.skipTest("directory symlink creation is unavailable")
+        result = self.run_cli(alias / "designer.html")
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, b"")
+        self.assertIn(b"nonsymlink directory", result.stderr)
+        self.assertEqual(list(directory.iterdir()), [])
+
     def test_missing_parent_fails_without_creating_a_directory(self):
         output = self.root / "missing" / "designer.html"
         result = self.run_cli(output)
