@@ -23,7 +23,7 @@ jobs:
       - name: Build and test the installed wheel
         run: |
           set -euo pipefail
-          python -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/wheels" . 2>&1 | tee "$RUNNER_TEMP/core-wheel-build.log"
+          python -m pip --log "$RUNNER_TEMP/core-wheel-build.log" wheel --no-deps --wheel-dir "$RUNNER_TEMP/wheels" .
           if grep -Fq "Package 'mojum_compat.data' is absent" "$RUNNER_TEMP/core-wheel-build.log"; then
             echo "Core wheel build reported an implicit package-data directory" >&2
             exit 1
