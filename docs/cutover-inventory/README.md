@@ -61,3 +61,7 @@ reduces the final product/scope review list from 17 paths to 13.
 The [second retained product-test rename evidence](P0_RETAINED_TEST_RENAMES_20261203_BATCH2.md)
 records exact installed-CLI and GENESIS twin-study ports and reduces the
 remaining product/scope review list from 13 paths to 11.
+
+The [third retained product-test rename evidence](P0_RETAINED_TEST_RENAMES_20261203_BATCH3.md)
+records the stronger installed Aquarium CLI batch-budget port and reduces the
+remaining product/scope review list from 11 paths to ten.
