@@ -41,3 +41,7 @@ records the 2026-12-03 product scope correction, exact retired paths,
 mixed-use review candidates and explicit-scope test inventory procedure.
 Use the revised scope for subsequent release evidence while preserving
 all of the historical pinned snapshots above.
+
+The [first P0 legacy PR dispositions](P0_RETIRED_LEGACY_PR_DISPOSITIONS_20261203.md)
+record ten individually reviewed, closed-unmerged legacy PRs with exact
+Git path evidence and closure receipts.
