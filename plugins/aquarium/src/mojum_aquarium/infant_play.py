@@ -9,7 +9,7 @@ import argparse
 from contextlib import closing
 import copy
 import json
-from importlib.resources import as_file, files
+from importlib.resources import files
 import math
 import sqlite3
 from pathlib import Path
@@ -438,8 +438,7 @@ def main():
     if not 0 <= args.ticks <= 1000:
         parser.error("ticks must be within 0..1000")
     try:
-        with as_file(args.graph) as graph_path:
-            graph = load_graph(graph_path)
+        graph = load_graph(args.graph)
         with InfantPlay(args.db, graph) as infant:
             if infant.tick + 1 + args.ticks > MAX_EVENTS:
                 parser.error("requested ticks exceed remaining journal event budget")

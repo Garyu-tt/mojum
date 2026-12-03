@@ -12,7 +12,7 @@ import argparse
 import copy
 import json
 import sqlite3
-from importlib.resources import as_file, files
+from importlib.resources import files
 from pathlib import Path
 
 from mojum_core.executor import detached
@@ -247,8 +247,7 @@ def main():
     if not 0 <= args.ticks <= 1000:
         p.error("--ticks must be within 0..1000")
     try:
-        with as_file(args.graph) as graph_path:
-            graph = load_graph(graph_path)
+        graph = load_graph(args.graph)
         validate_graph(graph, ports=PORTS)
     except GraphError as exc:
         p.error(f"invalid graph input: {exc}")
