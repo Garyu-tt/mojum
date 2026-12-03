@@ -143,3 +143,31 @@ python docs/cutover-inventory/generate_test_module_inventory.py \
   --retire-development-automation-final --retain-product-renames-batch6 \
   --check docs/cutover-inventory/v1-test-module-migration-p0-final-2b9b745af5c371127d93b6078bb161eab0e695fe.tsv
 ```
+
+### Legion HTTP response cleanup
+
+At candidate `5b30087f6e38e133b96189b40d1ebc1eba799e0e`, frozen
+`tests/test_legion_http_response_cleanup.py` is a mixed-scope test. Its CPU
+development-agent assertion belongs to the orchestration retired by #1804.
+Its still-active GPU canary assertion is retained in
+`tests/test_gpu_legion_canary.py`.
+
+Both assertions construct an `HTTPError` with an owned response body. The V2
+regression exercises the installed canary contract directly, proves the body
+is closed before control returns, preserves the original error as the cause,
+and requires the public diagnostic to contain only the HTTP status code. The
+active canary therefore keeps the resource-cleanup and redaction behavior
+without restoring the retired CPU development-agent client.
+
+Reproduce the updated
+[254-path inventory](v1-test-module-migration-p0-final-5b30087f6e38e133b96189b40d1ebc1eba799e0e.tsv)
+from the repository root:
+
+```sh
+python docs/cutover-inventory/generate_test_module_inventory.py \
+  --v1 074b14c152c8c5e3291e6e56595255386a751af9 \
+  --candidate 5b30087f6e38e133b96189b40d1ebc1eba799e0e \
+  --provider 5d8848103f3e3f11ea6735afb70209b4bce83212 \
+  --retire-development-automation-final --retain-product-renames-batch7 \
+  --check docs/cutover-inventory/v1-test-module-migration-p0-final-5b30087f6e38e133b96189b40d1ebc1eba799e0e.tsv
+```
