@@ -20,6 +20,44 @@ ACCEPTED_RENAMES = {
         "plugins/aquarium/tests/test_aquarium_streaming_replay.py",
 }
 HEADER = ("v1_path", "match_kind", "candidate_path", "candidate_revision")
+SPARTAN_RETIREMENT = "Spartan local development-agent orchestration retired by #1804"
+QA_RETIREMENT = "Local development-agent QA/PR evidence tooling retired by #1804"
+MERGE_RETIREMENT = "Local development-agent merge evaluator retired by #1804"
+RETIRED_DEVELOPMENT_TESTS = {
+    "tests/test_spartan_budget_private_storage.py": SPARTAN_RETIREMENT,
+    "tests/test_spartan_capacity_connect_cleanup.py": SPARTAN_RETIREMENT,
+    "tests/test_spartan_capacity_probe.py": SPARTAN_RETIREMENT,
+    "tests/test_spartan_coordinator.py": SPARTAN_RETIREMENT,
+    "tests/test_spartan_coordinator_connect_cleanup.py": SPARTAN_RETIREMENT,
+    "tests/test_spartan_coordinator_privacy.py": SPARTAN_RETIREMENT,
+    "tests/test_spartan_inflight_audit.py": SPARTAN_RETIREMENT,
+    "tests/test_spartan_inflight_exact_cost.py": SPARTAN_RETIREMENT,
+    "tests/test_spartan_inflight_meter.py": SPARTAN_RETIREMENT,
+    "tests/test_spartan_lifetime_budget.py": SPARTAN_RETIREMENT,
+    "tests/test_spartan_local_fleet.py": SPARTAN_RETIREMENT,
+    "tests/test_spartan_mirbi_profile.py": SPARTAN_RETIREMENT,
+    "tests/test_spartan_patch_guard.py": SPARTAN_RETIREMENT,
+    "tests/test_spartan_patch_preflight.py": SPARTAN_RETIREMENT,
+    "tests/test_spartan_worktree.py": SPARTAN_RETIREMENT,
+    "tests/test_qa_work_queue.py": QA_RETIREMENT,
+    "tests/test_qa_lifecycle.py": QA_RETIREMENT,
+    "tests/test_qa_runnable_selection.py": QA_RETIREMENT,
+    "tests/test_qa_ci_evidence.py": QA_RETIREMENT,
+    "tests/test_qa_pr_snapshot.py": QA_RETIREMENT,
+    "tests/test_pr_queue_triage.py": QA_RETIREMENT,
+    "tests/test_independent_review_gate.py": QA_RETIREMENT,
+    "tests/test_merge_gate.py": MERGE_RETIREMENT,
+    "tests/test_merge_gate_aliases.py": MERGE_RETIREMENT,
+    "tests/test_merge_gate_hybrid_state.py": MERGE_RETIREMENT,
+    "tests/test_merge_gate_snapshot_input.py": MERGE_RETIREMENT,
+    "tests/test_gpu_legion_fanout.py": "Spartan-specific GPU development-agent fanout retired by #1804",
+    "tests/test_cpu_legion_multihost_capacity.py": "Spartan #478 multihost development-agent capacity retired by #1804",
+}
+RETIRED_EXTERNAL_AGENT_TESTS = {
+    "tests/test_agent_heartbeat.py": "Cezar external developer-agent heartbeat (#717) retired by #1804 and #1811",
+    "tests/test_agent_key_lifecycle.py": "Cezar external developer-agent key lifecycle (#1303) retired by #1804 and #1811",
+    "tests/test_external_agent_ingress_limit.py": "Cezar external developer-agent ingress bounds (#1240) retired by #1804 and #1811",
+}
 
 
 class InventoryError(ValueError):
@@ -72,7 +110,9 @@ def index_by_basename(paths, label):
     return index
 
 
-def render_inventory(v1_paths, v2_paths, provider_paths, candidate, provider):
+def render_inventory(v1_paths, v2_paths, provider_paths, candidate, provider,
+                     *, retire_development_automation=False,
+                     retire_development_automation_final=False):
     index_by_basename(v1_paths, "V1")
     v2_index = index_by_basename(v2_paths, "V2")
     provider_index = index_by_basename(provider_paths, "provider")
@@ -81,7 +121,12 @@ def render_inventory(v1_paths, v2_paths, provider_paths, candidate, provider):
     for source in ACCEPTED_RENAMES:
         if source not in v1_set:
             raise InventoryError(f"Frozen rename source is missing: {source}")
-    rows = [HEADER]
+    retired_tests = {}
+    if retire_development_automation or retire_development_automation_final:
+        retired_tests.update(RETIRED_DEVELOPMENT_TESTS)
+    if retire_development_automation_final:
+        retired_tests.update(RETIRED_EXTERNAL_AGENT_TESTS)
+    rows = [(*HEADER, "scope_rationale") if retired_tests else HEADER]
     for path in sorted(v1_paths):
         basename = PurePosixPath(path).name
         if basename in v2_index:
@@ -95,17 +140,26 @@ def render_inventory(v1_paths, v2_paths, provider_paths, candidate, provider):
             row = (path, "provider-same-basename", provider_index[basename], provider)
         else:
             row = (path, "no-listed-match", "-", "-")
+        if retired_tests:
+            rationale = retired_tests.get(path, "-")
+            if rationale != "-":
+                row = (path, "intentionally-retired", row[2], row[3])
+            row = (*row, rationale)
         rows.append(row)
     return ("\n".join("\t".join(row) for row in rows) + "\n").encode("utf-8")
 
 
-def generate_inventory(repo, provider_repo, v1, candidate, provider):
+def generate_inventory(repo, provider_repo, v1, candidate, provider,
+                       *, retire_development_automation=False,
+                       retire_development_automation_final=False):
     return render_inventory(
         test_paths(repo, v1, V1_TEST_DIRS),
         test_paths(repo, candidate, V2_TEST_DIRS),
         test_paths(provider_repo, provider, V1_TEST_DIRS),
         candidate,
         provider,
+        retire_development_automation=retire_development_automation,
+        retire_development_automation_final=retire_development_automation_final,
     )
 
 
@@ -118,12 +172,19 @@ def main(argv=None):
     parser.add_argument("--v1", required=True, help="full frozen V1 commit SHA")
     parser.add_argument("--candidate", required=True, help="full V2 commit SHA")
     parser.add_argument("--provider", required=True, help="full provider commit SHA")
+    scope = parser.add_mutually_exclusive_group()
+    scope.add_argument("--retire-development-automation", action="store_true",
+                       help="apply the initial #1804 scope and add the scope_rationale column")
+    scope.add_argument("--retire-development-automation-final", action="store_true",
+                       help="apply the final #1804 scope including #1811 and add the scope_rationale column")
     parser.add_argument("--check", type=Path,
                         help="compare generated bytes to this file instead of producing output")
     args = parser.parse_args(argv)
     try:
         inventory = generate_inventory(
-            args.repo, args.provider_repo or args.repo, args.v1, args.candidate, args.provider
+            args.repo, args.provider_repo or args.repo, args.v1, args.candidate, args.provider,
+            retire_development_automation=args.retire_development_automation,
+            retire_development_automation_final=args.retire_development_automation_final,
         )
         if args.check is not None:
             if inventory != args.check.read_bytes():

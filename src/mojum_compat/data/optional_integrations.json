@@ -1,5 +1,5 @@
 {
-  "schema": "mojum.optional-integrations/1",
+  "schema": "mojum.optional-integrations/2",
   "default_enabled": false,
   "cpu_baseline": "stdlib-unchanged",
   "entries": [
@@ -134,38 +134,6 @@
       ]
     },
     {
-      "key": "fleet",
-      "issue": 696,
-      "priority": "P0",
-      "status": "planned",
-      "optional": true,
-      "license_review": "required",
-      "packages": [
-        {
-          "name": "llama_cpp",
-          "url": "https://github.com/ggml-org/llama.cpp"
-        },
-        {
-          "name": "litellm",
-          "url": "https://docs.litellm.ai/"
-        }
-      ]
-    },
-    {
-      "key": "eval",
-      "issue": 697,
-      "priority": "P1",
-      "status": "planned",
-      "optional": true,
-      "license_review": "required",
-      "packages": [
-        {
-          "name": "langfuse",
-          "url": "https://github.com/langfuse/langfuse"
-        }
-      ]
-    },
-    {
       "key": "multi",
       "issue": 698,
       "priority": "P1",
@@ -224,24 +192,6 @@
         {
           "name": "vizdoom",
           "url": "https://github.com/Farama-Foundation/ViZDoom"
-        }
-      ]
-    },
-    {
-      "key": "schedule",
-      "issue": 701,
-      "priority": "P1",
-      "status": "planned",
-      "optional": true,
-      "license_review": "required",
-      "packages": [
-        {
-          "name": "ray",
-          "url": "https://docs.ray.io/"
-        },
-        {
-          "name": "temporal",
-          "url": "https://temporal.io/"
         }
       ]
     },

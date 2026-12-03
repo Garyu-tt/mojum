@@ -11,6 +11,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 DEFAULT_CATALOG = Path(__file__).with_name("data") / "optional_integrations.json"
+SCHEMA = "mojum.optional-integrations/2"
+PRODUCT_ISSUES = frozenset({689, 690, 691, 692, 693, 694, 695, 698, 699, 700, 702})
 _NAME = re.compile(r"[a-z][a-z0-9_]{0,63}\Z", re.ASCII)
 _DOMAIN_LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\Z", re.ASCII)
 
@@ -40,7 +42,7 @@ def load_catalog(path=DEFAULT_CATALOG):
         "schema", "default_enabled", "cpu_baseline", "entries",
     }:
         raise ValueError("invalid integration registry")
-    if (data["schema"] != "mojum.optional-integrations/1"
+    if (data["schema"] != SCHEMA
             or data["default_enabled"] is not False
             or data["cpu_baseline"] != "stdlib-unchanged"):
         raise ValueError("integrations must remain opt-in")
@@ -100,8 +102,10 @@ def load_catalog(path=DEFAULT_CATALOG):
                     or target.fragment
                     or any(_DOMAIN_LABEL.fullmatch(label) is None for label in labels)):
                 raise ValueError("unsafe package reference")
-    # Schema /1 is the 14-issue acceptance map, not an arbitrary URL registry.
-    if seen_issues != set(range(689, 703)):
+    # Schema /2 excludes #696, #697 and #701 after the #1804 product-scope
+    # correction. The other eleven issues remain an exact product catalog,
+    # not an arbitrary URL registry.
+    if seen_issues != PRODUCT_ISSUES:
         raise ValueError("incomplete or out-of-scope integration issue map")
     return data
 
