@@ -10,6 +10,8 @@ from generate_test_module_inventory import (
     InventoryError,
     RETIRED_DEVELOPMENT_TESTS,
     RETIRED_EXTERNAL_AGENT_TESTS,
+    RETAINED_PRODUCT_RENAMES,
+    RETAINED_PRODUCT_RENAMES_BATCH2,
     render_inventory,
 )
 
@@ -48,6 +50,46 @@ class InventoryRowsTests(unittest.TestCase):
         self.v2.append("tests/test_streaming_replay.py")
         self.assertIn(b"tests/test_streaming_replay.py\tsame-basename\ttests/test_streaming_replay.py\t",
                       self.generate())
+
+    def test_retained_product_renames_require_explicit_mode(self):
+        self.v1.extend(RETAINED_PRODUCT_RENAMES)
+        self.v2.extend(RETAINED_PRODUCT_RENAMES.values())
+        historical = self.generate()
+        retained = render_inventory(
+            self.v1, self.v2, self.provider, self.candidate_pin, self.provider_pin,
+            retain_product_renames=True,
+        )
+        for source, target in RETAINED_PRODUCT_RENAMES.items():
+            self.assertIn(
+                f"{source}\tno-listed-match\t-\t-\n".encode(), historical
+            )
+            self.assertIn(
+                f"{source}\taccepted-rename\t{target}\t{self.candidate_pin}\n".encode(),
+                retained,
+            )
+
+    def test_second_retained_rename_mode_includes_both_batches(self):
+        retained = {**RETAINED_PRODUCT_RENAMES, **RETAINED_PRODUCT_RENAMES_BATCH2}
+        self.v1.extend(retained)
+        self.v2.extend(retained.values())
+        first_batch = render_inventory(
+            self.v1, self.v2, self.provider, self.candidate_pin, self.provider_pin,
+            retain_product_renames=True,
+        )
+        second_batch = render_inventory(
+            self.v1, self.v2, self.provider, self.candidate_pin, self.provider_pin,
+            retain_product_renames_batch2=True,
+        )
+        for source, target in RETAINED_PRODUCT_RENAMES.items():
+            expected = f"{source}\taccepted-rename\t{target}\t{self.candidate_pin}\n".encode()
+            self.assertIn(expected, first_batch)
+            self.assertIn(expected, second_batch)
+        for source, target in RETAINED_PRODUCT_RENAMES_BATCH2.items():
+            self.assertIn(f"{source}\tno-listed-match\t-\t-\n".encode(), first_batch)
+            self.assertIn(
+                f"{source}\taccepted-rename\t{target}\t{self.candidate_pin}\n".encode(),
+                second_batch,
+            )
 
     def test_missing_rename_target_fails_even_when_provider_matches(self):
         self.v2.remove(ACCEPTED_RENAMES["tests/test_streaming_replay.py"])

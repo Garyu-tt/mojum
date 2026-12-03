@@ -4,10 +4,11 @@ Evidence for #1589 and #1543, not a release or branch-protection decision.
 
 The [#1804 P0 scope correction](P0_DEVELOPMENT_AUTOMATION_RETIREMENT_20261203.md)
 reclassifies exact frozen development-automation test paths as intentionally
-retired from active V2. After #1811 and #1816, its
-[final scoped snapshot](v1-test-module-migration-p0-final-e97f4cd0c7305d8e9fd7552f8c44ae0bb3e01866.tsv)
-has 200 active basename matches, four accepted renames, two provider
-matches, 17 paths requiring separate product/scope review and 31 retired
+retired from active V2. After #1811, #1816 and two
+[retained product-test rename reviews](P0_RETAINED_TEST_RENAMES_20261203_BATCH2.md), its
+[latest final scoped snapshot](v1-test-module-migration-p0-final-905f5c356a63e71994c47644a4a0f311841b2db8.tsv)
+has 200 active basename matches, ten accepted renames, two provider
+matches, 11 paths requiring separate product/scope review and 31 retired
 paths with no counterparts (254 total). The installed absence audit
 covers fourteen retired modules and five entry points. Use the explicit
 `--retire-development-automation-final` inventory mode for new release
