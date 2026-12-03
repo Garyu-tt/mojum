@@ -45,3 +45,7 @@ all of the historical pinned snapshots above.
 The [first P0 legacy PR dispositions](P0_RETIRED_LEGACY_PR_DISPOSITIONS_20261203.md)
 record ten individually reviewed, closed-unmerged legacy PRs with exact
 Git path evidence and closure receipts.
+
+The [second P0 legacy PR dispositions](P0_RETIRED_LEGACY_PR_DISPOSITIONS_20261203_BATCH2.md)
+record seven further exact closures and identify the stacked and mixed
+candidates held for separate scope review.
