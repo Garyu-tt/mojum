@@ -23,16 +23,17 @@ disposition.
 | Frozen contract | Observed V2 evidence | Uncovered or separate work |
 | --- | --- | --- |
 | Inline the exact three scripts into one offline file | The source-build suite checks each exact marker, exact inlined source bytes and byte equality with the packaged HTML. The installed suite checks that the accepted packaged artifact contains no external script source. | The source builder has no mutation test or parser guard for arbitrary external script tags. |
-| Reject stale or unsafe source input | The source builder requires exactly one occurrence of each expected marker. | It does not reject every unexpected external script form, unsafe `</script>` or `<!--` delimiter, a wrong script global, nonsymlink/size/UTF-8 source violations, or an oversized result. These retained-product gaps are tracked by #1878. |
-| Publish exact bytes once with digest, privacy receipt and owner-only POSIX permissions | The source suite checks exact packaged bytes, receipt fields and mode `0600`. It checks an existing ordinary destination remains unchanged. | The source suite does not exercise a symlink destination or competing publishers. Its publisher closes the staged file but does not explicitly `fsync` the file or parent directory. #1878 owns these source-publication assertions. |
+| Reject stale or unsafe source input | The source builder requires exactly one occurrence of each expected marker. | At this pinned snapshot it does not reject every unexpected external script form, unsafe `</script>` or `<!--` delimiter, a wrong script global, nonsymlink/size/UTF-8 source violations, or an oversized result. Successor hardening is tracked by #1878. |
+| Publish exact bytes once with digest, privacy receipt and owner-only POSIX permissions | The source suite checks exact packaged bytes, receipt fields and mode `0600`. It checks an existing ordinary destination remains unchanged. | At this pinned snapshot the source suite does not exercise a symlink destination or competing publishers, and the publisher does not explicitly `fsync` the file or parent directory. #1878 owns the successor source-publication assertions. |
 | Reject unsuitable output paths without modifying user content | The source suite covers a missing parent and its source-specific `.html` suffix contract. The installed suite covers existing files/directories, dangling and existing symlinks, a symlinked parent and concurrent publication. | The installed exporter is a separate CLI and cannot substitute for missing source-builder tests. After #1875 it intentionally accepts ordinary filenames, while the repository source builder retains its `.html` restriction. |
 | Load and run the installed offline artifact | The installed suite verifies zip-resource loading, real editor JavaScript, room admission and deterministic Aquarium cold restart. | This is installed-product integration evidence, separate from source-builder parity. |
 
 The retained-product decision is therefore explicit. The path is assigned to
-the active V2 source-build suite instead of being retired, while #1878 remains
-an open release-parity task. This inventory row closes test ownership only.
-Release approval must continue to consider #1878 and cannot infer complete
-room-designer parity from the zero-unmatched count.
+the active V2 source-build suite instead of being retired. This inventory row
+closes test ownership only. Release approval must confirm the disposition of
+#1878 and cannot infer complete room-designer parity from the zero-unmatched
+count. This pinned snapshot remains a record of `659dcd7` even after successor
+hardening is accepted.
 
 ## Final scoped inventory
 
