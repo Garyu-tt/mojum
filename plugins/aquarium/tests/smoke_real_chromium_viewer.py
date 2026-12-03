@@ -14,6 +14,7 @@ import json
 import os
 from pathlib import Path
 from importlib.resources import files
+import re
 import shutil
 import socket
 import subprocess
@@ -56,6 +57,35 @@ def chrome_binary():
                 if candidate.is_file():
                     return str(candidate)
     raise RuntimeError("Google Chrome/Chromium not installed; cannot claim browser smoke")
+
+
+def report_windows_chrome_version(chrome):
+    """Record metadata before the smoke so a browser timeout keeps its version."""
+    if os.name != "nt":
+        return
+    version = None
+    powershell = Path(os.environ.get("SystemRoot", r"C:\Windows")).joinpath(
+        "System32", "WindowsPowerShell", "v1.0", "powershell.exe"
+    )
+    # Read the selected executable's file metadata, without launching Chrome.
+    # Passing the path as data also keeps spaces and quotes out of the script.
+    env = dict(os.environ, MOJUM_CHROME_VERSION_PATH=os.path.abspath(chrome))
+    try:
+        probe = subprocess.run(
+            [str(powershell), "-NoProfile", "-NonInteractive", "-Command",
+             "(Get-Item -LiteralPath $env:MOJUM_CHROME_VERSION_PATH"
+             " -ErrorAction Stop).VersionInfo.ProductVersion"],
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            env=env, text=True, timeout=5, check=True,
+        )
+        candidate = probe.stdout.strip()
+        if re.fullmatch(r"[0-9]{1,8}(?:\.[0-9]{1,8}){3}", candidate):
+            version = candidate
+    except (OSError, UnicodeError, subprocess.SubprocessError):
+        pass
+    print(json.dumps({"browser_binary": Path(chrome).name,
+                      "browser_product_version": version},
+                     sort_keys=True, ensure_ascii=True), flush=True)
 
 
 def instrumented_html(original_html, source_text):
@@ -300,6 +330,7 @@ def main():
     parser.add_argument("--desktop-only", action="store_true", help="run without ChromeDriver")
     args = parser.parse_args()
     chrome = chrome_binary()
+    report_windows_chrome_version(chrome)
     viewports = [(1280, 800, "desktop")]
     if not args.desktop_only:
         viewports.append((390, 844, "mobile"))
