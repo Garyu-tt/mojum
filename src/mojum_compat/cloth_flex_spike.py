@@ -67,11 +67,13 @@ def _percentile_ms(samples_ns: list[int], pct: float) -> float:
     return sorted(samples_ns)[rank] / 1_000_000
 
 
-def _vertex_penetrations(data: object) -> tuple[float | None, float | None]:
+def _vertex_penetrations(data: object, *, expected_vertices: int | None = None) -> tuple[float | None, float | None]:
     """Approximate vertex/plane and vertex/sphere penetration, NOT full contact proof."""
     points = getattr(data, "flexvert_xpos", None)
-    if points is None:
+    if points is None or len(points) == 0:
         return None, None
+    if expected_vertices is not None and len(points) != expected_vertices:
+        raise RuntimeError("flex vertex count differs from the compiled model")
     floor = 0.0
     sphere = 0.0
     for x, y, z in points:
@@ -115,12 +117,16 @@ def benchmark(mjcf: str, *, steps: int, warmup: int) -> dict:
         # Deterministic bounded position target for the articulated pinned edge.
         # A joint/servo provides solver-compatible anchor velocities.
         data.ctrl[0] = .045 * math.sin(2 * math.pi * i / 160)
+        before = data.time
         start = time.perf_counter_ns()
         mujoco.mj_step(model, data)
         elapsed = time.perf_counter_ns() - start
+        # A solver reset can leave finite vertices but rewind the episode.
+        if not math.isclose(data.time - before, model.opt.timestep, rel_tol=1e-10):
+            raise RuntimeError(f"unexpected simulation time advance at step {i + 1}")
         if i >= warmup:
             timings.append(elapsed)
-            floor, sphere = _vertex_penetrations(data)
+            floor, sphere = _vertex_penetrations(data, expected_vertices=model.nflexvert)
             if floor is None or sphere is None:
                 measured = False
             else:
