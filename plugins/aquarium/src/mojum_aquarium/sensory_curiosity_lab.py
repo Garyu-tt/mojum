@@ -11,6 +11,7 @@ from contextlib import closing
 import argparse
 import copy
 import json
+import sqlite3
 from importlib.resources import as_file, files
 from pathlib import Path
 
@@ -22,6 +23,7 @@ from mojum_compat.noosphere import (
     EMPTY_HEAD, EVENT_SCHEMA, LocalNoosphere, NoosphereError, _read_first_event,
 )
 from mojum_compat.world_room import advance, initial_state
+from .cli_storage import journal_is_locked
 from .sensory_play import (
     ContactAssociations, CuriosityError, DEFAULT_TOYS, MAX_CUES, MAX_EVENTS,
     MODEL_SCHEMA, SENSE_SCHEMA, Toy, ToyScene,
@@ -265,7 +267,11 @@ def main():
             print(json.dumps({"checkpoint": checkpoint,
                               "private_events": checkpoint["tick"] + 1},
                              ensure_ascii=False, sort_keys=True, allow_nan=False))
-    except (CuriosityError, NoosphereError, GraphError) as exc:
+    except (CuriosityError, NoosphereError, GraphError, sqlite3.Error) as exc:
+        if journal_is_locked(exc):
+            p.exit(1, f"{p.prog}: cannot access --db SQLite journal: database is busy or locked\n")
+        if isinstance(exc, sqlite3.Error):
+            p.exit(1, f"{p.prog}: cannot access --db SQLite journal: {exc}\n")
         p.error(str(exc))
 
 
