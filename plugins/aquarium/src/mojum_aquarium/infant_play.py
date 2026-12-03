@@ -11,8 +11,10 @@ import copy
 import json
 from importlib.resources import as_file, files
 import math
+import sqlite3
 from pathlib import Path
 
+from .cli_storage import journal_is_locked
 from mojum_core.graph import GraphError, load_graph, validate as validate_graph
 from mojum_compat.noosphere import EMPTY_HEAD, EVENT_SCHEMA, LocalNoosphere, NoosphereError, _read_first_event
 from mojum_compat.fixture_tick import evaluate_fixture_tick
@@ -438,23 +440,26 @@ def main():
     try:
         with as_file(args.graph) as graph_path:
             graph = load_graph(graph_path)
-        session = InfantPlay(args.db, graph)
-    except (GraphError, InfantError, NoosphereError) as exc:
+        with InfantPlay(args.db, graph) as infant:
+            if infant.tick + 1 + args.ticks > MAX_EVENTS:
+                parser.error("requested ticks exceed remaining journal event budget")
+            for _ in range(args.ticks):
+                frame = infant.step()
+                if args.watch:
+                    print(json.dumps(frame["viewer"], ensure_ascii=False, allow_nan=False))
+            checkpoint = infant.checkpoint()
+            # The verified infant wire has one bootstrap plus one frame per tick.
+            # A later writer must not change the count paired with this checkpoint.
+            print(json.dumps(
+                {"checkpoint": checkpoint, "events": checkpoint["tick"] + 1},
+                ensure_ascii=False, allow_nan=False,
+            ))
+    except (GraphError, InfantError, NoosphereError, sqlite3.Error) as exc:
+        if journal_is_locked(exc):
+            parser.exit(1, f"{parser.prog}: cannot access --db SQLite journal: database is busy or locked\n")
+        if isinstance(exc, sqlite3.Error):
+            parser.exit(1, f"{parser.prog}: cannot access --db SQLite journal: {exc}\n")
         parser.error(str(exc))
-    with session as infant:
-        if infant.tick + 1 + args.ticks > MAX_EVENTS:
-            parser.error("requested ticks exceed remaining journal event budget")
-        for _ in range(args.ticks):
-            frame = infant.step()
-            if args.watch:
-                print(json.dumps(frame["viewer"], ensure_ascii=False, allow_nan=False))
-        checkpoint = infant.checkpoint()
-        # The verified infant wire has one bootstrap plus one frame per tick.
-        # A later writer must not change the count paired with this checkpoint.
-        print(json.dumps(
-            {"checkpoint": checkpoint, "events": checkpoint["tick"] + 1},
-            ensure_ascii=False, allow_nan=False,
-        ))
 
 
 if __name__ == "__main__":

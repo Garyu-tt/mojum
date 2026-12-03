@@ -179,6 +179,28 @@ class InfantExistingJournalTests(unittest.TestCase):
             self.assertEqual(db.execute("SELECT name FROM sqlite_schema WHERE type='table'").fetchall(),
                              [("user_notes",)])
 
+    def test_cli_reports_locked_journal_and_resumes_committed_ticks(self):
+        path = self.directory / "busy.sqlite3"
+        first = self._cli(path, 2)
+        self.assertEqual(first.returncode, 0, first.stderr)
+        for lock in ("IMMEDIATE", "EXCLUSIVE"):
+            with self.subTest(lock=lock), closing(sqlite3.connect(path)) as writer:
+                writer.execute("PRAGMA journal_mode=DELETE")
+                writer.execute("BEGIN " + lock)
+                blocked = self._cli(path, 1, "--watch")
+                self.assertEqual(blocked.returncode, 1, blocked.stderr)
+                self.assertEqual(blocked.stdout, "")
+                self.assertIn("database is busy or locked", blocked.stderr)
+                self.assertNotIn("Traceback", blocked.stderr)
+        unchanged = self._cli(path, 0)
+        self.assertEqual(unchanged.returncode, 0, unchanged.stderr)
+        self.assertEqual(json.loads(unchanged.stdout), json.loads(first.stdout))
+        resumed = self._cli(path, 1)
+        control = self._cli(self.directory / "continuous.sqlite3", 3)
+        self.assertEqual(resumed.returncode, 0, resumed.stderr)
+        self.assertEqual(control.returncode, 0, control.stderr)
+        self.assertEqual(json.loads(resumed.stdout), json.loads(control.stdout))
+
     def test_cli_new_path_and_restart_match_continuous_run(self):
         path = self.directory / "cli.sqlite3"
         first = self._cli(path, 2)
