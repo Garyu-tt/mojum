@@ -9,7 +9,10 @@ import sysconfig
 
 RETIRED_MODULES = (
     "mojum_core.merge_gate",
+    "mojum_compat.agent_heartbeat",
+    "mojum_compat.agent_key_lifecycle",
     "mojum_compat.cpu_legion_multihost_capacity",
+    "mojum_compat.external_agent_ingress_limit",
     "mojum_compat.gpu_legion_fanout",
     "mojum_compat.independent_review_gate",
     "mojum_compat.pr_queue_triage",
