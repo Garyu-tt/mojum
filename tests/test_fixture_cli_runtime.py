@@ -1,4 +1,6 @@
 """Installed fixture runner reports an unsupported executor config as input error."""
+import contextlib
+import io
 import json
 import os
 from pathlib import Path
@@ -7,6 +9,10 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
+import zipfile
+
+from mojum_compat import fixture_cli
 
 
 GRAPH = files("mojum_compat").joinpath("data", "first_loop.json")
@@ -35,6 +41,22 @@ class FixtureCliRuntimeTests(unittest.TestCase):
             self.assertEqual(rejected.stdout, "")
             self.assertIn("ticks must be 1..10000", rejected.stderr)
             self.assertEqual(list(Path(directory).iterdir()), [])
+
+    def test_packaged_zip_fixture_runs_without_a_writable_temp_directory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            expected = self.cli(directory, "--ticks", "2")
+            self.assertEqual(expected.returncode, 0, expected.stderr)
+            archive = Path(directory) / "core.zip"
+            with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
+                bundle.writestr("mojum_compat/data/first_loop.json", GRAPH.read_bytes())
+            with zipfile.ZipFile(archive) as bundle:
+                package = zipfile.Path(bundle, "mojum_compat/")
+                output = io.StringIO()
+                with patch.object(fixture_cli, "files", return_value=package), \
+                        patch("tempfile.mkstemp", side_effect=PermissionError), \
+                        contextlib.redirect_stdout(output):
+                    fixture_cli.main(["--ticks", "2"])
+            self.assertEqual(json.loads(output.getvalue()), json.loads(expected.stdout))
 
     def test_invalid_executor_configuration_is_a_usage_error(self):
         cases = (
