@@ -12,7 +12,6 @@ from importlib.resources import files
 import os
 from pathlib import Path
 import re
-import shutil
 import sqlite3
 import stat
 import tempfile
@@ -81,17 +80,22 @@ def _require_existing_source_journal(path, agent_id):
             raise ValueError("export requires an existing committed Aquarium event")
 
 
+def _bounded_blocks(stream):
+    remaining = MAX_BACKUP_BYTES
+    while True:
+        block = stream.read(min(1024 * 1024, remaining + 1))
+        if len(block) > remaining:
+            raise ValueError("SQLite backup exceeds size budget")
+        if not block:
+            return
+        remaining -= len(block)
+        yield block
+
+
 def _sha256(path):
     hasher = hashlib.sha256()
-    size = 0
     with open(path, "rb") as stream:
-        while True:
-            block = stream.read(1024 * 1024)
-            if not block:
-                break
-            size += len(block)
-            if size > MAX_BACKUP_BYTES:
-                raise ValueError("SQLite backup exceeds size budget")
+        for block in _bounded_blocks(stream):
             hasher.update(block)
     return hasher.hexdigest()
 
@@ -128,7 +132,10 @@ def verify_cold_copy(path, seed, graph, *, expected_agent_id,
         raise ValueError("cold-copy file checksum mismatch")
     with tempfile.TemporaryDirectory(prefix="mojum-cold-verify-") as scratch:
         staged = Path(scratch) / "candidate.sqlite3"
-        shutil.copyfile(source, staged)
+        # Enforce the same limit if a transfer grows after its first checksum.
+        with source.open("rb") as stream, staged.open("xb") as output:
+            for block in _bounded_blocks(stream):
+                output.write(block)
         if _sha256(staged) != checksum:
             raise ValueError("cold-copy source changed during verification")
         # SQLite setup/replay may write: isolate all such effects in this
