@@ -5,6 +5,9 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
+
+from mojum_aquarium import temporal_range_benchmark
 
 from mojum_aquarium.temporal_range_benchmark import (
     FORWARD_X_M, SCHEMA, TemporalError, TemporalRangeModel,
@@ -31,6 +34,20 @@ class TemporalRangeBenchmarkTests(unittest.TestCase):
         self.assertEqual([r["fixed_persistence_squared_error"] for r in rows],
                          [1, 1, 1])
         self.assertTrue(all(r["frozen_model_prediction"] is None for r in rows))
+
+    def test_heldout_distance_differs_from_training_by_a_full_sensor_bucket(self):
+        with patch.object(temporal_range_benchmark, "measured_transition",
+                          wraps=measured_transition) as measured:
+            run_temporal_benchmark()
+        gaps = {call.kwargs["toy_id"]: call.kwargs["center_x"] - call.kwargs["start_x"]
+                for call in measured.call_args_list}
+        training = gaps["training.red"]
+        self.assertAlmostEqual(gaps["heldout.green"], training)
+        self.assertAlmostEqual(gaps["heldout.blocked"], training)
+        self.assertAlmostEqual(gaps["heldout.orange"] - training, FORWARD_X_M)
+        # Both controls start halfway between successive 10-cm sensor edges.
+        for distance in (training, gaps["heldout.orange"]):
+            self.assertAlmostEqual((distance / FORWARD_X_M) % 1, 0.5)
 
     def test_unseen_initial_range_bucket_reports_no_coverage(self):
         shifted = self.result["novel_initial_distance"]
