@@ -31,6 +31,7 @@ DATA = files("mojum_aquarium").joinpath("data")
 SEED = json.loads(DATA.joinpath("genesis_seed.json").read_text(encoding="utf-8"))
 GRAPH = json.loads(DATA.joinpath("first_loop.json").read_text(encoding="utf-8"))
 VIEWER = DATA.joinpath("aquarium_trace_viewer.html")
+TIMEOUT_STDERR_EDGE_BYTES = 32_768
 
 
 class Probe(HTMLParser):
@@ -158,6 +159,38 @@ window.addEventListener("load", async () => {
     return original_html.replace("</body>", boot + "\n</body>")
 
 
+def _desktop_timeout_evidence(stdout, stderr):
+    stdout_size = stdout.seek(0, os.SEEK_END)
+    stderr_size = stderr.seek(0, os.SEEK_END)
+    stdout.seek(0)
+    dom_started = b"<html" in stdout.read(4096).lower()
+
+    # Phase markers are sufficient here; keep raw diagnostics out of the report.
+    stderr.seek(0)
+    if stderr_size <= 2 * TIMEOUT_STDERR_EDGE_BYTES:
+        stderr_windows = (stderr.read(stderr_size),)
+    else:
+        stderr_start = stderr.read(TIMEOUT_STDERR_EDGE_BYTES)
+        stderr.seek(stderr_size - TIMEOUT_STDERR_EDGE_BYTES)
+        stderr_end = stderr.read(TIMEOUT_STDERR_EDGE_BYTES)
+        stderr_windows = (stderr_start, stderr_end)
+    devtools_ready = any(
+        b"devtools listening on" in window.lower()
+        for window in stderr_windows
+    )
+
+    phase_hint = "dom_dump_started" if dom_started else (
+        "devtools_ready_pre_dom" if devtools_ready else "pre_dom_unknown"
+    )
+    return {
+        "stdout_bytes": stdout_size,
+        "stderr_bytes": stderr_size,
+        "dom_started": dom_started,
+        "devtools_ready": devtools_ready,
+        "phase_hint": phase_hint,
+    }
+
+
 def run_desktop_chrome(command, *, timeout=40):
     # Wait on the browser itself, not on pipe EOF from its helper processes.
     # Files also leave portable progress counters available if Chrome times out.
@@ -167,14 +200,14 @@ def run_desktop_chrome(command, *, timeout=40):
             run = subprocess.run(command, stdout=stdout, stderr=stderr,
                                  timeout=timeout, check=False)
         except subprocess.TimeoutExpired:
-            stdout_size = stdout.seek(0, os.SEEK_END)
-            stderr_size = stderr.seek(0, os.SEEK_END)
-            stdout.seek(0)
-            dom_started = b"<html" in stdout.read(4096).lower()
+            evidence = _desktop_timeout_evidence(stdout, stderr)
             raise AssertionError(
                 f"real Chrome timed out after {time.monotonic() - start:.1f}s "
-                f"(limit={timeout}s, stdout_bytes={stdout_size}, "
-                f"stderr_bytes={stderr_size}, dom_started={dom_started})"
+                f"(limit={timeout}s, stdout_bytes={evidence['stdout_bytes']}, "
+                f"stderr_bytes={evidence['stderr_bytes']}, "
+                f"dom_started={evidence['dom_started']}, "
+                f"devtools_ready={evidence['devtools_ready']}, "
+                f"phase_hint={evidence['phase_hint']})"
             ) from None
         if run.returncode:
             end = stderr.seek(0, os.SEEK_END)
