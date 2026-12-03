@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse
 import copy
 import json
-from importlib.resources import as_file, files
+from importlib.resources import files
 import math
 import os
 from pathlib import Path
@@ -173,8 +173,7 @@ def main():
     args = parser.parse_args()
     try:
         template = load_seed_file(args.genome)
-        with as_file(args.graph) as graph_path:
-            graph = load_graph(graph_path)
+        graph = load_graph(args.graph)
         if args.command == "pair":
             result = create_pair(args.left_db, args.right_db, args.left_id,
                                  args.right_id, template, graph)
