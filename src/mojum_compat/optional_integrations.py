@@ -7,10 +7,11 @@ from __future__ import annotations
 import argparse
 import json
 import re
+from importlib.resources import files
 from pathlib import Path
 from urllib.parse import urlsplit
 
-DEFAULT_CATALOG = Path(__file__).with_name("data") / "optional_integrations.json"
+DEFAULT_CATALOG = files("mojum_compat.data").joinpath("optional_integrations.json")
 SCHEMA = "mojum.optional-integrations/2"
 PRODUCT_ISSUES = frozenset({689, 690, 691, 692, 693, 694, 695, 698, 699, 700, 702})
 _NAME = re.compile(r"[a-z][a-z0-9_]{0,63}\Z", re.ASCII)
@@ -28,9 +29,11 @@ def _reject_duplicates(pairs):
 
 def load_catalog(path=DEFAULT_CATALOG):
     """Fail closed on ambiguous, oversized or non-optional dependency entries."""
+    # The packaged default can be a resource inside a ZIP archive.
+    catalog = DEFAULT_CATALOG if path is DEFAULT_CATALOG else Path(path)
     # Bound the read itself: an operator-supplied catalog may be arbitrarily large.
     # Reading the entire file before checking len(blob) defeats the memory cap.
-    with Path(path).open("rb") as source:
+    with catalog.open("rb") as source:
         blob = source.read(256 * 1024 + 1)
     if len(blob) > 256 * 1024:
         raise ValueError("oversized integration registry")
