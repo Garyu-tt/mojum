@@ -13,6 +13,7 @@ license-files = ["LICENSE"]
 dependencies = []
 
 [project.scripts]
+mojum-cloth-flex-spike = "mojum_compat.cloth_flex_spike:main"
 mojum-fixture = "mojum_compat.fixture_cli:main"
 mojum-gpu-artifact-check = "mojum_compat.gpu_legion_artifact_check:main"
 mojum-gpu-canary = "mojum_compat.gpu_legion_canary:main"
