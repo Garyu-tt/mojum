@@ -11,6 +11,10 @@ requires-python = ">=3.11"
 license = "GPL-3.0-or-later"
 dependencies = ["mojum-core==2.0.0a0", "mojum-genesis-ledger==0.1.0"]
 
+[project.urls]
+Documentation = "https://github.com/Garyu-tt/mojum/blob/integration/v2-cutover/README.md#run-the-v2-aquarium-habitat"
+"Build artifacts" = "https://github.com/Garyu-tt/mojum/actions?query=branch%3Aintegration%2Fv2-cutover"
+
 [project.scripts]
 mojum-infant-play = "mojum_aquarium.infant_play:main"
 mojum-aquarium = "mojum_aquarium.aquarium:main"
