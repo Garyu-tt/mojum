@@ -6,11 +6,15 @@ build-backend = "setuptools.build_meta"
 name = "mojum-core"
 version = "2.0.0a0"
 description = "Mojum V2 Core and legacy compatibility adapter (cutover candidate)"
-readme = "README.md"
+readme = "README-core.md"
 requires-python = ">=3.11"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
 dependencies = []
+
+[project.urls]
+Documentation = "https://github.com/Garyu-tt/mojum/blob/integration/v2-cutover/README.md"
+"Build artifacts" = "https://github.com/Garyu-tt/mojum/actions?query=branch%3Aintegration%2Fv2-cutover"
 
 [project.scripts]
 mojum-cloth-flex-spike = "mojum_compat.cloth_flex_spike:main"
