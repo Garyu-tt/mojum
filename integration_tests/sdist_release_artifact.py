@@ -267,6 +267,25 @@ def verify_published(
     return document
 
 
+def artifact_digest(
+    directory: Path,
+    source_commit: str,
+    source_event: str,
+) -> str:
+    """Return the provider digest for an already verified release directory."""
+    document = verify_published(directory, source_commit, source_event)
+    names = {
+        MANIFEST_NAME,
+        CHECKSUM_NAME,
+        VERIFIER_NAME,
+        *(str(record["filename"]) for record in document["archives"]),
+    }
+    rows = "".join(
+        f"{_sha256(directory / name)}  {name}\n" for name in sorted(names)
+    ).encode("ascii")
+    return hashlib.sha256(rows).hexdigest()
+
+
 def verify(
     repository: Path,
     directory: Path,
@@ -303,6 +322,8 @@ def _usage() -> str:
         "   or: sdist_release_artifact.py verify REPOSITORY DIRECTORY "
         "SOURCE_COMMIT SOURCE_EVENT\n"
         "   or: verify-source-archives.py verify-published DIRECTORY "
+        "SOURCE_COMMIT SOURCE_EVENT\n"
+        "   or: verify-source-archives.py digest DIRECTORY "
         "SOURCE_COMMIT SOURCE_EVENT"
     )
 
@@ -326,6 +347,12 @@ if __name__ == "__main__":
         print(
             f"SOURCE_ARCHIVES_OK source={document['source_commit']} "
             f"event={document['source_event']} archives={len(document['archives'])}"
+        )
+    elif len(sys.argv) == 5 and sys.argv[1] == "digest":
+        print(
+            artifact_digest(
+                Path(sys.argv[2]).resolve(), sys.argv[3], sys.argv[4]
+            )
         )
     elif len(sys.argv) == 6:
         stage(
