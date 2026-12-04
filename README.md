@@ -716,31 +716,32 @@ the cross-package integration fixtures and tools are available.
 
 Download `mojum-aquarium-sources-<commit>` from a successful **V2 full
 installed-wheel suite** run in GitHub Actions to obtain the two tested source
-archives. The artifact includes `SHA256SUMS` and `source-provenance.json` with
-the tested Git commit, event, archive names, sizes and digests. Check that the
-manifest's `source_commit` matches the artifact name suffix. A pull request run
-records the merge preview commit. For an accepted integration snapshot,
-use the successful push run on `integration/v2-cutover` or `main` for that
-commit.
+archives. The artifact includes `verify-source-archives.py`, `SHA256SUMS` and
+`source-provenance.json` with the tested Git commit, event, archive names,
+sizes and digests. A pull request run records the merge preview commit and the
+event name `pull_request`. For an accepted integration snapshot, use the
+successful `push` run on `integration/v2-cutover` or `main` for that commit.
 
-Extract the artifact into a fresh empty directory. Verify the archives and
-rebuild only the two verified 2.0.0a0 archives with the declared build backend
+Extract the artifact into a fresh empty directory. Set `expected_commit` to the
+40-character artifact name suffix, then verify the closed five-file kit before
+using it. The shipped verifier checks the source identity, event, exact file
+inventory, canonical manifest and checksums, and both archive sizes and hashes.
+Rebuild only the two verified 2.0.0a0 archives with the declared build backend
 (`setuptools>=77.0.3`) available in your Python environment:
 
 ```sh
-sha256sum --check SHA256SUMS &&
+expected_commit='<40-character-commit-from-the-artifact-name>'
+python -I verify-source-archives.py verify-published . "$expected_commit" push &&
 python -m pip wheel --no-index --no-deps --no-build-isolation -w wheels mojum_core-2.0.0a0.tar.gz mojum_aquarium-2.0.0a0.tar.gz
 ```
 
 On Windows, verify both archives in PowerShell:
 
 ```powershell
+$expectedCommit = '<40-character-commit-from-the-artifact-name>'
+python -I verify-source-archives.py verify-published . $expectedCommit push
+if ($LASTEXITCODE -ne 0) { throw 'Source artifact verification failed.' }
 $source = Get-Content source-provenance.json -Raw | ConvertFrom-Json
-foreach ($archive in $source.archives) {
-    $digest = (Get-FileHash -LiteralPath $archive.filename -Algorithm SHA256).Hash.ToLowerInvariant()
-    $size = (Get-Item -LiteralPath $archive.filename).Length
-    if ($digest -ne $archive.sha256 -or $size -ne $archive.size_bytes) { throw "Archive mismatch: $($archive.filename)" }
-}
 $archivePaths = @($source.archives | ForEach-Object { $_.filename })
 python -m pip wheel --no-index --no-deps --no-build-isolation -w wheels @archivePaths
 if ($LASTEXITCODE -ne 0) { throw 'Could not rebuild the tested source archives.' }
