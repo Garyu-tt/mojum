@@ -1,7 +1,9 @@
 """Contract tests for the downloadable Aquarium wheelhouse provenance."""
 
+from contextlib import redirect_stdout
 import hashlib
 import importlib.util
+import io
 import json
 from pathlib import Path
 import tempfile
@@ -67,6 +69,28 @@ class WheelhouseProvenanceTests(unittest.TestCase):
         self.write()
         with self.assertRaisesRegex(WheelhouseContractError, "does not match"):
             verify_manifest(self.wheelhouse, "0" * 40)
+
+    def test_core_requirements_prints_the_one_verified_requirement(self):
+        self.write()
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.assertEqual(PROVENANCE.main([
+                "core-requirements", str(self.wheelhouse), SOURCE,
+            ]), 0)
+        expected = next(line for line in (self.wheelhouse / "requirements.txt")
+                        .read_text(encoding="ascii").splitlines(keepends=True)
+                        if line.startswith("./mojum_core-"))
+        self.assertEqual(output.getvalue(), expected)
+
+    def test_core_requirements_wrong_source_is_rejected_before_output(self):
+        self.write()
+        output = io.StringIO()
+        with redirect_stdout(output):
+            with self.assertRaisesRegex(WheelhouseContractError, "does not match"):
+                PROVENANCE.main([
+                    "core-requirements", str(self.wheelhouse), "0" * 40,
+                ])
+        self.assertEqual(output.getvalue(), "")
 
     def test_wheel_mutation_is_rejected(self):
         self.write()
