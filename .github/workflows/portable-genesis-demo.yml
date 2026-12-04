@@ -3,13 +3,15 @@ on:
   pull_request:
     branches: [dev/core/compatibility-r01, core/v2, main, integration/v2-cutover]
   push:
-    branches: [dev/core/compatibility-r01]
+    branches: [dev/core/compatibility-r01, main, integration/v2-cutover]
 permissions:
   contents: read
 jobs:
   build-and-run:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      portable_manifest_sha256: ${{ steps.package-portable.outputs.portable_manifest_sha256 }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -37,6 +39,7 @@ jobs:
           PYTHONPATH: src:examples:integration_tests
         run: python -m unittest -v test_genesis_heartbeat.GenesisHeartbeat
       - name: Build and verify the portable archive
+        id: package-portable
         shell: bash
         run: |
           mkdir "$RUNNER_TEMP/genesis-demo"
@@ -79,7 +82,11 @@ jobs:
           if rows != expected:
               raise SystemExit(f"Unexpected GENESIS trace: {rows!r}")
           PY
-          sha256sum mojum-genesis.pyz mojum-genesis-rollback.pyz slowdown.ledger.json > SHA256SUMS
+          git -C "$GITHUB_WORKSPACE" show "$GITHUB_SHA:examples/verify_genesis_artifact.py" > verify-genesis.py
+          sha256sum mojum-genesis.pyz mojum-genesis-rollback.pyz slowdown.ledger.json verify-genesis.py > SHA256SUMS
+          python -I verify-genesis.py . "$GITHUB_SHA"
+          digest=$(sha256sum SHA256SUMS)
+          printf 'portable_manifest_sha256=%s\n' "${digest%% *}" >> "$GITHUB_OUTPUT"
       - name: Verify identical portable archives from LF and CRLF checkouts
         shell: bash
         run: |
@@ -144,34 +151,26 @@ jobs:
           path: downloaded-genesis
       - name: Verify and replay the downloaded portable artifact
         shell: bash
+        env:
+          EXPECTED_MANIFEST_SHA256: ${{ needs.build-and-run.outputs.portable_manifest_sha256 }}
         run: |
+          set -euo pipefail
           cd downloaded-genesis
           mapfile -t files < <(find . -mindepth 1 -maxdepth 1 -printf '%f\n' | LC_ALL=C sort)
-          expected=(SHA256SUMS mojum-genesis-rollback.pyz mojum-genesis.pyz slowdown.ledger.json)
+          expected=(SHA256SUMS mojum-genesis-rollback.pyz mojum-genesis.pyz slowdown.ledger.json verify-genesis.py)
           test "${files[*]}" = "${expected[*]}"
           for file in "${expected[@]}"; do
             test -f "$file"
             test ! -L "$file"
             test -s "$file"
           done
-          sha256sum mojum-genesis.pyz mojum-genesis-rollback.pyz slowdown.ledger.json | cmp - SHA256SUMS
+          [[ "$EXPECTED_MANIFEST_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          digest=$(sha256sum SHA256SUMS)
+          test "${digest%% *}" = "$EXPECTED_MANIFEST_SHA256"
+          echo "Downloaded portable manifest matches producer: $EXPECTED_MANIFEST_SHA256"
+          sha256sum mojum-genesis.pyz mojum-genesis-rollback.pyz slowdown.ledger.json verify-genesis.py | cmp - SHA256SUMS
           sha256sum --strict --check SHA256SUMS
-          python -I - "$GITHUB_SHA" <<'PY'
-          import sys
-          import zipfile
-
-          expected_revision = sys.argv[1]
-          for name in ("mojum-genesis.pyz", "mojum-genesis-rollback.pyz"):
-              with zipfile.ZipFile(name) as archive:
-                  names = archive.namelist()
-                  if len(names) != len(set(names)):
-                      raise SystemExit(f"{name} contains duplicate members")
-                  revision = archive.read("core-revision.txt").decode("ascii")
-                  if revision != expected_revision:
-                      raise SystemExit(
-                          f"{name} identifies {revision}, expected {expected_revision}"
-                      )
-          PY
+          python -I verify-genesis.py . "$GITHUB_SHA"
           interpreter=$(command -v python)
           env -i PATH=/nonexistent "$interpreter" -IS mojum-genesis.pyz > default.jsonl
           env -i PATH=/nonexistent "$interpreter" -IS mojum-genesis-rollback.pyz > rollback.jsonl

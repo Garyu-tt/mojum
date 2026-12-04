@@ -30,7 +30,7 @@ After fetching the pinned plugin above, build a single Python archive from
 the same checkout. Choose an unused output filename.
 
 ```sh
-PYTHONPATH=src python examples/build_genesis_demo.py mojum-genesis.pyz
+PYTHONPATH=src python examples/build_genesis_demo.py mojum-genesis.pyz &&
 python mojum-genesis.pyz
 ```
 
@@ -40,10 +40,37 @@ and release lock. The same registry verifies the bundle and runs the four
 ticks locally. The target needs only the Python standard library.
 
 The **Portable GENESIS demo** workflow builds and runs the archive on pull
-requests to the compatibility and Core v2 branches and on pushes to the
-compatibility branch. A successful run provides a `mojum-genesis-<commit>`
-artifact for 14 days. Unzip it, run `sha256sum -c SHA256SUMS` from the
-extracted directory, then run `python mojum-genesis.pyz`.
+requests to the compatibility, Core v2, integration and main branches and on
+pushes to the compatibility, integration and main branches. A successful run
+provides a `mojum-genesis-<commit>` artifact for 14 days. Extract it into a
+fresh empty directory. It includes a standard-library `verify-genesis.py`
+helper, both archives, the sample ledger and `SHA256SUMS`.
+
+Replace the placeholder below with the full 40-character hexadecimal commit
+suffix from the artifact name in the successful GitHub Actions run. Pull
+request runs use the merge preview commit. For an accepted integration
+snapshot, use a successful push run on `integration/v2-cutover` or `main` for
+that commit. The verifier checks the complete kit's SHA-256 manifest and the
+source revision embedded in both archives. Run it before executing downloaded
+archives.
+
+```sh
+expected_commit='REPLACE_WITH_THE_40_HEX_SUFFIX'
+python -I verify-genesis.py . "$expected_commit" &&
+python mojum-genesis.pyz
+```
+
+On Windows, run from the extracted directory in PowerShell:
+
+```powershell
+$expectedCommit = 'REPLACE_WITH_THE_40_HEX_SUFFIX'
+python -I verify-genesis.py . $expectedCommit
+if ($LASTEXITCODE -ne 0) { throw 'Portable artifact verification failed.' }
+python mojum-genesis.pyz
+```
+
+If Python is installed through the Windows launcher, use `py -3.12` or
+`py -3.13` instead of `python` in both commands.
 
 Run `python mojum-genesis.pyz --heartbeat` to route the projected GENESIS
 phenotype and ledger into a second node. It prints five JSON records with
@@ -294,10 +321,22 @@ placeholder payload digest and has no payload or credentials.
 The downloaded kit includes `mojum-genesis-rollback.pyz`. It packages the
 same Core and CLI with the previous pinned GENESIS provider, commit
 `5b1ba837969eb8bbafd9714ed46701d23bfec130`. To rerun a compatible ledger
-from tick zero with that provider:
+from tick zero with that provider, extract the artifact into a fresh empty
+directory so that outputs or cursors from earlier runs do not affect verification:
 
 ```sh
-sha256sum -c SHA256SUMS
+expected_commit='REPLACE_WITH_THE_40_HEX_SUFFIX'
+python -I verify-genesis.py . "$expected_commit" &&
+python mojum-genesis-rollback.pyz --episodes --ledger slowdown.ledger.json --ticks 36
+```
+
+On Windows, use the same expected commit suffix as above in PowerShell
+and substitute `py -3.12` or `py -3.13` for `python` if needed:
+
+```powershell
+$expectedCommit = 'REPLACE_WITH_THE_40_HEX_SUFFIX'
+python -I verify-genesis.py . $expectedCommit
+if ($LASTEXITCODE -ne 0) { throw 'Portable artifact verification failed.' }
 python mojum-genesis-rollback.pyz --episodes --ledger slowdown.ledger.json --ticks 36
 ```
 
