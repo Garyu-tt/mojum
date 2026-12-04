@@ -370,3 +370,63 @@ jobs:
           }
       - name: Replay and transfer on Windows using the published wheelhouse
         run: python -I integration_tests/installed_aquarium_launcher_smoke.py --wheelhouse downloaded-wheelhouse --real-viewer
+  windows-wheelhouse-launchers:
+    needs: installed-habitat
+    runs-on: windows-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.13']
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: mojum-aquarium-wheels-${{ github.sha }}
+          path: ${{ runner.temp }}/downloaded-wheelhouse
+      - name: Verify the downloaded wheelhouse provenance
+        shell: pwsh
+        run: |
+          $wheelhouse = Join-Path $env:RUNNER_TEMP 'downloaded-wheelhouse'
+          $verifier = Join-Path $env:GITHUB_WORKSPACE 'integration_tests/wheelhouse_provenance.py'
+          python -I $verifier verify $wheelhouse $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Downloaded wheelhouse provenance verification failed.' }
+          # Compare committed bytes rather than the Windows checkout's line endings.
+          python -I -c "from pathlib import Path; import os, subprocess, sys; sys.exit(0 if (Path(sys.argv[1]) / 'verify-wheelhouse.py').read_bytes() == subprocess.check_output(['git', '-C', os.environ['GITHUB_WORKSPACE'], 'show', os.environ['GITHUB_SHA'] + ':integration_tests/wheelhouse_provenance.py']) else 'Published wheelhouse verifier differs from the checked-out revision.')" $wheelhouse
+          if ($LASTEXITCODE -ne 0) { throw 'Downloaded wheelhouse verifier comparison failed.' }
+          Push-Location $wheelhouse
+          try {
+              python -I verify-wheelhouse.py verify . $env:GITHUB_SHA
+              if ($LASTEXITCODE -ne 0) { throw 'Published wheelhouse verifier failed.' }
+          } finally {
+              Pop-Location
+          }
+      - name: Install offline and check every installed Windows console launcher
+        shell: pwsh
+        run: |
+          $wheelhouse = Join-Path $env:RUNNER_TEMP 'downloaded-wheelhouse'
+          $venv = Join-Path $env:RUNNER_TEMP ('launcher-env-' + [Guid]::NewGuid().ToString('N'))
+          python -I -m venv $venv
+          if ($LASTEXITCODE -ne 0) { throw 'Could not create the virtual environment.' }
+          $venvPython = Join-Path $venv 'Scripts/python.exe'
+          $smoke = Join-Path $env:GITHUB_WORKSPACE 'integration_tests/installed_console_entrypoints_smoke.py'
+          $coreProject = Join-Path $env:GITHUB_WORKSPACE 'pyproject.toml'
+          $aquariumProject = Join-Path $env:GITHUB_WORKSPACE 'plugins/aquarium/pyproject.toml'
+          Push-Location $wheelhouse
+          try {
+              & $venvPython -I -m pip --isolated --disable-pip-version-check install --no-index --require-hashes -r requirements.txt
+              if ($LASTEXITCODE -ne 0) { throw 'Offline wheel installation failed.' }
+              & $venvPython -I -m pip check
+              if ($LASTEXITCODE -ne 0) { throw 'Installed wheel dependencies are inconsistent.' }
+              & $venvPython -I $smoke $coreProject
+              if ($LASTEXITCODE -ne 0) { throw 'Installed Core console launcher smoke failed.' }
+              & $venvPython -I $smoke $aquariumProject
+              if ($LASTEXITCODE -ne 0) { throw 'Installed Aquarium console launcher smoke failed.' }
+          } finally {
+              Pop-Location
+          }
