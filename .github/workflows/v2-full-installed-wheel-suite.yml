@@ -58,6 +58,15 @@ jobs:
         run: |
           set -euo pipefail
           python -I "$GITHUB_WORKSPACE/integration_tests/sdist_release_artifact.py" "$GITHUB_WORKSPACE" "$RUNNER_TEMP/sdist-work" "$RUNNER_TEMP/sdist-release" "$GITHUB_SHA" "$GITHUB_EVENT_NAME"
+          crlf="$RUNNER_TEMP/sdist-release-crlf-checkout"
+          crlf_release="$RUNNER_TEMP/sdist-release-crlf"
+          git -c core.autocrlf=true worktree add --detach "$crlf" "$GITHUB_SHA"
+          python -I "$crlf/integration_tests/sdist_release_artifact.py" "$crlf" "$RUNNER_TEMP/sdist-work" "$crlf_release" "$GITHUB_SHA" "$GITHUB_EVENT_NAME"
+          for published in "$RUNNER_TEMP/sdist-release"/*; do
+            cmp "$published" "$crlf_release/${published##*/}"
+          done
+          git show "$GITHUB_SHA:integration_tests/sdist_release_artifact.py" | cmp - "$RUNNER_TEMP/sdist-release/verify-source-archives.py"
+          git -c core.autocrlf=true worktree remove "$crlf"
           cd "$RUNNER_TEMP/sdist-release"
           export LC_ALL=C
           digest=$(sha256sum -- * | sha256sum)
@@ -96,6 +105,8 @@ jobs:
           [[ "$EXPECTED_SOURCE_DIGEST" =~ ^[0-9a-f]{64}$ ]]
           python -I "$GITHUB_WORKSPACE/integration_tests/sdist_release_artifact.py" verify "$GITHUB_WORKSPACE" "$RUNNER_TEMP/downloaded-sdist-release" "$GITHUB_SHA" "$GITHUB_EVENT_NAME"
           cd "$RUNNER_TEMP/downloaded-sdist-release"
+          git -C "$GITHUB_WORKSPACE" show "$GITHUB_SHA:integration_tests/sdist_release_artifact.py" | cmp - verify-source-archives.py
+          python -I verify-source-archives.py verify-published . "$GITHUB_SHA" "$GITHUB_EVENT_NAME"
           sha256sum --check SHA256SUMS
           export LC_ALL=C
           digest=$(sha256sum -- * | sha256sum)
