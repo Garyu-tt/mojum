@@ -30,7 +30,7 @@ After fetching the pinned plugin above, build a single Python archive from
 the same checkout. Choose an unused output filename.
 
 ```sh
-PYTHONPATH=src python examples/build_genesis_demo.py mojum-genesis.pyz
+PYTHONPATH=src python examples/build_genesis_demo.py mojum-genesis.pyz &&
 python mojum-genesis.pyz
 ```
 
