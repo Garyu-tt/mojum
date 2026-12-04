@@ -7,8 +7,8 @@ request an actuator command, and they use the world_room API from current main.
 import math
 import unittest
 
-from mojum.reactive_controller import ControllerError, SCHEMA, checked_goal, decide
-from mojum.world_room import Room, advance, initial_state
+from mojum_compat.reactive_controller import ControllerError, SCHEMA, checked_goal, decide
+from mojum_compat.world_room import Room, advance, initial_state
 
 
 class ReactiveControllerStandaloneTests(unittest.TestCase):

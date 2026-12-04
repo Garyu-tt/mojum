@@ -1,6 +1,7 @@
+from collections import deque
 import unittest
 
-from mojum.nats_delivery_contract import (
+from mojum_compat.nats_delivery_contract import (
     ContractError, PROVENANCE, SCHEMA, admit_envelope, canonical_bytes,
     delivery_key, plan_delivery, receipt_digest,
 )
@@ -111,6 +112,16 @@ class NatsDeliveryContractTests(unittest.TestCase):
             plan_delivery(item, seen_delivery_keys=["x" * 64])
         with self.assertRaises(ContractError):
             plan_delivery(item, seen_delivery_keys=["a" * 64] * 4097)
+
+    def test_seen_keys_require_native_list_or_tuple(self):
+        item = admit_envelope(envelope())
+        key = delivery_key(item)
+        for keys in ([key], (key,)):
+            with self.subTest(keys=keys):
+                self.assertEqual(plan_delivery(item, seen_delivery_keys=keys).state, "DUPLICATE")
+        for keys in ({key}, deque([key])):
+            with self.subTest(keys=keys), self.assertRaisesRegex(ContractError, "native list or tuple"):
+                plan_delivery(item, seen_delivery_keys=keys)
 
     def test_canonical_and_receipt_are_deterministic(self):
         item = admit_envelope(envelope())

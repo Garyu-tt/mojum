@@ -1,7 +1,7 @@
 import dataclasses
 import unittest
 
-from mojum.spinal_conduction import (
+from mojum_compat.spinal_conduction import (
     DELIVERY_SCHEMA,
     FRAME_SCHEMA,
     MAX_PENDING_SIGNALS,

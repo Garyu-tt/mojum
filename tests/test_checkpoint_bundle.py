@@ -1,7 +1,7 @@
 import copy
 import unittest
 
-from mojum.checkpoint_bundle import pack, unpack, dumps, loads, MAX_COMPONENT_BYTES
+from mojum_compat.checkpoint_bundle import pack, unpack, dumps, loads, MAX_COMPONENT_BYTES
 
 
 class CheckpointBundleTests(unittest.TestCase):

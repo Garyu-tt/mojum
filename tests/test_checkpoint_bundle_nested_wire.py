@@ -1,7 +1,7 @@
 """Adversarial JSON parsing must honor the checkpoint API's ValueError contract."""
 import unittest
 
-from mojum.checkpoint_bundle import loads
+from mojum_compat.checkpoint_bundle import loads
 
 
 class CheckpointBundleNestedWireTests(unittest.TestCase):

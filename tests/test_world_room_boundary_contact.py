@@ -1,6 +1,6 @@
 import unittest
 
-from mojum.world_room import Room, advance, initial_state
+from mojum_compat.world_room import Room, advance, initial_state
 
 
 def _step(room, state, dx, dy):

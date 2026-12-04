@@ -6,7 +6,8 @@ unverified; this is not a released clothing system. This is **not** an Aquarium 
 importer, a GLB skin, a validated cloth-body contact model, or equip/unequip.
 It introduces no dependency to the default stdlib-only runtime.
 
-`tools/cloth_flex_spike.py` generates a self-contained MJCF with one `12 x 6`
+The installed `mojum-cloth-flex-spike` command and
+`mojum_compat.cloth_flex_spike` module generate a self-contained MJCF with one `12 x 6`
 `flexcomp dim="2"` patch. The x=0 edge is pinned to an **articulated slide-joint body** driven by a
 position servo. MuJoCo does not support 2D flex elasticity attached directly
 to mocap bodies; the servo receives a deterministic, small sinusoidal target. A floor and sphere provide collision geometries.
@@ -17,7 +18,7 @@ Aquarium journals, agent state, private traces, or output files.
 
 ```sh
 python3 -m unittest discover -s tests -p 'test_cloth_flex_spike.py' -v
-python3 tools/cloth_flex_spike.py --print-mjcf > /tmp/mojum-cloth-spike.xml
+mojum-cloth-flex-spike --print-mjcf > /tmp/mojum-cloth-spike.xml
 ```
 
 ## Optional physical benchmark
@@ -26,8 +27,8 @@ Install MuJoCo separately in an isolated environment. The main package must
 not require it. Run with rendering disabled and capture JSON measurements:
 
 ```sh
-python3 tools/cloth_flex_spike.py --steps 500 --warmup 50 --selfcollide auto --passive true
-python3 tools/cloth_flex_spike.py --steps 500 --warmup 50 --selfcollide none --passive false
+mojum-cloth-flex-spike --steps 500 --warmup 50 --selfcollide auto --passive true
+mojum-cloth-flex-spike --steps 500 --warmup 50 --selfcollide none --passive false
 ```
 
 The report includes engine version, generated MJCF SHA-256, vertex count,

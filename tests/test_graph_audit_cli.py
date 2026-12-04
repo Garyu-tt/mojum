@@ -9,12 +9,13 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from mojum.graph import MAX_JSON_DEPTH, SCHEMA as V1_SCHEMA, validate as validate_v1
-from mojum.graph_audit_cli import MAX_INPUT_BYTES, REPORT_SCHEMA, main
-from mojum.graph_v2 import V2_SCHEMA, upgrade_v1, validate_v2
+from mojum_core.graph import MAX_JSON_DEPTH, SCHEMA as V1_SCHEMA, validate as validate_v1
+from mojum_compat.legacy_sim import PORTS
+from mojum_compat.graph_audit_cli import MAX_INPUT_BYTES, REPORT_SCHEMA, main
+from mojum_compat.graph_v2 import V2_SCHEMA, upgrade_v1, validate_v2
 
 ROOT = Path(__file__).resolve().parents[1]
-FIXTURE = json.loads((ROOT / "examples" / "first_loop.json").read_text(encoding="utf-8"))
+FIXTURE = json.loads((ROOT / "plugins" / "aquarium" / "src" / "mojum_aquarium" / "data" / "first_loop.json").read_text(encoding="utf-8"))
 
 
 class GraphAuditCliTests(unittest.TestCase):
@@ -153,7 +154,7 @@ class GraphAuditCliTests(unittest.TestCase):
         self.assertEqual(report["execution"], "NOT_PERFORMED")
         restored = json.loads(v1_target.read_text(encoding="utf-8"))
         self.assertEqual(restored, FIXTURE)
-        validate_v1(restored)
+        validate_v1(restored, ports=PORTS)
         if os.name == "posix":
             self.assertEqual(v1_target.stat().st_mode & 0o777, 0o600)
         self.rejects("downgrade", "--input", str(v2_source), "--output", str(v1_target))

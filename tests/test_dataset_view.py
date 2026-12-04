@@ -1,5 +1,5 @@
 import unittest
-from mojum.dataset_view import project_episodes
+from mojum_compat.dataset_view import project_episodes
 
 
 def event(id="a", source="synthetic", visibility="PUBLIC", tick=1, observation="pulse"):

@@ -7,7 +7,7 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from unittest.mock import patch
 
-from mojum.cpu_legion_capacity import CapacityError, discover, main, plan
+from mojum_compat.cpu_legion_capacity import CapacityError, discover, main, plan
 
 
 class ResourceFixture(unittest.TestCase):
@@ -114,7 +114,7 @@ class ResourceFixture(unittest.TestCase):
 
     def test_cli_reports_unavailable_without_starting_workers(self):
         stdout, stderr = io.StringIO(), io.StringIO()
-        with patch("mojum.cpu_legion_capacity.discover", side_effect=CapacityError("no v2")):
+        with patch("mojum_compat.cpu_legion_capacity.discover", side_effect=CapacityError("no v2")):
             with redirect_stdout(stdout), redirect_stderr(stderr):
                 status = main(["--worker-mib", "1024", "--worker-millicores", "1000"])
         self.assertEqual(status, 2)

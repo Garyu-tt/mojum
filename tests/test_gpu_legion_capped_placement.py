@@ -11,9 +11,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-from tools import gpu_legion_plan as gpu
+from mojum_compat import gpu_legion_plan as gpu
 
 
 def inventory(usable, indices=None):
@@ -117,7 +115,7 @@ class CappedPlacementTests(unittest.TestCase):
             path = Path(directory) / "inventory.json"
             path.write_text(json.dumps(inventory([2048, 2048, 4096])), encoding="utf-8")
             result = subprocess.run(
-                [sys.executable, "-I", str(ROOT / "tools/gpu_legion_plan.py"),
+                [sys.executable, "-m", "mojum_compat.gpu_legion_plan",
                  "--inventory", str(path), "--model-mib", "4096", "--reserve-mib", "256",
                  "--max-replicas", "1", "--require-replicas", "1"],
                 capture_output=True, text=True, encoding="utf-8", timeout=15)

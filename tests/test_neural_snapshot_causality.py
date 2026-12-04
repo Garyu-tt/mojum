@@ -3,7 +3,7 @@
 import copy
 import unittest
 
-from mojum.neural import NeuralError, PulsePredictor
+from mojum_compat.neural import NeuralError, PulsePredictor
 
 
 def sample(at_ns, *, pulse=False):

@@ -1,5 +1,5 @@
 import unittest
-from mojum.motor_gate import MotorGate, MotorIntent
+from mojum_compat.motor_gate import MotorGate, MotorIntent
 
 
 class MotorGateTests(unittest.TestCase):

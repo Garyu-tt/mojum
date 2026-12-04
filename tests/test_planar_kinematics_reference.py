@@ -1,6 +1,6 @@
 import math
 import unittest
-from mojum.planar_kinematics_reference import (JointLimits, JointState, Point2,
+from mojum_compat.planar_kinematics_reference import (JointLimits, JointState, Point2,
     forward_kinematics, inverse_kinematics, solve_both_branches, within_limits)
 
 
@@ -41,6 +41,27 @@ class PlanarKinematicsReferenceTests(unittest.TestCase):
                     inverse_kinematics(first, second, Point2(0.0, 0.0))
                 with self.assertRaisesRegex(ValueError, "at least 1e-150"):
                     forward_kinematics(first, second, JointState(0.0, 0.0))
+
+    def test_shoulder_wrap_preserves_reachable_pose_with_joint_limits(self):
+        for sign, branch in ((1, "elbow_up"), (-1, "elbow_down")):
+            pose = JointState(3.0 * sign, 1.0 * sign)
+            point = forward_kinematics(0.7, 0.4, pose)
+            for turns in (0, -2, 2):
+                expected = pose.shoulder + turns * math.tau
+                with self.subTest(branch=branch, turns=turns):
+                    # Use a single allowed shoulder angle to exercise both bounds.
+                    limits = JointLimits(expected, expected, -math.pi, math.pi)
+                    solution = inverse_kinematics(0.7, 0.4, point, branch=branch,
+                                                  limits=limits)
+                    self.assertIsNotNone(solution)
+                    self.assertAlmostEqual(solution.joints.shoulder, expected)
+                    self.assertAlmostEqual(solution.joints.elbow, pose.elbow)
+                    self.assertLess(solution.residual_m, 1e-12)
+            # A genuine shoulder or elbow limit violation still rejects the branch.
+            for limits in (JointLimits(-0.1, 0.1, -math.pi, math.pi),
+                           JointLimits(-math.pi, math.pi, -0.1, 0.1)):
+                self.assertIsNone(inverse_kinematics(0.7, 0.4, point, branch=branch,
+                                                     limits=limits))
 
     def test_boundary_target(self):
         result = inverse_kinematics(0.5, 0.5, Point2(1.0, 0.0))

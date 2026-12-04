@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from mojum.noosphere import EMPTY_HEAD, EVENT_SCHEMA, LocalNoosphere, NoosphereError
+from mojum_compat.noosphere import EMPTY_HEAD, EVENT_SCHEMA, LocalNoosphere, NoosphereError
 
 
 def sample_event(payload):
@@ -57,7 +57,7 @@ class NoosphereJsonDepthTests(unittest.TestCase):
 
     def test_encoder_recursion_exception_is_contract_error(self):
         before = (self.store.head(), self.store.count())
-        with patch("mojum.noosphere.json.dumps", side_effect=RecursionError("forced")):
+        with patch("mojum_compat.noosphere.json.dumps", side_effect=RecursionError("forced")):
             with self.assertRaises(NoosphereError):
                 self.store.append(sample_event({"ok": True}), expected_head=before[0])
         self.assertEqual((self.store.head(), self.store.count()), before)

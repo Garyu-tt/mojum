@@ -1,6 +1,6 @@
 """Synthetic fencing fixture: no networking, hardware, or real leases."""
 import unittest
-from mojum.fencing import Lease, FenceError, authorize
+from mojum_compat.fencing import Lease, FenceError, authorize
 
 
 class FencingTests(unittest.TestCase):

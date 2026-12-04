@@ -1,0 +1,432 @@
+name: V2 installed Aquarium habitat
+on:
+  pull_request:
+    branches: [main, integration/v2-cutover]
+  push:
+    branches: [main, integration/v2-cutover]
+permissions:
+  contents: read
+jobs:
+  installed-habitat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        python: ['3.11', '3.12', '3.13']
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: 5d8848103f3e3f11ea6735afb70209b4bce83212
+          path: genesis-provider
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: 074b14c152c8c5e3291e6e56595255386a751af9
+          path: legacy
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Build and install the three distributions
+        run: |
+          python -m pip wheel --no-deps -w "$RUNNER_TEMP/wheels" . ./genesis-provider ./plugins/aquarium
+          python -m venv "$RUNNER_TEMP/habitat"
+          cd "$RUNNER_TEMP/wheels"
+          sha256sum *.whl | awk '{print "./" $2 " --hash=sha256:" $1}' > requirements.txt
+          python -I "$GITHUB_WORKSPACE/integration_tests/wheelhouse_provenance.py" write . "$GITHUB_SHA"
+          git -C "$GITHUB_WORKSPACE" show "$GITHUB_SHA:integration_tests/wheelhouse_provenance.py" > verify-wheelhouse.py
+          python -I verify-wheelhouse.py verify . "$GITHUB_SHA"
+          "$RUNNER_TEMP/habitat/bin/python" -m pip install --no-index --require-hashes -r requirements.txt
+          "$RUNNER_TEMP/habitat/bin/python" -m pip check
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/integration_tests/installed_console_entrypoints_smoke.py" "$GITHUB_WORKSPACE/pyproject.toml"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/integration_tests/installed_console_entrypoints_smoke.py" "$GITHUB_WORKSPACE/plugins/aquarium/pyproject.toml"
+      - name: Check installed habitat and compare startup and restart with V1
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium.py"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_genesis_cli.py" AquariumGenesisCliTests -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_cold_copy.py" ColdAquariumCopyTests -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_cold_copy_table_case.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_identity_cli.py" -v
+          for ticks in 120 30; do
+            "$RUNNER_TEMP/habitat/bin/mojum-aquarium" --db v2.db --ticks "$ticks" > v2.json
+            PYTHONPATH="$GITHUB_WORKSPACE/legacy/src" python -m mojum.aquarium --db v1.db --ticks "$ticks" > v1.json
+            cmp v1.json v2.json
+          done
+          "$RUNNER_TEMP/habitat/bin/mojum-aquarium" --db v1.db --ticks 5 > continued.json
+          "$RUNNER_TEMP/habitat/bin/mojum-aquarium" --db v2.db --ticks 5 > control.json
+          cmp continued.json control.json
+          "$RUNNER_TEMP/habitat/bin/mojum-aquarium" --db disabled.db --ticks 5 --neural-mode disabled
+      - name: Compare installed twin study with the frozen GENESIS fixture
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_genesis_twin_study.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_genesis_timeline.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/examples/twin_study_demo.py" > twin-v2.json
+          PYTHONPATH="$GITHUB_WORKSPACE/legacy/src" python "$GITHUB_WORKSPACE/legacy/examples/twin_study_demo.py" > twin-v1.json
+          cmp twin-v1.json twin-v2.json
+      - name: Verify installed CLI cold restart and room identity
+        run: |
+          cd "$RUNNER_TEMP"
+          for suite in cli_replay_smoke_peer3 room_replay_cli room_start_preflight; do
+            "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p "test_aquarium_${suite}.py" -v
+          done
+      - name: Verify installed synthetic GENESIS effective prefixes and cold reopen
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_genesis_prefix_sweep.py" -v
+      - name: Verify installed legacy fixture checkpoint atomicity and replay
+        run: |
+          cd "$RUNNER_TEMP"
+          for suite in test_sim_atomic_step test_sim_restore_replay; do
+            "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/$suite.py" -v
+          done
+      - name: Verify installed development journal commands
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_development_cli.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_development_journal.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_development_committed_head.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_development_cas_integration.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_installed_habitat_lifecycle.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_installed_aquarium_workflow.py" -v
+      - name: Check point-room episodes against the installed Aquarium
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_point_room_episode.py" -v
+      - name: Verify installed developmental motor policy and cold reopen
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_developmental.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_developmental_cli_acceptance.py" -v
+      - name: Evaluate installed isolated bounded-rest motor-play profile
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_motor_play_v2.py" -v
+      - name: Run installed zone-local motor policy and compare frozen room trace
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_developmental_escape.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/examples/run_zoned_motor_play.py" > zoned-v2.json
+          sed -e 's/from mojum_aquarium\./from mojum./' -e 's/from mojum_compat\./from mojum./' "$GITHUB_WORKSPACE/examples/run_zoned_motor_play.py" > zoned-reference.py
+          PYTHONPATH="$GITHUB_WORKSPACE/legacy/src" python zoned-reference.py > zoned-v1.json
+          cmp zoned-v1.json zoned-v2.json
+      - name: Verify installed virtual body and developmental controller contracts
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_body_genetics.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_body_utf8_contract.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_developmental_brain.py" -v
+      - name: Verify installed paced foreground host
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p 'test_portable_host*.py' -v
+          "$RUNNER_TEMP/habitat/bin/mojum-host" --db paced-cli.db --ticks 2 --interval-ms 20
+      - name: Verify installed Aquarium sensory scene compatibility
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_cli_sensory_scene.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_sensory_curiosity_cue_bounds.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_sensory_curiosity_scene_immutability.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_sensory_export_roundtrip.py" -v
+      - name: Verify installed measured toy contact and range guidance
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_toy_contact.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_spectator_id_independence.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_range_guided.py" -v
+      - name: Verify the durable v4 epoch boundary and cold reopen
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_epoch_restart.py"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: matrix.python == '3.13'
+        with:
+          persist-credentials: false
+          path: policy112
+          ref: 8d2eaf234c09177ae0b92dfef4bb41950529c912
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: matrix.python == '3.13'
+        with:
+          persist-credentials: false
+          path: policy115
+          ref: b755da530634c0d6b8866107e7b4e9e325839175
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: matrix.python == '3.13'
+        with:
+          persist-credentials: false
+          path: policy122
+          ref: 8b7b12a1ca3fc89067671c8a63f82c0f0a752e31
+      - name: Audit deferred SQLite handle warnings across installed tests
+        if: matrix.python == '3.13'
+        env:
+          MOJUM_V4_SENSORY_V2_STRESS: '1'
+          MOJUM_ARCHIVE112_SOURCE: ${{ github.workspace }}/policy112
+          MOJUM_ARCHIVE115_SOURCE: ${{ github.workspace }}/policy115
+          MOJUM_ARCHIVE122_SOURCE: ${{ github.workspace }}/policy122
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/audit_aquarium_handles.py" --self-test
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_sqlite_leak_audit_diagnostics.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/audit_aquarium_handles.py"
+      - name: Verify installed room editor and cold resume with its exported draft
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_room_designer_package.py" -v
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        if: matrix.python == '3.12'
+        with:
+          node-version: '22'
+      - name: Exercise the installed editor in Chrome
+        if: matrix.python == '3.12'
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I -m mojum_aquarium.room_designer --output designer.html
+          MOJUM_ROOM_HTML="$RUNNER_TEMP/designer.html" node "$GITHUB_WORKSPACE/legacy/tests/room_designer_browser_smoke.cjs"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_room_walk_python_parity.py" -v
+      - name: Exercise the installed offline viewer with real exported frames
+        run: |
+          cd "$RUNNER_TEMP"
+          node --version
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_trace_viewer_package.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_offline_viewer_playback_controls.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_offline_viewer_controls.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_private_trace_integrity.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_vrm_pose_projector.py" -v
+      - name: Verify installed standalone sensory curiosity journal and observer
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_sensory_curiosity_lab.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_sensory_graph_input.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_sensory_curiosity_checkpoint_consistency.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_sensory_curiosity_spectator_id.py" -v
+      - name: Replay an exported trace in desktop and mobile Chrome
+        if: matrix.python == '3.12'
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/smoke_real_chromium_viewer.py"
+      - name: Verify installed private trace export and frame ranges
+        run: |
+          cd "$RUNNER_TEMP"
+          for suite in test_aquarium_trace_export test_trace_segment_export test_trace_export_cli_stdout; do
+            "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/$suite.py" -v
+          done
+      - name: Verify installed creative-school and infant-play fixtures
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p 'test_school_*.py' -v
+          "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p 'test_infant_play*.py' -v
+      - name: Verify installed independent twin journals
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p 'test_twin_*.py' -v
+      - name: Verify installed goal-free action learning and witness
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_goal_free_affordance.py" -v
+      - name: Verify installed standalone lifecycle fixtures
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p 'test_lifecycle*.py' -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_development.py" -v
+      - name: Verify installed optional sensory fixture ledger
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_optional_consumption.py" -v
+      - name: Verify installed experimental windowed contact associations
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_contact_associations_v2.py" -v
+      - name: Verify installed backup snapshot consistency
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p test_aquarium_backup_snapshot.py -v
+      - name: Verify installed offline rigid and cloth measurement summaries
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_rigid_cloth_benchmark.py" -v
+      - name: Verify installed sensory association budgets and V4 sensory epoch replay
+        if: matrix.python != '3.13'
+        env:
+          MOJUM_V4_SENSORY_V2_STRESS: '1'
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p 'test_sensory_association*.py' -v
+      - name: Verify installed journal inspection and epoch admission
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_epoch_v4.py" EpochJournalV4Tests -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_streaming_replay.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p 'test_aquarium_wire*.py' -v
+      - name: Verify installed persisted policy identity registry
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_policy_identity.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_policy_identity_generator.py" -v
+      - name: Verify installed room geometry and input admission
+        run: |
+          cd "$RUNNER_TEMP"
+          for suite in test_room_spec test_room_draft_runtime test_room_spec_cli_inputs; do
+            "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/$suite.py" -v
+          done
+      - name: Verify installed journal durability and read-only cold reopen
+        run: |
+          cd "$RUNNER_TEMP"
+          for suite in test_noosphere_path_admission test_cold_copy_verify_no_mutation test_zero_tick_cold_reopen; do
+            "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/$suite.py" -v
+          done
+      - name: Verify installed Aquarium startup and budget preflight
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_cli_preflight.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_cli_budget.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_start_validation.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_expected_head.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_graph_execution_admission.py" -v
+      - name: Verify installed package resources, metadata and offline CLI defaults
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_installable_package.py" -v
+      - name: Verify installed graph file, size and depth admission
+        run: |
+          cd "$RUNNER_TEMP"
+          for suite in test_graph_file_safety test_graph_byte_limit test_graph_json_depth; do
+            "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/$suite.py" -v
+          done
+      - name: Verify installed V3 escape policy and causal chronology
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p 'test_cell_policy_v3_escape*.py' -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_v3e_retention_acceptance.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_v3e_terminal_streak_evidence.py" -v
+      - name: Verify installed legacy V3 escape mode and journal replay
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p 'test_aquarium_v3_escape*.py' -v
+      - name: Verify installed Graph v1 native wire and endpoint admission
+        run: |
+          cd "$RUNNER_TEMP"
+          for suite in test_graph_native_admission test_graph_malformed_endpoints test_graph_malformed_node_kinds; do
+            "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/$suite.py" -v
+          done
+      - name: Verify installed neural shadow prediction and acquisition admission
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_neural.py" -v
+          "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/test_aquarium_acquisition_tick_types.py" -v
+      - name: Verify installed legacy graph CLI JSON contracts
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/habitat/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/plugins/aquarium/tests" -p test_graph_cli_json.py -v
+      - name: Verify installed Graph v1 strict root and lossless wire semantics
+        run: |
+          cd "$RUNNER_TEMP"
+          for suite in test_graph_v1_lossless_json test_graph_v1_root_metadata test_graph_v1_strict_wire; do
+            "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/$suite.py" -v
+          done
+      - name: Publish the tested offline Aquarium wheels
+        if: matrix.python == '3.12'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: mojum-aquarium-wheels-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/wheels/*.whl
+            ${{ runner.temp }}/wheels/requirements.txt
+            ${{ runner.temp }}/wheels/WHEELHOUSE.json
+            ${{ runner.temp }}/wheels/verify-wheelhouse.py
+          if-no-files-found: error
+          retention-days: 14
+  windows-wheelhouse-replay:
+    needs: installed-habitat
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: mojum-aquarium-wheels-${{ github.sha }}
+          path: downloaded-wheelhouse
+      - name: Verify the downloaded wheelhouse provenance
+        run: |
+          python -I integration_tests/wheelhouse_provenance.py verify downloaded-wheelhouse $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Downloaded wheelhouse provenance verification failed.' }
+          # Compare committed bytes rather than the Windows checkout's line endings.
+          python -I -c "from pathlib import Path; import os, subprocess, sys; sys.exit(0 if Path('downloaded-wheelhouse/verify-wheelhouse.py').read_bytes() == subprocess.check_output(['git', 'show', os.environ['GITHUB_SHA'] + ':integration_tests/wheelhouse_provenance.py']) else 'Published wheelhouse verifier differs from the checked-out revision.')"
+          if ($LASTEXITCODE -ne 0) { throw 'Downloaded wheelhouse verifier comparison failed.' }
+          Push-Location downloaded-wheelhouse
+          try {
+              python -I verify-wheelhouse.py verify . $env:GITHUB_SHA
+              if ($LASTEXITCODE -ne 0) { throw 'Published wheelhouse verifier failed.' }
+          } finally {
+              Pop-Location
+          }
+      - name: Replay and transfer on Windows using the published wheelhouse
+        run: python -I integration_tests/installed_aquarium_launcher_smoke.py --wheelhouse downloaded-wheelhouse --real-viewer
+  windows-wheelhouse-launchers:
+    needs: installed-habitat
+    runs-on: windows-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.13']
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: mojum-aquarium-wheels-${{ github.sha }}
+          path: ${{ runner.temp }}/downloaded-wheelhouse
+      - name: Verify the downloaded wheelhouse provenance
+        shell: pwsh
+        run: |
+          $wheelhouse = Join-Path $env:RUNNER_TEMP 'downloaded-wheelhouse'
+          $verifier = Join-Path $env:GITHUB_WORKSPACE 'integration_tests/wheelhouse_provenance.py'
+          python -I $verifier verify $wheelhouse $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Downloaded wheelhouse provenance verification failed.' }
+          # Compare committed bytes rather than the Windows checkout's line endings.
+          python -I -c "from pathlib import Path; import os, subprocess, sys; sys.exit(0 if (Path(sys.argv[1]) / 'verify-wheelhouse.py').read_bytes() == subprocess.check_output(['git', '-C', os.environ['GITHUB_WORKSPACE'], 'show', os.environ['GITHUB_SHA'] + ':integration_tests/wheelhouse_provenance.py']) else 'Published wheelhouse verifier differs from the checked-out revision.')" $wheelhouse
+          if ($LASTEXITCODE -ne 0) { throw 'Downloaded wheelhouse verifier comparison failed.' }
+          Push-Location $wheelhouse
+          try {
+              python -I verify-wheelhouse.py verify . $env:GITHUB_SHA
+              if ($LASTEXITCODE -ne 0) { throw 'Published wheelhouse verifier failed.' }
+          } finally {
+              Pop-Location
+          }
+      - name: Install offline and check every installed Windows console launcher
+        shell: pwsh
+        run: |
+          $wheelhouse = Join-Path $env:RUNNER_TEMP 'downloaded-wheelhouse'
+          $venv = Join-Path $env:RUNNER_TEMP ('launcher-env-' + [Guid]::NewGuid().ToString('N'))
+          python -I -m venv $venv
+          if ($LASTEXITCODE -ne 0) { throw 'Could not create the virtual environment.' }
+          $venvPython = Join-Path $venv 'Scripts/python.exe'
+          $smoke = Join-Path $env:GITHUB_WORKSPACE 'integration_tests/installed_console_entrypoints_smoke.py'
+          $coreProject = Join-Path $env:GITHUB_WORKSPACE 'pyproject.toml'
+          $aquariumProject = Join-Path $env:GITHUB_WORKSPACE 'plugins/aquarium/pyproject.toml'
+          Push-Location $wheelhouse
+          try {
+              & $venvPython -I -m pip --isolated --disable-pip-version-check install --no-index --require-hashes -r requirements.txt
+              if ($LASTEXITCODE -ne 0) { throw 'Offline wheel installation failed.' }
+              & $venvPython -I -m pip check
+              if ($LASTEXITCODE -ne 0) { throw 'Installed wheel dependencies are inconsistent.' }
+              & $venvPython -I $smoke $coreProject
+              if ($LASTEXITCODE -ne 0) { throw 'Installed Core console launcher smoke failed.' }
+              & $venvPython -I $smoke $aquariumProject
+              if ($LASTEXITCODE -ne 0) { throw 'Installed Aquarium console launcher smoke failed.' }
+          } finally {
+              Pop-Location
+          }

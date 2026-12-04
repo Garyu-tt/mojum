@@ -1,0 +1,23 @@
+src/mojum_compat/data/vrm_pose_projector.mjs binary
+plugins/aquarium/src/mojum_aquarium/data/room_designer.html text eol=lf
+plugins/aquarium/src/mojum_aquarium/data/aquarium_trace_viewer.html text eol=lf
+plugins/aquarium/src/mojum_aquarium/data/vrm_pose_projector.mjs text eol=lf
+src/mojum_compat/legacy_sim.py text eol=lf
+src/mojum_core/executor.py text eol=lf
+src/mojum_compat/data/first_loop.json text eol=lf
+
+# The portable archive builder copies these source files without conversion.
+LICENSE text eol=lf
+examples/genesis_archive_main.py text eol=lf
+examples/genesis_demo.lock.json text eol=lf
+examples/genesis_rollback.lock.json text eol=lf
+examples/run_genesis_episodes.py text eol=lf
+examples/run_genesis_graph.py text eol=lf
+examples/run_genesis_heartbeat.py text eol=lf
+integration_tests/fixtures/genesis_smoke_graph.json text eol=lf
+src/mojum_compat/__init__.py text eol=lf
+src/mojum_core/__init__.py text eol=lf
+src/mojum_core/_json_nesting.py text eol=lf
+src/mojum_core/graph.py text eol=lf
+src/mojum_core/loader.py text eol=lf
+src/mojum_core/sdk.py text eol=lf

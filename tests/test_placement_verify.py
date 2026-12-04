@@ -2,10 +2,10 @@
 import unittest
 import random
 
-from mojum.placement import (
+from mojum_compat.placement import (
     Assignment, NodeBudget, PlacementError, PlacementPlan, StatelessJob, plan,
 )
-from mojum.placement_verify import verify_placement
+from mojum_compat.placement_verify import verify_placement
 
 
 class PlacementVerificationTests(unittest.TestCase):

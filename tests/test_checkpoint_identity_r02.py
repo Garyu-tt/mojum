@@ -5,7 +5,7 @@ organism being restored. This is an integrity/namespace gate, not a
 signature, encryption, credential or trusted origin.
 """
 import unittest
-from mojum.checkpoint_bundle import pack, unpack, dumps, loads
+from mojum_compat.checkpoint_bundle import pack, unpack, dumps, loads
 
 
 PARTS = {n: n.encode("ascii") for n in (

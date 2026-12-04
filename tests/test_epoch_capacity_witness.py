@@ -7,7 +7,7 @@ import io
 import json
 import unittest
 
-from mojum.epoch_capacity_witness import (
+from mojum_compat.epoch_capacity_witness import (
     EpochCapacityError,
     main,
     plan_epoch_capacity,

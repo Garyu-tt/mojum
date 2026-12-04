@@ -2,14 +2,14 @@
 
 import unittest
 
-from mojum.epoch_sense import (
+from mojum_compat.epoch_sense import (
     EPOCH_LENGTH,
     MAX_ABSOLUTE_TICK,
     EpochProprioception,
     observed_at_ns,
     split_tick,
 )
-from mojum.local_cell_sense import DevelopmentError
+from mojum_compat.local_cell_sense import DevelopmentError
 
 REV = "a" * 64
 

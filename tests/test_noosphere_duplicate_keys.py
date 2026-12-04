@@ -14,7 +14,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from mojum.noosphere import (
+from mojum_compat.noosphere import (
     EMPTY_HEAD, LocalNoosphere, NoosphereError, _read_first_event,
 )
 

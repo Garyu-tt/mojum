@@ -1,7 +1,7 @@
 """Fail-closed input tests for the synthetic point-room wire and time contract."""
 import unittest
 
-from mojum.world_room import Room, RoomState, advance, initial_state
+from mojum_compat.world_room import Room, RoomState, advance, initial_state
 
 
 class RoomNumericTypesTests(unittest.TestCase):

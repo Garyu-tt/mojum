@@ -7,7 +7,7 @@ revision, and every revision must chain into the next compare-and-set.
 """
 import unittest
 
-from mojum.world_room import Room, advance, initial_state
+from mojum_compat.world_room import Room, advance, initial_state
 
 
 class RevisionSpellingContract(unittest.TestCase):

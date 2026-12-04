@@ -2,7 +2,7 @@ import copy
 import math
 import unittest
 
-from mojum.neural import NeuralError, PulsePredictor, SCHEMA
+from mojum_compat.neural import NeuralError, PulsePredictor, SCHEMA
 
 
 def sample(tick, *, phase=None, pulse=None, dt_ns=10_000_000):

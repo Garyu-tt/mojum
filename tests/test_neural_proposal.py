@@ -1,6 +1,6 @@
 import unittest
 
-from mojum.neural_proposal import validate_neural_proposal
+from mojum_compat.neural_proposal import validate_neural_proposal
 
 
 def sample(mode="shadow"):

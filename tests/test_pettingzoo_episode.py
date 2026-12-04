@@ -2,7 +2,7 @@ import copy
 import math
 import unittest
 
-from mojum.pettingzoo_episode import (
+from mojum_compat.pettingzoo_episode import (
     SCHEMA, PROVENANCE, admit_episode, EpisodeReceipt,
 )
 

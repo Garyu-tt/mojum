@@ -1,0 +1,57 @@
+name: Installed local-cell journal transfer
+on:
+  pull_request:
+    branches: [main, integration/v2-cutover]
+  push:
+    branches: [main, integration/v2-cutover]
+permissions:
+  contents: read
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        python: ['3.11', '3.12', '3.13']
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          path: genesis-provider
+          ref: 5d8848103f3e3f11ea6735afb70209b4bce83212
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          path: policy112
+          ref: 8d2eaf234c09177ae0b92dfef4bb41950529c912
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          path: policy115
+          ref: b755da530634c0d6b8866107e7b4e9e325839175
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          path: policy122
+          ref: 8b7b12a1ca3fc89067671c8a63f82c0f0a752e31
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Build and install the three distributions
+        run: |
+          python -m pip wheel --no-deps -w "$RUNNER_TEMP/wheels" . ./genesis-provider ./plugins/aquarium
+          python -m venv "$RUNNER_TEMP/habitat"
+          "$RUNNER_TEMP/habitat/bin/python" -m pip install --no-index --find-links "$RUNNER_TEMP/wheels" mojum-aquarium
+      - name: Convert native journals and resume with their original writers
+        env:
+          MOJUM_ARCHIVE112_SOURCE: ${{ github.workspace }}/policy112
+          MOJUM_ARCHIVE115_SOURCE: ${{ github.workspace }}/policy115
+          MOJUM_ARCHIVE122_SOURCE: ${{ github.workspace }}/policy122
+        run: |
+          cd "$RUNNER_TEMP"
+          for suite in test_v2a_v2b_migration test_aquarium_cell_policy_v3; do
+            "$RUNNER_TEMP/habitat/bin/python" -I "$GITHUB_WORKSPACE/plugins/aquarium/tests/$suite.py" -v
+          done

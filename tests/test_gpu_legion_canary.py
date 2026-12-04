@@ -1,21 +1,15 @@
 """Hermetic GPU Legion loopback HTTP canary tests. No LLM, GPU or credentials."""
 import contextlib
+from email.message import Message
 import io
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
-import tempfile
 import threading
 import time
 import unittest
+from urllib.error import HTTPError
 
-import importlib.util
-
-# Resource-warning audit runs from tests/ with PYTHONPATH=src, not repository root.
-SOURCE = Path(__file__).resolve().parents[1] / "tools" / "gpu_legion_canary.py"
-spec = importlib.util.spec_from_file_location("gpu_legion_canary", SOURCE)
-canary = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(canary)
+from mojum_compat import gpu_legion_canary as canary
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -77,6 +71,34 @@ class LoopbackFixture(unittest.TestCase):
 
 
 class CanaryTests(LoopbackFixture):
+    def test_http_error_body_is_closed_and_redacted_contract_is_preserved(self):
+        body = io.BytesIO(b"synthetic response body must not remain open")
+        headers = Message()
+        headers["Content-Type"] = "text/plain"
+        error = HTTPError(
+            self.url, 503, "Service Unavailable", headers, body,
+        )
+
+        class RaisingOpener:
+            @staticmethod
+            def open(request, timeout):
+                raise error
+
+        with self.assertRaisesRegex(
+            canary.CanaryError,
+            r"^model endpoint returned HTTP 503$",
+        ) as raised:
+            canary.call_once(
+                self.url,
+                "gpt-oss-20b",
+                2,
+                opener=RaisingOpener(),
+            )
+
+        self.assertIs(raised.exception.__cause__, error)
+        self.assertEqual(error.code, 503)
+        self.assertTrue(body.closed)
+
     def test_success_never_logs_generated_content_or_claims_model_provenance(self):
         result = canary.call_once(self.url, "gpt-oss-20b", 4)
         self.assertTrue(result["success"])

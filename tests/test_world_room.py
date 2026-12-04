@@ -1,5 +1,5 @@
 import unittest
-from mojum.world_room import Room, initial_state, advance
+from mojum_compat.world_room import Room, initial_state, advance
 
 class RoomFixtureTests(unittest.TestCase):
     def setUp(self):

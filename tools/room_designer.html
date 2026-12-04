@@ -162,10 +162,9 @@
         <button id="copy" type="button">Копировать JSON</button>
         <span class="sub">Сохраните как <code>room.json</code></span>
       </div>
-      <p class="footnote">Этот JSON пока предназначен только для автономного редактирования и обмена
-        черновиками. В текущей ветке <code>main</code> ещё нет модуля
-        <code>mojum.room_input</code> и поддержки создания SQLite-журнала из такой комнаты.
-        Не пытайтесь передавать файл в Aquarium CLI до отдельной приёмки контракта ввода.</p>
+      <p class="footnote">Проверьте сохранённую комнату командой <code>python -m mojum_aquarium.room_spec room.json --format json</code>.
+        Для запуска используйте <code>mojum-aquarium --db habitat.sqlite --room-file room.json --ticks 3</code>.
+        При продолжении работы укажите тот же файл комнаты.</p>
     </section>
   </main>
   <script src="./room_designer_core.js"></script>

@@ -3,32 +3,42 @@ requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "mojum"
-version = "0.1.2"
-description = "Experimental CPU-first synthetic organism aquarium (not a complete digital organism)"
-readme = "README.md"
+name = "mojum-core"
+version = "2.0.0a0"
+description = "Mojum V2 Core and legacy compatibility adapter (cutover candidate)"
+readme = "README-core.md"
 requires-python = ">=3.11"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
 dependencies = []
 
+[project.urls]
+Documentation = "https://github.com/Garyu-tt/mojum/blob/integration/v2-cutover/README.md"
+"Build artifacts" = "https://github.com/Garyu-tt/mojum/actions?query=branch%3Aintegration%2Fv2-cutover"
+
 [project.scripts]
-mojum-aquarium = "mojum.aquarium:main"
-mojum-aquarium-wire = "mojum.aquarium_wire:main"
-mojum-motor-mobility = "mojum.motor_mobility:main"
-mojum-fixture = "mojum.__main__:main"
-mojum-host = "mojum.portable_host:cli"
-mojum-room-check = "mojum.room_spec:main"
-mojum-motor-play-v2 = "mojum.motor_play_v2_eval:main"
-mojum-merge-gate = "mojum.merge_gate:main"
+mojum-cloth-flex-spike = "mojum_compat.cloth_flex_spike:main"
+mojum-fixture = "mojum_compat.fixture_cli:main"
+mojum-gpu-artifact-check = "mojum_compat.gpu_legion_artifact_check:main"
+mojum-gpu-canary = "mojum_compat.gpu_legion_canary:main"
+mojum-gpu-placement = "mojum_compat.gpu_legion_plan:main"
+mojum-graph-audit = "mojum_compat.graph_audit_cli:main"
+mojum-local-capacity = "mojum_compat.cpu_legion_capacity:main"
+mojum-optional-integrations = "mojum_compat.optional_integrations:main"
+mojum-planar-kinematics = "mojum_compat.planar_kinematics_cli:main"
+mojum-noosphere-archive = "mojum_compat.segment_archive_cli:cli"
+mojum-noosphere-demo = "mojum_compat.noosphere_demo:main"
+mojum-sqlite-schema-fingerprint = "mojum_compat.sqlite_schema_fingerprint:main"
+mojum-vizdoom-offline = "mojum_compat.vizdoom_offline_navigation:main"
+mojum-vrm-projector-export = "mojum_compat.vrm_pose_projector_asset:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
-include-package-data = true
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["mojum*"]
+include = ["mojum_core", "mojum_compat", "mojum_compat.data"]
+namespaces = false
 
 [tool.setuptools.package-data]
-mojum = ["data/*.json", "data/*.html"]
+mojum_compat = ["data/first_loop.json", "data/optional_integrations.json", "data/vrm_pose_projector.mjs"]

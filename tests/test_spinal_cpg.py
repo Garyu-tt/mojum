@@ -1,7 +1,7 @@
 import dataclasses
 import unittest
 
-from mojum.spinal_cpg import (
+from mojum_compat.spinal_cpg import (
     BilateralCPG,
     CPGError,
     CPGProfile,

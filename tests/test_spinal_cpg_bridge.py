@@ -1,9 +1,9 @@
 import unittest
 from dataclasses import replace
 
-from mojum.motor_gate import MotorGate
-from mojum.spinal_cpg import BilateralCPG, CPGProfile, SensoryFeedback
-from mojum.spinal_cpg_bridge import (
+from mojum_compat.motor_gate import MotorGate
+from mojum_compat.spinal_cpg import BilateralCPG, CPGProfile, SensoryFeedback
+from mojum_compat.spinal_cpg_bridge import (
     CPGBridgeError,
     JointChannel,
     feedback_from_loads,

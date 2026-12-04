@@ -2,8 +2,8 @@ import hashlib
 import json
 import unittest
 
-from mojum.dataset_view import project_episodes
-from mojum.public_index_staging import stage_public_index
+from mojum_compat.dataset_view import project_episodes
+from mojum_compat.public_index_staging import stage_public_index
 
 
 def episode(eid, visibility, obs):

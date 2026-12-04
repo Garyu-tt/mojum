@@ -1,7 +1,7 @@
 """Hermetic regression tests for archive member path admission."""
 import unittest
 
-from mojum.archive_path_admission import (
+from mojum_compat.archive_path_admission import (
     ArchivePathError,
     admit_member_paths,
     validate_member_path,

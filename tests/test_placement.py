@@ -2,7 +2,7 @@
 import unittest
 import random
 
-from mojum.placement import (
+from mojum_compat.placement import (
     Assignment, NodeBudget, PlacementError, PlacementPlan, StatelessJob, plan,
 )
 

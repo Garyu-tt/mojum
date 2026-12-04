@@ -9,8 +9,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from mojum.noosphere import NoosphereError
-from mojum.segmented_noosphere import SegmentedNoosphere, MAX_BATCH
+from mojum_compat.noosphere import NoosphereError
+from mojum_compat.segmented_noosphere import SegmentedNoosphere, MAX_BATCH
 from test_segmented_noosphere import OWNER, ZERO, record
 
 

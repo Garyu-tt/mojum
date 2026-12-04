@@ -5,11 +5,11 @@ import json
 import unittest
 from pathlib import Path
 
-from mojum.graph import GraphError, SCHEMA as V1_SCHEMA, validate
-from mojum.graph_v2 import V2_SCHEMA, upgrade_v1, validate_v2
-from mojum.sim import Simulation, digest
+from mojum_core.graph import GraphError, SCHEMA as V1_SCHEMA, validate
+from mojum_compat.graph_v2 import V2_SCHEMA, upgrade_v1, validate_v2
+from mojum_compat.legacy_sim import LegacySimulation as Simulation, PORTS, digest
 
-FIXTURE = json.loads((Path(__file__).resolve().parent.parent / "examples" / "first_loop.json").read_text(encoding="utf-8"))
+FIXTURE = json.loads((Path(__file__).resolve().parent.parent / "plugins" / "aquarium" / "src" / "mojum_aquarium" / "data" / "first_loop.json").read_text(encoding="utf-8"))
 
 
 class GraphV2Tests(unittest.TestCase):
@@ -57,7 +57,7 @@ class GraphV2Tests(unittest.TestCase):
         with self.assertRaises(GraphError):
             validate_v2(FIXTURE)
         with self.assertRaises(GraphError):
-            validate(upgrade_v1(FIXTURE))
+            validate(upgrade_v1(FIXTURE), ports=PORTS)
 
     def test_explicit_low_to_high_flow_allowed(self):
         audited = upgrade_v1(FIXTURE, labels={"genome": "PUBLIC", "heart": "PRIVATE"})

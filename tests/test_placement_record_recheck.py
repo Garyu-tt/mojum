@@ -5,10 +5,10 @@ stdlib only, synthetic/offline; no node enrollment, resource allocation or execu
 import unittest
 from unittest.mock import patch
 
-from mojum.placement import (
+from mojum_compat.placement import (
     Assignment, NodeBudget, PlacementError, PlacementPlan, StatelessJob, plan,
 )
-from mojum.placement_verify import verify_placement
+from mojum_compat.placement_verify import verify_placement
 
 
 class _SubclassedString(str):
@@ -52,7 +52,7 @@ class PlacementAdmissionRecheckTests(unittest.TestCase):
                 with self.subTest(count=count, record=record_type.__name__):
                     # Cardinality is available in constant time. The type
                     # scan must not run at all after this budget is exceeded.
-                    with patch("mojum.placement.any", create=True,
+                    with patch("mojum_compat.placement.any", create=True,
                                side_effect=AssertionError("capability scan entered")):
                         with self.assertRaises(PlacementError):
                             record_type("record-1", 1, 16, capabilities)

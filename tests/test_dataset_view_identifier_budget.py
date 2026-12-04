@@ -6,7 +6,7 @@ import hashlib
 import json
 import unittest
 
-from mojum.dataset_view import SCHEMA, project_episodes
+from mojum_compat.dataset_view import SCHEMA, project_episodes
 
 
 def event(**updates):

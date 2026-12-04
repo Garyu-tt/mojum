@@ -10,12 +10,12 @@ import json
 import unittest
 from pathlib import Path
 
-from mojum.graph import GraphError, SCHEMA as V1_SCHEMA, validate as validate_v1
-from mojum.graph_v2 import V2_SCHEMA, downgrade_v2, upgrade_v1, validate_v2
-from mojum.sim import Simulation, digest
+from mojum_core.graph import GraphError, SCHEMA as V1_SCHEMA, validate as validate_v1
+from mojum_compat.graph_v2 import V2_SCHEMA, downgrade_v2, upgrade_v1, validate_v2
+from mojum_compat.legacy_sim import LegacySimulation as Simulation, PORTS, digest
 
 ROOT = Path(__file__).resolve().parents[1]
-FIXTURE = json.loads((ROOT / "examples" / "first_loop.json").read_text(encoding="utf-8"))
+FIXTURE = json.loads((ROOT / "plugins" / "aquarium" / "src" / "mojum_aquarium" / "data" / "first_loop.json").read_text(encoding="utf-8"))
 
 
 class GraphV2DowngradeTests(unittest.TestCase):
@@ -23,8 +23,8 @@ class GraphV2DowngradeTests(unittest.TestCase):
         upgraded = upgrade_v1(FIXTURE)
         self.assertEqual(downgrade_v2(upgraded), FIXTURE)
         self.assertEqual(digest(downgrade_v2(upgraded)), digest(FIXTURE))
-        self.assertEqual(validate_v1(downgrade_v2(upgraded))[2],
-                         validate_v1(FIXTURE)[2])
+        self.assertEqual(validate_v1(downgrade_v2(upgraded), ports=PORTS)[2],
+                         validate_v1(FIXTURE, ports=PORTS)[2])
 
     def test_downgrade_is_deterministic_and_does_not_mutate_inputs(self):
         upgraded = upgrade_v1(FIXTURE)

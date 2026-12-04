@@ -1,5 +1,5 @@
 import unittest
-from mojum.mesh_contract import Offer, PROTOCOL, negotiate
+from mojum_compat.mesh_contract import Offer, PROTOCOL, negotiate
 
 
 class MeshContractTests(unittest.TestCase):
@@ -74,10 +74,9 @@ class MeshContractTests(unittest.TestCase):
                 negotiate(self.a, remote, authenticated=authenticated, enrolled=enrolled)
 
     def test_no_runtime_enrollment_in_contract(self):
-        import mojum.mesh_contract as contract
+        import mojum_compat.mesh_contract as contract
         for name in ("enroll", "discover", "authorize", "grant_capability", "connect"):
             self.assertFalse(hasattr(contract, name))
 
 if __name__ == "__main__":
     unittest.main()
-

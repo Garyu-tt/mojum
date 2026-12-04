@@ -10,12 +10,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-# The 3.13 leak audit discovers tests with tests/ as sys.path[0].
 REPO_ROOT = Path(__file__).resolve().parents[1]
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
 
-from tools import gpu_legion_plan as gpu
+from mojum_compat import gpu_legion_plan as gpu
 
 
 def p106_inventory(count=7):
@@ -158,7 +155,8 @@ class GpuLegionPlanTests(unittest.TestCase):
             os.mkfifo(fifo)
             script = (
                 "import sys\n"
-                "from tools import gpu_legion_plan as gpu\n"
+                "sys.path.insert(0, sys.argv[2])\n"
+                "from mojum_compat import gpu_legion_plan as gpu\n"
                 "try:\n"
                 "    gpu.load_inventory(sys.argv[1])\n"
                 "except gpu.InventoryError as exc:\n"
@@ -168,7 +166,8 @@ class GpuLegionPlanTests(unittest.TestCase):
                 "raise SystemExit('FIFO unexpectedly accepted')\n"
             )
             completed = subprocess.run(
-                [sys.executable, "-c", script, str(fifo)],
+                [sys.executable, "-I", "-c", script, str(fifo),
+                 str(Path(gpu.__file__).resolve().parents[1])],
                 cwd=REPO_ROOT, capture_output=True, text=True,
                 timeout=5, check=False,
             )

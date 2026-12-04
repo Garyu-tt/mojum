@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mojum-aquarium"
+version = "2.0.0a0"
+description = "Offline Aquarium habitat using Mojum Core and GENESIS"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "GPL-3.0-or-later"
+dependencies = ["mojum-core==2.0.0a0", "mojum-genesis-ledger==0.1.0"]
+
+[project.urls]
+Documentation = "https://github.com/Garyu-tt/mojum/blob/integration/v2-cutover/README.md#run-the-v2-aquarium-habitat"
+"Build artifacts" = "https://github.com/Garyu-tt/mojum/actions?query=branch%3Aintegration%2Fv2-cutover"
+
+[project.scripts]
+mojum-infant-play = "mojum_aquarium.infant_play:main"
+mojum-aquarium = "mojum_aquarium.aquarium:main"
+mojum-aquarium-backup = "mojum_aquarium.aquarium_cold_copy:main"
+mojum-aquarium-mobility = "mojum_aquarium.motor_mobility:main"
+mojum-aquarium-inspect = "mojum_aquarium.aquarium_wire:main"
+mojum-aquarium-wire = "mojum_aquarium.aquarium_wire:main"
+mojum-motor-mobility = "mojum_aquarium.motor_mobility:main"
+mojum-motor-play-v2 = "mojum_aquarium.motor_play_v2_eval:main"
+mojum-aquarium-trace-export = "mojum_aquarium.aquarium_trace_export:main"
+mojum-aquarium-viewer = "mojum_aquarium.trace_viewer:main"
+mojum-host = "mojum_aquarium.portable_host:cli"
+mojum-room-check = "mojum_aquarium.room_spec:main"
+mojum-room-designer = "mojum_aquarium.room_designer:main"
+mojum-school = "mojum_aquarium.school:main"
+mojum-school-verify = "mojum_aquarium.school_verify:main"
+mojum-rigid-cloth-benchmark = "mojum_aquarium.rigid_cloth_benchmark:main"
+
+[tool.setuptools.package-data]
+mojum_aquarium = ["data/*.json", "data/aquarium_trace_viewer.html", "data/room_designer.html", "data/vrm_pose_projector.mjs", "data/sensory_observer.html", "data/infant_observer.html"]

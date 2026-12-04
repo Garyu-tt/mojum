@@ -7,7 +7,7 @@ import copy
 import unittest
 from unittest.mock import patch
 
-from mojum.checkpoint_bundle import MAX_COMPONENT_BYTES, pack, unpack
+from mojum_compat.checkpoint_bundle import MAX_COMPONENT_BYTES, pack, unpack
 
 
 class EncodedSizePreflightTests(unittest.TestCase):
@@ -19,7 +19,7 @@ class EncodedSizePreflightTests(unittest.TestCase):
         oversized = 4 * ((MAX_COMPONENT_BYTES + 2) // 3) + 4
         malicious = copy.deepcopy(self.bundle)
         malicious["payloads"]["genome"] = "A" * oversized
-        with patch("mojum.checkpoint_bundle.base64.b64decode",
+        with patch("mojum_compat.checkpoint_bundle.base64.b64decode",
                    side_effect=AssertionError("decoder must not be called")) as decoder:
             with self.assertRaisesRegex(ValueError, "oversized base64 component"):
                 unpack(malicious)

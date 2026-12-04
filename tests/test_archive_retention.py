@@ -1,7 +1,7 @@
 import copy
 import unittest
 
-from mojum.archive_retention import (
+from mojum_compat.archive_retention import (
     RetentionError,
     plan_retention,
 )

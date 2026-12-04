@@ -1,7 +1,7 @@
 import copy
 import unittest
 
-from mojum.spinal_sensory_map import (
+from mojum_compat.spinal_sensory_map import (
     CONTACT_SCHEMA,
     MAP_SCHEMA,
     MAX_CANONICAL_BYTES,

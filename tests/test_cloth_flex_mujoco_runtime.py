@@ -7,20 +7,10 @@ No remote assets, GUI, user devices or PRIVATE journals are accessed.
 import importlib.util
 import math
 import os
-from pathlib import Path
 import unittest
+import xml.etree.ElementTree as ET
 
-
-_SCRIPT = Path(__file__).resolve().parents[1] / "tools" / "cloth_flex_spike.py"
-
-
-def load_spike():
-    spec = importlib.util.spec_from_file_location("mojum_cloth_spike_runtime_test", _SCRIPT)
-    if spec is None or spec.loader is None:
-        raise AssertionError("cloth-spike source unavailable")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+from mojum_compat import cloth_flex_spike
 
 
 class ActualMuJoCoClothTests(unittest.TestCase):
@@ -32,7 +22,7 @@ class ActualMuJoCoClothTests(unittest.TestCase):
             raise unittest.SkipTest("MuJoCo optional in stdlib-only suite")
         import mujoco
         cls.mujoco = mujoco
-        cls.spike = load_spike()
+        cls.spike = cloth_flex_spike
 
     def test_mjcf_compiles_with_real_flex_and_articulated_anchor(self):
         model = self.mujoco.MjModel.from_xml_string(self.spike.make_mjcf())
@@ -70,6 +60,12 @@ class ActualMuJoCoClothTests(unittest.TestCase):
         self.assertLessEqual(abs(x), 0.0601, "anchor joint must remain bounded")
         self.assertGreater(edge_x - start_x, 0.001,
                            "the pinned flex vertex must follow its anchor")
+
+    def test_report_uses_the_compiled_model_timestep(self):
+        scene = ET.fromstring(self.spike.make_mjcf())
+        scene.find("option").set("timestep", "0.001")
+        report = self.spike.benchmark(ET.tostring(scene, encoding="unicode"), steps=4, warmup=2)
+        self.assertEqual(report["dt_seconds"], 0.001)
 
     def test_short_headless_step_and_report_are_finite(self):
         for passive in (True, False):

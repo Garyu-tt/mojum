@@ -8,7 +8,7 @@ import tempfile
 import unittest
 import warnings
 
-from mojum.sqlite_schema_fingerprint import SchemaAuditError, fingerprint
+from mojum_compat.sqlite_schema_fingerprint import SchemaAuditError, fingerprint
 
 
 class FingerprintTests(unittest.TestCase):

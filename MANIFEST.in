@@ -1,0 +1,3 @@
+# The checkout suite requires files from the full integration repository.
+prune tests
+include README.md README-core.md

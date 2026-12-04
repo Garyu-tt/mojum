@@ -1,6 +1,6 @@
 # Replica-capped exact GPU placement
 
-The read-only `tools/gpu_legion_plan.py` planner optimizes the actual requested
+The read-only `mojum_compat.gpu_legion_plan` planner optimizes the actual requested
 plan for up to 12 supported GPUs. Its objective is, in order:
 
 1. Maximize disjoint model replicas up to `--max-replicas`.

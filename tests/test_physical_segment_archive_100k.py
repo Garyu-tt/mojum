@@ -7,9 +7,9 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from mojum.segmented_noosphere import SegmentedNoosphere, MAX_BATCH
-from mojum.segment_archive import export_sealed_segments
-from mojum.segment_archive_verify import (
+from mojum_compat.segmented_noosphere import SegmentedNoosphere, MAX_BATCH
+from mojum_compat.segment_archive import export_sealed_segments
+from mojum_compat.segment_archive_verify import (
     restore_into_new_sqlite, verify_sealed_archive,
 )
 from test_segmented_noosphere import OWNER, ZERO, record

@@ -1,0 +1,28 @@
+{
+  "schema": "mojum.genesis.ledger/1",
+  "seed": {
+    "schema": "mojum.genesis.genotype/1",
+    "genome_id": "dante-fixture-001",
+    "revision": "fixture-r1",
+    "inherited": {
+      "heartbeat_bpm": 60,
+      "body_scale_milli": 1000,
+      "sensory_gain_milli": 1000
+    }
+  },
+  "events": [
+    {
+      "schema": "mojum.genesis.acquisition/1",
+      "event_id": "slowdown",
+      "genome_id": "dante-fixture-001",
+      "gene": "heartbeat_bpm",
+      "delta": -12,
+      "valid_from_tick": 2,
+      "observed_at_ns": 0,
+      "recorded_at_ns": 0,
+      "source": "test",
+      "evidence": "migration fixture"
+    }
+  ],
+  "revision": "0734e12f728ae515ae4dc4311f260c9cb4ddc40d29b2e20fabb5228ed8931f00"
+}

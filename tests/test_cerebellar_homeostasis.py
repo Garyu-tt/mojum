@@ -3,8 +3,8 @@ from dataclasses import FrozenInstanceError, replace
 import json
 import unittest
 
-from mojum import autonomic_homeostasis as ah
-from mojum import cerebellar_coordination as cc
+from mojum_compat import autonomic_homeostasis as ah
+from mojum_compat import cerebellar_coordination as cc
 
 
 REVISION = 7

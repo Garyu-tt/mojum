@@ -4,7 +4,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from mojum import dataset_view
+from mojum_compat import dataset_view
 
 
 def event(**changes):

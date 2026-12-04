@@ -9,8 +9,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from mojum.graph import GraphError
-from mojum.graph_audit_cli import _read_json
+from mojum_core.graph import GraphError
+from mojum_compat.graph_audit_cli import _read_json
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,21 +22,20 @@ class GraphAuditDescriptorTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
         self.source = self.root / "graph.json"
-        self.source.write_bytes((ROOT / "examples" / "first_loop.json").read_bytes())
+        self.source.write_bytes((ROOT / "plugins" / "aquarium" / "src" / "mojum_aquarium" / "data" / "first_loop.json").read_bytes())
         self.target = self.root / "output.json"
 
     def cli(self, *arguments):
         environment = dict(os.environ)
-        environment["PYTHONPATH"] = str(ROOT / "src") + (
-            os.pathsep + environment["PYTHONPATH"]
-            if environment.get("PYTHONPATH") else ""
-        )
-        # Keep a hang regression in a subprocess: kill it after the deadline
-        # instead of wedging the entire repository's test runner.
+        if sys.flags.isolated:
+            command = [sys.executable, "-I", "-m", "mojum_compat.graph_audit_cli"]
+        else:
+            environment["PYTHONPATH"] = str(ROOT / "src")
+            command = [sys.executable, "-m", "mojum_compat.graph_audit_cli"]
+        # Keep a hang regression in a subprocess so CI has a deadline.
         return subprocess.run(
-            [sys.executable, "-m", "mojum.graph_audit_cli", *arguments],
-            cwd=ROOT, env=environment, text=True, capture_output=True,
-            check=False, timeout=5,
+            [*command, *arguments], cwd=self.root, env=environment,
+            text=True, capture_output=True, check=False, timeout=5,
         )
 
     def assert_rejected_without_output(self, result):
@@ -104,7 +103,7 @@ class GraphAuditDescriptorTests(unittest.TestCase):
             descriptors.append(descriptor)
             return descriptor
 
-        with patch("mojum.graph_audit_cli.os.open", side_effect=record_open):
+        with patch("mojum_compat.graph_audit_cli.os.open", side_effect=record_open):
             with self.assertRaisesRegex(GraphError, "must be a regular file"):
                 _read_json(Path(os.devnull), 100)
         self.assertEqual(len(descriptors), 1)
@@ -120,8 +119,8 @@ class GraphAuditDescriptorTests(unittest.TestCase):
             descriptors.append(descriptor)
             return descriptor
 
-        with patch("mojum.graph_audit_cli.os.open", side_effect=record_open), \
-             patch("mojum.graph_audit_cli.os.fdopen", side_effect=OSError("unavailable")):
+        with patch("mojum_compat.graph_audit_cli.os.open", side_effect=record_open), \
+             patch("mojum_compat.graph_audit_cli.os.fdopen", side_effect=OSError("unavailable")):
             with self.assertRaises(OSError):
                 _read_json(self.source, 100)
         self.assertEqual(len(descriptors), 1)
@@ -130,8 +129,8 @@ class GraphAuditDescriptorTests(unittest.TestCase):
 
     @unittest.skipUnless(os.name == "posix", "POSIX nonblocking admission")
     def test_missing_nonblock_fails_before_open(self):
-        with patch("mojum.graph_audit_cli.os.O_NONBLOCK", 0), \
-             patch("mojum.graph_audit_cli.os.open") as mocked_open:
+        with patch("mojum_compat.graph_audit_cli.os.O_NONBLOCK", 0), \
+             patch("mojum_compat.graph_audit_cli.os.open") as mocked_open:
             with self.assertRaisesRegex(GraphError, "without O_NONBLOCK"):
                 _read_json(self.source, 100)
             mocked_open.assert_not_called()

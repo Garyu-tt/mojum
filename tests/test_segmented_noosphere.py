@@ -13,8 +13,8 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
-from mojum.noosphere import EVENT_SCHEMA, LocalNoosphere, NoosphereError
-from mojum.segmented_noosphere import (
+from mojum_compat.noosphere import EVENT_SCHEMA, LocalNoosphere, NoosphereError
+from mojum_compat.segmented_noosphere import (
     SegmentedNoosphere, STORE_SCHEMA, SEGMENT_SCHEMA,
     MAX_BATCH, MAX_JOURNAL_EVENTS,
 )
@@ -72,7 +72,7 @@ class AtomicSegmentQA(unittest.TestCase):
                 seen.append(True)
             return original_connect(database, *args, **kwargs)
 
-        with patch("mojum.segmented_noosphere.sqlite3.connect",
+        with patch("mojum_compat.segmented_noosphere.sqlite3.connect",
                    side_effect=check_mode_before_connect):
             with self.open() as store:
                 self.assertEqual(store.head(), ZERO)
@@ -111,7 +111,7 @@ class AtomicSegmentQA(unittest.TestCase):
             self.assertTrue(source.endswith("?mode=ro"))
             return real_connect(source, *args, **kwargs)
 
-        with patch("mojum.segmented_noosphere.sqlite3.connect",
+        with patch("mojum_compat.segmented_noosphere.sqlite3.connect",
                    side_effect=readonly_connect) as connect:
             with SegmentedNoosphere(self.db, OWNER, segment_size=64, read_only=True) as source:
                 self.assertEqual(source.verify_chain(external_expected_head=head)["count"], 1)
@@ -394,7 +394,7 @@ class AtomicSegmentQA(unittest.TestCase):
         with closing(real_connect(empty_db)) as empty:
             empty.execute("CREATE TABLE irrelevant_fixture(value INTEGER)")
 
-        with patch("mojum.segmented_noosphere.sqlite3.connect",
+        with patch("mojum_compat.segmented_noosphere.sqlite3.connect",
                    side_effect=observed_connect):
             # Successful existing-db reopen makes two connections: readonly
             # manifest probe and normal writer. Both must close deterministically.
@@ -443,7 +443,7 @@ class AtomicSegmentQA(unittest.TestCase):
                 self.db.unlink()
             return actual_connect(database, *args, **kwargs)
 
-        with patch("mojum.segmented_noosphere.sqlite3.connect",
+        with patch("mojum_compat.segmented_noosphere.sqlite3.connect",
                    side_effect=remove_after_precreate):
             with self.assertRaises(sqlite3.OperationalError):
                 self.open()
@@ -461,7 +461,7 @@ class AtomicSegmentQA(unittest.TestCase):
                 self.db.unlink()
             return actual_connect(database, *args, **kwargs)
 
-        with patch("mojum.segmented_noosphere.sqlite3.connect",
+        with patch("mojum_compat.segmented_noosphere.sqlite3.connect",
                    side_effect=remove_between_probe_and_writer):
             with self.assertRaises(sqlite3.OperationalError):
                 self.open()

@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from mojum.noosphere import LocalNoosphere, NoosphereError
+from mojum_compat.noosphere import LocalNoosphere, NoosphereError
 
 
 class FailedNoosphereInitClosesConnectionTests(unittest.TestCase):
@@ -32,7 +32,7 @@ class FailedNoosphereInitClosesConnectionTests(unittest.TestCase):
             opened.append(connection)
             return connection
 
-        with patch("mojum.noosphere.sqlite3.connect", side_effect=tracked_connect):
+        with patch("mojum_compat.noosphere.sqlite3.connect", side_effect=tracked_connect):
             if setup_error is None:
                 with self.assertRaises(error_type) as caught:
                     LocalNoosphere(self.db, agent_id)

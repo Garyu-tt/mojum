@@ -1,0 +1,255 @@
+v1_path	match_kind	candidate_path	candidate_revision	scope_rationale
+tests/test_agent_heartbeat.py	intentionally-retired	-	-	Cezar external developer-agent heartbeat (#717) retired by #1804 and #1811
+tests/test_agent_key_lifecycle.py	intentionally-retired	-	-	Cezar external developer-agent key lifecycle (#1303) retired by #1804 and #1811
+tests/test_aquarium.py	same-basename	plugins/aquarium/tests/test_aquarium.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_aquarium_acquisition_tick_types.py	same-basename	plugins/aquarium/tests/test_aquarium_acquisition_tick_types.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_aquarium_backup_snapshot.py	same-basename	plugins/aquarium/tests/test_aquarium_backup_snapshot.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_aquarium_cell_policy_v3.py	same-basename	plugins/aquarium/tests/test_aquarium_cell_policy_v3.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_aquarium_cli_budget.py	same-basename	plugins/aquarium/tests/test_aquarium_cli_budget.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_aquarium_cli_preflight.py	same-basename	plugins/aquarium/tests/test_aquarium_cli_preflight.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_aquarium_cli_sensory_scene.py	same-basename	plugins/aquarium/tests/test_aquarium_cli_sensory_scene.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_aquarium_cold_copy.py	same-basename	plugins/aquarium/tests/test_aquarium_cold_copy.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_aquarium_development_cli.py	same-basename	plugins/aquarium/tests/test_aquarium_development_cli.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_aquarium_developmental.py	same-basename	plugins/aquarium/tests/test_aquarium_developmental.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_aquarium_developmental_cli_acceptance.py	same-basename	plugins/aquarium/tests/test_aquarium_developmental_cli_acceptance.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_aquarium_epoch_v4.py	same-basename	plugins/aquarium/tests/test_aquarium_epoch_v4.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_aquarium_expected_head.py	same-basename	plugins/aquarium/tests/test_aquarium_expected_head.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_aquarium_genesis_cli.py	same-basename	plugins/aquarium/tests/test_aquarium_genesis_cli.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_aquarium_graph_execution_admission.py	same-basename	plugins/aquarium/tests/test_aquarium_graph_execution_admission.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_aquarium_identity_cli.py	same-basename	plugins/aquarium/tests/test_aquarium_identity_cli.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_aquarium_neural.py	same-basename	plugins/aquarium/tests/test_aquarium_neural.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_aquarium_range_guided.py	same-basename	plugins/aquarium/tests/test_aquarium_range_guided.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_aquarium_start_validation.py	same-basename	plugins/aquarium/tests/test_aquarium_start_validation.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_aquarium_toy_contact.py	same-basename	plugins/aquarium/tests/test_aquarium_toy_contact.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_aquarium_trace_export.py	same-basename	plugins/aquarium/tests/test_aquarium_trace_export.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_aquarium_v3_escape_legacy_replay.py	same-basename	plugins/aquarium/tests/test_aquarium_v3_escape_legacy_replay.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_aquarium_v3_escape_mode.py	same-basename	plugins/aquarium/tests/test_aquarium_v3_escape_mode.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_aquarium_wire.py	same-basename	plugins/aquarium/tests/test_aquarium_wire.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_aquarium_wire_epoch_dt_qa.py	same-basename	plugins/aquarium/tests/test_aquarium_wire_epoch_dt_qa.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_aquarium_wire_v3_escape.py	same-basename	plugins/aquarium/tests/test_aquarium_wire_v3_escape.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_aquarium_wire_v4_cap.py	same-basename	plugins/aquarium/tests/test_aquarium_wire_v4_cap.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_archive_encryption_profile.py	same-basename	tests/test_archive_encryption_profile.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_archive_path_admission.py	same-basename	tests/test_archive_path_admission.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_archive_retention.py	same-basename	tests/test_archive_retention.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_audio_energy.py	same-basename	plugins/aquarium/tests/test_audio_energy.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_body_genetics.py	same-basename	plugins/aquarium/tests/test_body_genetics.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_body_observation_liveness.py	same-basename	plugins/aquarium/tests/test_body_observation_liveness.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_body_utf8_contract.py	same-basename	plugins/aquarium/tests/test_body_utf8_contract.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_cell_policy_v3_escape.py	same-basename	plugins/aquarium/tests/test_cell_policy_v3_escape.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_cell_policy_v3_escape_causal_tail.py	same-basename	plugins/aquarium/tests/test_cell_policy_v3_escape_causal_tail.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_cerebellar_homeostasis.py	same-basename	tests/test_cerebellar_homeostasis.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_character_assets.py	same-basename	plugins/aquarium/tests/test_character_assets.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_checkpoint_bundle.py	same-basename	tests/test_checkpoint_bundle.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_checkpoint_bundle_identity_predecode.py	same-basename	tests/test_checkpoint_bundle_identity_predecode.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_checkpoint_bundle_nested_wire.py	same-basename	tests/test_checkpoint_bundle_nested_wire.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_checkpoint_bundle_preflight.py	same-basename	tests/test_checkpoint_bundle_preflight.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_checkpoint_identity_r02.py	same-basename	tests/test_checkpoint_identity_r02.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_checkpoint_manifest.py	same-basename	tests/test_checkpoint_manifest.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_cli_batch_budget.py	accepted-rename	plugins/aquarium/tests/test_aquarium_cli_budget.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_cli_replay_smoke_peer3.py	accepted-rename	plugins/aquarium/tests/test_aquarium_cli_replay_smoke_peer3.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_cli_sensory_scene.py	accepted-rename	plugins/aquarium/tests/test_aquarium_sensory_export_roundtrip.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_cloth_contact_telemetry.py	same-basename	plugins/aquarium/tests/test_cloth_contact_telemetry.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_cloth_damage.py	same-basename	plugins/aquarium/tests/test_cloth_damage.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_cloth_flex_mujoco317_current_main.py	no-listed-match	-	-	-
+tests/test_cloth_flex_mujoco_runtime.py	no-listed-match	-	-	-
+tests/test_cloth_flex_spike.py	no-listed-match	-	-	-
+tests/test_cloth_schedule.py	same-basename	plugins/aquarium/tests/test_cloth_schedule.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_cloth_self_intersection.py	same-basename	plugins/aquarium/tests/test_cloth_self_intersection.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_cloth_snapshot.py	same-basename	plugins/aquarium/tests/test_cloth_snapshot.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_cold_copy_verify_no_mutation.py	same-basename	plugins/aquarium/tests/test_cold_copy_verify_no_mutation.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_contact_associations_v2.py	same-basename	plugins/aquarium/tests/test_contact_associations_v2.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_controller_raw_wire.py	no-listed-match	-	-	-
+tests/test_cpu_legion.py	no-listed-match	-	-	-
+tests/test_cpu_legion_capacity.py	same-basename	tests/test_cpu_legion_capacity.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_cpu_legion_multihost_capacity.py	intentionally-retired	-	-	Spartan #478 multihost development-agent capacity retired by #1804
+tests/test_dataset_view.py	same-basename	tests/test_dataset_view.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_dataset_view_identifier_budget.py	same-basename	tests/test_dataset_view_identifier_budget.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_dataset_view_utf8_budget.py	same-basename	tests/test_dataset_view_utf8_budget.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_development.py	same-basename	plugins/aquarium/tests/test_development.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_development_cas_integration.py	accepted-rename	plugins/aquarium/tests/test_aquarium_development_cas_integration.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_development_clock.py	same-basename	plugins/aquarium/tests/test_development_clock.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_development_committed_head.py	accepted-rename	plugins/aquarium/tests/test_aquarium_development_committed_head.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_development_journal.py	accepted-rename	plugins/aquarium/tests/test_aquarium_development_journal.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_developmental_brain.py	same-basename	plugins/aquarium/tests/test_developmental_brain.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_developmental_escape.py	same-basename	plugins/aquarium/tests/test_developmental_escape.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_epoch_capacity_witness.py	same-basename	tests/test_epoch_capacity_witness.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_epoch_sense.py	same-basename	tests/test_epoch_sense.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_external_agent_ingress_limit.py	intentionally-retired	-	-	Cezar external developer-agent ingress bounds (#1240) retired by #1804 and #1811
+tests/test_fencing.py	same-basename	tests/test_fencing.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_fixture_cli_runtime.py	same-basename	tests/test_fixture_cli_runtime.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_frozen_heldout_sensory.py	same-basename	plugins/aquarium/tests/test_frozen_heldout_sensory.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_genesis.py	provider-same-basename	tests/test_genesis.py	5d8848103f3e3f11ea6735afb70209b4bce83212	-
+tests/test_genesis_canonical_json.py	provider-same-basename	tests/test_genesis_canonical_json.py	5d8848103f3e3f11ea6735afb70209b4bce83212	-
+tests/test_genesis_prefix_sweep.py	same-basename	plugins/aquarium/tests/test_genesis_prefix_sweep.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_genesis_timeline.py	same-basename	plugins/aquarium/tests/test_genesis_timeline.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_goal_free_affordance.py	same-basename	plugins/aquarium/tests/test_goal_free_affordance.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_gpu_legion_artifact_check.py	same-basename	tests/test_gpu_legion_artifact_check.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_gpu_legion_canary.py	same-basename	tests/test_gpu_legion_canary.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_gpu_legion_capped_placement.py	same-basename	tests/test_gpu_legion_capped_placement.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_gpu_legion_fanout.py	intentionally-retired	-	-	Spartan-specific GPU development-agent fanout retired by #1804
+tests/test_gpu_legion_plan.py	same-basename	tests/test_gpu_legion_plan.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_graph_audit_cli.py	same-basename	tests/test_graph_audit_cli.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_graph_audit_cli_fd_safety.py	same-basename	tests/test_graph_audit_cli_fd_safety.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_graph_byte_limit.py	same-basename	plugins/aquarium/tests/test_graph_byte_limit.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_graph_cli_json.py	same-basename	plugins/aquarium/tests/test_graph_cli_json.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_graph_editor_nested.py	same-basename	tests/test_graph_editor_nested.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_graph_file_safety.py	same-basename	plugins/aquarium/tests/test_graph_file_safety.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_graph_json_depth.py	same-basename	plugins/aquarium/tests/test_graph_json_depth.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_graph_malformed_endpoints.py	same-basename	plugins/aquarium/tests/test_graph_malformed_endpoints.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_graph_malformed_node_kinds.py	same-basename	plugins/aquarium/tests/test_graph_malformed_node_kinds.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_graph_native_admission.py	same-basename	plugins/aquarium/tests/test_graph_native_admission.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_graph_v1_lossless_json.py	same-basename	plugins/aquarium/tests/test_graph_v1_lossless_json.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_graph_v1_root_metadata.py	same-basename	plugins/aquarium/tests/test_graph_v1_root_metadata.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_graph_v1_strict_wire.py	same-basename	plugins/aquarium/tests/test_graph_v1_strict_wire.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_graph_v2.py	same-basename	tests/test_graph_v2.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_graph_v2_downgrade.py	same-basename	tests/test_graph_v2_downgrade.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_independent_review_gate.py	intentionally-retired	-	-	Local development-agent QA/PR evidence tooling retired by #1804
+tests/test_infant_existing_journal.py	accepted-rename	plugins/aquarium/tests/test_infant_play_existing_journal.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_infant_play.py	same-basename	plugins/aquarium/tests/test_infant_play.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_infant_play_cell_bounds.py	same-basename	plugins/aquarium/tests/test_infant_play_cell_bounds.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_infant_play_consistency.py	same-basename	plugins/aquarium/tests/test_infant_play_consistency.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_installable_package.py	same-basename	plugins/aquarium/tests/test_installable_package.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_installed_aquarium_workflow.py	same-basename	plugins/aquarium/tests/test_installed_aquarium_workflow.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_joint_continuity.py	same-basename	plugins/aquarium/tests/test_joint_continuity.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_joint_limits.py	same-basename	plugins/aquarium/tests/test_joint_limits.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_legion_http_response_cleanup.py	no-listed-match	-	-	-
+tests/test_lifecycle.py	same-basename	plugins/aquarium/tests/test_lifecycle.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_lifecycle_event_ledger.py	same-basename	plugins/aquarium/tests/test_lifecycle_event_ledger.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_lifecycle_event_ledger_adversarial_qa.py	same-basename	plugins/aquarium/tests/test_lifecycle_event_ledger_adversarial_qa.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_lifecycle_event_ledger_compat.py	same-basename	plugins/aquarium/tests/test_lifecycle_event_ledger_compat.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_lifecycle_event_ledger_independent_qa.py	same-basename	plugins/aquarium/tests/test_lifecycle_event_ledger_independent_qa.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_merge_gate.py	intentionally-retired	-	-	Local development-agent merge evaluator retired by #1804
+tests/test_merge_gate_aliases.py	intentionally-retired	-	-	Local development-agent merge evaluator retired by #1804
+tests/test_merge_gate_hybrid_state.py	intentionally-retired	-	-	Local development-agent merge evaluator retired by #1804
+tests/test_merge_gate_snapshot_input.py	intentionally-retired	-	-	Local development-agent merge evaluator retired by #1804
+tests/test_mesh_contract.py	same-basename	tests/test_mesh_contract.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_mojum.py	same-basename	tests/test_mojum.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_motor_gate.py	same-basename	tests/test_motor_gate.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_motor_mobility.py	same-basename	plugins/aquarium/tests/test_motor_mobility.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_motor_play_v2.py	same-basename	plugins/aquarium/tests/test_motor_play_v2.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_nats_delivery_contract.py	same-basename	tests/test_nats_delivery_contract.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_neural.py	same-basename	tests/test_neural.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_neural_proposal.py	same-basename	tests/test_neural_proposal.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_neural_snapshot_causality.py	same-basename	tests/test_neural_snapshot_causality.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_noosphere.py	same-basename	tests/test_noosphere.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_noosphere_duplicate_keys.py	same-basename	tests/test_noosphere_duplicate_keys.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_noosphere_init_close.py	same-basename	tests/test_noosphere_init_close.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_noosphere_json_depth.py	same-basename	tests/test_noosphere_json_depth.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_noosphere_key_lifecycle.py	same-basename	tests/test_noosphere_key_lifecycle.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_noosphere_owner_preflight.py	same-basename	tests/test_noosphere_owner_preflight.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_noosphere_path_admission.py	same-basename	plugins/aquarium/tests/test_noosphere_path_admission.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_obstacle_geometry_audit.py	same-basename	plugins/aquarium/tests/test_obstacle_geometry_audit.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_offline_viewer_controls.py	no-listed-match	-	-	-
+tests/test_offline_viewer_playback_controls.py	same-basename	plugins/aquarium/tests/test_offline_viewer_playback_controls.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_optional_consumption.py	same-basename	plugins/aquarium/tests/test_optional_consumption.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_optional_integrations.py	same-basename	tests/test_optional_integrations.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_package_room_designer.py	no-listed-match	-	-	-
+tests/test_pettingzoo_episode.py	same-basename	tests/test_pettingzoo_episode.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_physical_segment_archive.py	same-basename	tests/test_physical_segment_archive.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_physical_segment_archive_100k.py	same-basename	tests/test_physical_segment_archive_100k.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_physics_observation.py	same-basename	plugins/aquarium/tests/test_physics_observation.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_placement.py	same-basename	tests/test_placement.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_placement_record_recheck.py	same-basename	tests/test_placement_record_recheck.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_placement_verify.py	same-basename	tests/test_placement_verify.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_planar_kinematics_reference.py	same-basename	tests/test_planar_kinematics_reference.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_point_room_episode.py	same-basename	plugins/aquarium/tests/test_point_room_episode.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_policy_identity.py	same-basename	plugins/aquarium/tests/test_policy_identity.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_policy_identity_generator.py	same-basename	plugins/aquarium/tests/test_policy_identity_generator.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_portable_host.py	same-basename	plugins/aquarium/tests/test_portable_host.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_portable_host_encoding.py	same-basename	plugins/aquarium/tests/test_portable_host_encoding.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_portable_host_room_draft.py	same-basename	plugins/aquarium/tests/test_portable_host_room_draft.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_portable_host_signal_rollback.py	same-basename	plugins/aquarium/tests/test_portable_host_signal_rollback.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_portable_host_status_consistency.py	same-basename	plugins/aquarium/tests/test_portable_host_status_consistency.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_portable_host_v4.py	same-basename	plugins/aquarium/tests/test_portable_host_v4.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_pr_queue_triage.py	intentionally-retired	-	-	Local development-agent QA/PR evidence tooling retired by #1804
+tests/test_private_trace_integrity.py	same-basename	plugins/aquarium/tests/test_private_trace_integrity.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_public_index_staging.py	same-basename	tests/test_public_index_staging.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_qa_ci_evidence.py	intentionally-retired	-	-	Local development-agent QA/PR evidence tooling retired by #1804
+tests/test_qa_lifecycle.py	intentionally-retired	-	-	Local development-agent QA/PR evidence tooling retired by #1804
+tests/test_qa_pr_snapshot.py	intentionally-retired	-	-	Local development-agent QA/PR evidence tooling retired by #1804
+tests/test_qa_runnable_selection.py	intentionally-retired	-	-	Local development-agent QA/PR evidence tooling retired by #1804
+tests/test_qa_work_queue.py	intentionally-retired	-	-	Local development-agent QA/PR evidence tooling retired by #1804
+tests/test_reactive_controller_standalone.py	same-basename	tests/test_reactive_controller_standalone.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_rigid_cloth_benchmark.py	same-basename	plugins/aquarium/tests/test_rigid_cloth_benchmark.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_room_contract_immutable.py	accepted-rename	tests/test_world_room_immutable.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_room_designer_package.py	same-basename	plugins/aquarium/tests/test_room_designer_package.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_room_draft_runtime.py	same-basename	plugins/aquarium/tests/test_room_draft_runtime.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_room_replay_cli.py	accepted-rename	plugins/aquarium/tests/test_aquarium_room_replay_cli.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_room_spec.py	same-basename	plugins/aquarium/tests/test_room_spec.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_room_spec_cli_inputs.py	same-basename	plugins/aquarium/tests/test_room_spec_cli_inputs.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_room_start_preflight.py	accepted-rename	plugins/aquarium/tests/test_aquarium_room_start_preflight.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_room_walk_python_parity.py	same-basename	plugins/aquarium/tests/test_room_walk_python_parity.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_room_wall_clearance.py	same-basename	plugins/aquarium/tests/test_room_wall_clearance.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_school_activity.py	same-basename	plugins/aquarium/tests/test_school_activity.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_school_catalog.py	same-basename	plugins/aquarium/tests/test_school_catalog.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_school_catalog_wire_guard.py	same-basename	plugins/aquarium/tests/test_school_catalog_wire_guard.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_school_extended_curriculum.py	same-basename	plugins/aquarium/tests/test_school_extended_curriculum.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_school_fixture_verify.py	same-basename	plugins/aquarium/tests/test_school_fixture_verify.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_school_parser_errors.py	same-basename	plugins/aquarium/tests/test_school_parser_errors.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_school_private_projection_gate.py	same-basename	plugins/aquarium/tests/test_school_private_projection_gate.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_school_runner.py	same-basename	plugins/aquarium/tests/test_school_runner.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_school_utf8_wire_preflight.py	same-basename	plugins/aquarium/tests/test_school_utf8_wire_preflight.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_school_verify_fd_safety.py	same-basename	plugins/aquarium/tests/test_school_verify_fd_safety.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_segmented_noosphere.py	same-basename	tests/test_segmented_noosphere.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_segmented_noosphere_100k_stress.py	same-basename	tests/test_segmented_noosphere_100k_stress.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_sensory_association_budget.py	same-basename	plugins/aquarium/tests/test_sensory_association_budget.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_sensory_associations_v2.py	same-basename	plugins/aquarium/tests/test_sensory_associations_v2.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_sensory_curiosity_checkpoint_consistency.py	same-basename	plugins/aquarium/tests/test_sensory_curiosity_checkpoint_consistency.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_sensory_curiosity_cue_bounds.py	same-basename	plugins/aquarium/tests/test_sensory_curiosity_cue_bounds.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_sensory_curiosity_lab.py	same-basename	plugins/aquarium/tests/test_sensory_curiosity_lab.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_sensory_curiosity_scene_immutability.py	same-basename	plugins/aquarium/tests/test_sensory_curiosity_scene_immutability.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_sensory_curiosity_spectator_id.py	same-basename	plugins/aquarium/tests/test_sensory_curiosity_spectator_id.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_sensory_graph_input.py	same-basename	plugins/aquarium/tests/test_sensory_graph_input.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_sim_atomic_step.py	same-basename	plugins/aquarium/tests/test_sim_atomic_step.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_sim_pinned_graph_hash.py	no-listed-match	-	-	-
+tests/test_sim_restore_replay.py	same-basename	plugins/aquarium/tests/test_sim_restore_replay.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_spartan_budget_private_storage.py	intentionally-retired	-	-	Spartan local development-agent orchestration retired by #1804
+tests/test_spartan_capacity_connect_cleanup.py	intentionally-retired	-	-	Spartan local development-agent orchestration retired by #1804
+tests/test_spartan_capacity_probe.py	intentionally-retired	-	-	Spartan local development-agent orchestration retired by #1804
+tests/test_spartan_coordinator.py	intentionally-retired	-	-	Spartan local development-agent orchestration retired by #1804
+tests/test_spartan_coordinator_connect_cleanup.py	intentionally-retired	-	-	Spartan local development-agent orchestration retired by #1804
+tests/test_spartan_coordinator_privacy.py	intentionally-retired	-	-	Spartan local development-agent orchestration retired by #1804
+tests/test_spartan_inflight_audit.py	intentionally-retired	-	-	Spartan local development-agent orchestration retired by #1804
+tests/test_spartan_inflight_exact_cost.py	intentionally-retired	-	-	Spartan local development-agent orchestration retired by #1804
+tests/test_spartan_inflight_meter.py	intentionally-retired	-	-	Spartan local development-agent orchestration retired by #1804
+tests/test_spartan_lifetime_budget.py	intentionally-retired	-	-	Spartan local development-agent orchestration retired by #1804
+tests/test_spartan_local_fleet.py	intentionally-retired	-	-	Spartan local development-agent orchestration retired by #1804
+tests/test_spartan_mirbi_profile.py	intentionally-retired	-	-	Spartan local development-agent orchestration retired by #1804
+tests/test_spartan_patch_guard.py	intentionally-retired	-	-	Spartan local development-agent orchestration retired by #1804
+tests/test_spartan_patch_preflight.py	intentionally-retired	-	-	Spartan local development-agent orchestration retired by #1804
+tests/test_spartan_worktree.py	intentionally-retired	-	-	Spartan local development-agent orchestration retired by #1804
+tests/test_spectator_id_independence.py	same-basename	plugins/aquarium/tests/test_spectator_id_independence.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_spinal_conduction.py	same-basename	tests/test_spinal_conduction.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_spinal_cpg.py	same-basename	tests/test_spinal_cpg.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_spinal_cpg_bridge.py	same-basename	tests/test_spinal_cpg_bridge.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_spinal_sensory_map.py	same-basename	tests/test_spinal_sensory_map.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_sqlite_leak_audit_diagnostics.py	same-basename	plugins/aquarium/tests/test_sqlite_leak_audit_diagnostics.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_sqlite_schema_fingerprint.py	same-basename	tests/test_sqlite_schema_fingerprint.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_streaming_replay.py	accepted-rename	plugins/aquarium/tests/test_aquarium_streaming_replay.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_temporal_range_benchmark.py	same-basename	plugins/aquarium/tests/test_temporal_range_benchmark.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_trace_export_cli_stdout.py	same-basename	plugins/aquarium/tests/test_trace_export_cli_stdout.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_trace_segment_export.py	same-basename	plugins/aquarium/tests/test_trace_segment_export.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_trace_viewer_package.py	same-basename	plugins/aquarium/tests/test_trace_viewer_package.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_twin_lab.py	same-basename	plugins/aquarium/tests/test_twin_lab.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_twin_mentor_admission.py	same-basename	plugins/aquarium/tests/test_twin_mentor_admission.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_twin_pair_reservation.py	same-basename	plugins/aquarium/tests/test_twin_pair_reservation.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_twin_study.py	accepted-rename	plugins/aquarium/tests/test_genesis_twin_study.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_v2a_v2b_migration.py	same-basename	plugins/aquarium/tests/test_v2a_v2b_migration.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_v3e_retention_acceptance.py	same-basename	plugins/aquarium/tests/test_v3e_retention_acceptance.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_v3e_terminal_streak_evidence.py	same-basename	plugins/aquarium/tests/test_v3e_terminal_streak_evidence.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_vizdoom_example.py	same-basename	tests/test_vizdoom_example.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_vrm_asset_policy.py	same-basename	plugins/aquarium/tests/test_vrm_asset_policy.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_vrm_pose_endpoint_precision.py	same-basename	plugins/aquarium/tests/test_vrm_pose_endpoint_precision.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_vrm_pose_interpolation.py	same-basename	plugins/aquarium/tests/test_vrm_pose_interpolation.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_vrm_pose_projector.py	same-basename	plugins/aquarium/tests/test_vrm_pose_projector.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_world_echoes.py	same-basename	plugins/aquarium/tests/test_world_echoes.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_world_objects.py	same-basename	plugins/aquarium/tests/test_world_objects.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_world_range_sensor.py	same-basename	plugins/aquarium/tests/test_world_range_sensor.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_world_room.py	same-basename	tests/test_world_room.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_world_room_boundary_contact.py	same-basename	tests/test_world_room_boundary_contact.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_world_room_numeric_types.py	same-basename	tests/test_world_room_numeric_types.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_world_room_revision_contract.py	same-basename	tests/test_world_room_revision_contract.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_world_surface.py	same-basename	plugins/aquarium/tests/test_world_surface.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_world_temperature.py	same-basename	plugins/aquarium/tests/test_world_temperature.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_world_thermal.py	same-basename	plugins/aquarium/tests/test_world_thermal.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-
+tests/test_zero_tick_cold_reopen.py	same-basename	plugins/aquarium/tests/test_zero_tick_cold_reopen.py	5f43e7fe2a5552b930c8d08d2de226bf204b6746	-

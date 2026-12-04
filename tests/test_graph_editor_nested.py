@@ -4,14 +4,14 @@ import json
 import unittest
 from pathlib import Path
 
-from mojum.graph import GraphError
-from mojum.graph_editor_nested import (
+from mojum_core.graph import GraphError
+from mojum_compat.graph_editor_nested import (
     NESTED_SCHEMA, export_nested_editor, import_nested_editor, validate_nested,
 )
-from mojum.graph_v2 import upgrade_v1
+from mojum_compat.graph_v2 import upgrade_v1
 
 FIXTURE = json.loads((Path(__file__).resolve().parents[1] /
-                      "examples" / "first_loop.json").read_text(encoding="utf-8"))
+                      "plugins" / "aquarium" / "src" / "mojum_aquarium" / "data" / "first_loop.json").read_text(encoding="utf-8"))
 
 
 def graph(revision):
@@ -172,7 +172,7 @@ class NestedGraphEditorTests(unittest.TestCase):
         shared = {"x": 1}
         aliased = {"left": shared, "right": shared}
         with self.assertRaises(GraphError):
-            from mojum.graph_editor_nested import _copy_json
+            from mojum_compat.graph_editor_nested import _copy_json
             _copy_json(aliased)
 
         deeply_nested = []
@@ -182,27 +182,27 @@ class NestedGraphEditorTests(unittest.TestCase):
             cursor.append(child)
             cursor = child
         with self.assertRaises(GraphError):
-            from mojum.graph_editor_nested import _copy_json
+            from mojum_compat.graph_editor_nested import _copy_json
             _copy_json(deeply_nested)
 
     def test_preflight_rejects_aggregate_key_bytes_before_serialization(self):
-        from mojum.graph_editor_nested import _copy_json
+        from mojum_compat.graph_editor_nested import _copy_json
         from unittest.mock import patch
         value = {"a" * 600_000: 1, "b" * 600_000: 2}
-        with patch("mojum.graph_editor_nested.json.dumps", side_effect=AssertionError("serialization must not run")):
+        with patch("mojum_compat.graph_editor_nested.json.dumps", side_effect=AssertionError("serialization must not run")):
             with self.assertRaisesRegex(GraphError, "byte limit"):
                 _copy_json(value)
 
     def test_preflight_accounts_for_json_escape_expansion(self):
-        from mojum.graph_editor_nested import _copy_json
+        from mojum_compat.graph_editor_nested import _copy_json
         from unittest.mock import patch
         value = {"value": chr(0) * 200_000}
-        with patch("mojum.graph_editor_nested.json.dumps", side_effect=AssertionError("serialization must not run")):
+        with patch("mojum_compat.graph_editor_nested.json.dumps", side_effect=AssertionError("serialization must not run")):
             with self.assertRaisesRegex(GraphError, "byte limit"):
                 _copy_json(value)
 
     def test_preflight_counts_json_escape_expansion_before_serialization(self):
-        from mojum.graph_editor_nested import _copy_json
+        from mojum_compat.graph_editor_nested import _copy_json
         from unittest.mock import patch
 
         # NUL expands from one UTF-8 byte to a six-byte JSON escape.
@@ -215,13 +215,13 @@ class NestedGraphEditorTests(unittest.TestCase):
         )
         for value in cases:
             with self.subTest(case=list(value)):
-                with patch("mojum.graph_editor_nested.json.dumps",
+                with patch("mojum_compat.graph_editor_nested.json.dumps",
                            side_effect=AssertionError("serialization must not run")):
                     with self.assertRaisesRegex(GraphError, "byte limit"):
                         _copy_json(value)
 
     def test_preflight_rejects_huge_integer_and_oversized_text(self):
-        from mojum.graph_editor_nested import _copy_json
+        from mojum_compat.graph_editor_nested import _copy_json
         for value in (10 ** 400, "x" * (1024 * 1024 + 1)):
             with self.subTest(value_type=type(value).__name__), self.assertRaises(GraphError):
                 _copy_json({"value": value})

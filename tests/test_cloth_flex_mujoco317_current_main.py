@@ -9,11 +9,9 @@ from __future__ import annotations
 import importlib.util
 import math
 import os
-from pathlib import Path
 import unittest
 
-
-_SCRIPT = Path(__file__).resolve().parents[1] / "tools" / "cloth_flex_spike.py"
+from mojum_compat import cloth_flex_spike
 
 
 class MuJoCo317CurrentMainTests(unittest.TestCase):
@@ -29,11 +27,7 @@ class MuJoCo317CurrentMainTests(unittest.TestCase):
                 raise AssertionError("required exact MuJoCo version 3.17.0")
             raise unittest.SkipTest("this regression targets MuJoCo 3.17.0 only")
         cls.mujoco = mujoco
-        spec = importlib.util.spec_from_file_location("cloth_317_main", _SCRIPT)
-        if spec is None or spec.loader is None:
-            raise AssertionError("current-main cloth source unavailable")
-        cls.spike = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(cls.spike)
+        cls.spike = cloth_flex_spike
 
     def test_main_articulated_servo_compiles_without_mocap(self):
         m = self.mujoco.MjModel.from_xml_string(self.spike.make_mjcf())

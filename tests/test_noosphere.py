@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from mojum.noosphere import EVENT_SCHEMA, LocalNoosphere, NoosphereError
+from mojum_compat.noosphere import EVENT_SCHEMA, LocalNoosphere, NoosphereError
 
 
 def event(event_id="ev1", *, owner="dante-synthetic", topic="heartbeat", observed=10, recorded=20, valid_from=0, valid_to=None, visibility="PUBLIC", payload=None):
@@ -261,7 +261,7 @@ class NoosphereTests(unittest.TestCase):
         # A fixed nesting depth is not a portable recursion failure on
         # Python 3.11-3.13. Inject the encoder exception deterministically.
         before = (self.store.head(), self.store.count())
-        with patch("mojum.noosphere.json.dumps",
+        with patch("mojum_compat.noosphere.json.dumps",
                    side_effect=RecursionError("synthetic JSON depth exhaustion")):
             with self.assertRaisesRegex(NoosphereError, "canonical UTF-8 JSON"):
                 self.store.append(event(), expected_head=before[0])

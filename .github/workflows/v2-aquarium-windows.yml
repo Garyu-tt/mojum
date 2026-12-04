@@ -1,0 +1,74 @@
+name: V2 installed Aquarium on Windows
+on:
+  pull_request:
+    branches: [main, integration/v2-cutover]
+  push:
+    branches: [main, integration/v2-cutover]
+permissions:
+  contents: read
+jobs:
+  windows-offline-restart:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: 5d8848103f3e3f11ea6735afb70209b4bce83212
+          path: genesis-provider
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Install the hashed wheelhouse offline and check cold restart and journal transfer
+        run: python -I integration_tests/installed_aquarium_launcher_smoke.py
+      - name: Verify split source distributions and canonical wheel bytes from a CRLF checkout
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP ("sd-" + [Guid]::NewGuid().ToString("N").Substring(0, 8))
+          New-Item -ItemType Directory -Path $root -ErrorAction Stop | Out-Null
+          $checkout = Join-Path $root "src"
+          $venv = Join-Path $root "env"
+          $work = Join-Path $root "out"
+          git -c core.autocrlf=true worktree add --detach $checkout $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $checkoutSha = git -C $checkout rev-parse HEAD
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($checkoutSha -ne $env:GITHUB_SHA) { throw "Unexpected sdist checkout SHA: $checkoutSha" }
+          $readmeEol = git -C $checkout ls-files --eol -- README.md
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($readmeEol -notmatch 'w/crlf') { throw "Expected an ordinary CRLF README checkout: $readmeEol" }
+          Write-Host $readmeEol
+          python -m venv $venv
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $venvPython = Join-Path $venv "Scripts/python.exe"
+          & $venvPython -m pip install 'setuptools>=77.0.3'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $venvPython -I (Join-Path $checkout "integration_tests/sdist_wheel_contract.py") $checkout $work
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git -c core.autocrlf=true worktree remove $checkout
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+  windows-offline-restart-python-matrix:
+    name: Windows offline restart (Python ${{ matrix.python }})
+    runs-on: windows-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.13']
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: 5d8848103f3e3f11ea6735afb70209b4bce83212
+          path: genesis-provider
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install the hashed wheelhouse offline and check cold restart and journal transfer
+        run: python -I integration_tests/installed_aquarium_launcher_smoke.py

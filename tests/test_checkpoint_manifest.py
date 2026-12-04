@@ -1,7 +1,7 @@
 import copy
 import unittest
 
-from mojum.checkpoint_manifest import make_manifest, verify_manifest
+from mojum_compat.checkpoint_manifest import make_manifest, verify_manifest
 
 
 class ManifestTests(unittest.TestCase):

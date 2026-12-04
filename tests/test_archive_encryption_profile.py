@@ -1,7 +1,7 @@
 import dataclasses
 import unittest
 
-from mojum.archive_encryption_profile import (
+from mojum_compat.archive_encryption_profile import (
     ArchiveEncryptionProfileError,
     admit_profile,
     verify_profile,

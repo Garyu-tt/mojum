@@ -1,10 +1,10 @@
-"""Run: PYTHONPATH=src python examples/twin_study_demo.py
+"""Run: python -I examples/twin_study_demo.py
 
 Synthetic observations only: no digital child is launched, trained or hosted.
 """
 import json
 
-from mojum.twin_study import (
+from mojum_aquarium.twin_study import (
     MEASUREMENT_SCHEMA, MEETING_SCHEMA, compare, create_study,
     record_measurement, record_meeting,
 )

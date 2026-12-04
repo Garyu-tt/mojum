@@ -3,7 +3,7 @@ import copy
 import unittest
 from unittest.mock import patch
 
-from mojum.checkpoint_bundle import pack, unpack, dumps, loads
+from mojum_compat.checkpoint_bundle import pack, unpack, dumps, loads
 
 
 class CheckpointIdentityPredecodeTests(unittest.TestCase):
@@ -22,7 +22,7 @@ class CheckpointIdentityPredecodeTests(unittest.TestCase):
         )
         for kwargs in attempts:
             with self.subTest(kwargs=kwargs):
-                with patch("mojum.checkpoint_bundle._decode",
+                with patch("mojum_compat.checkpoint_bundle._decode",
                            side_effect=AssertionError("decoder reached")) as decode:
                     with self.assertRaises(ValueError):
                         unpack(self.bundle, **kwargs)
@@ -36,7 +36,7 @@ class CheckpointIdentityPredecodeTests(unittest.TestCase):
                 malformed["manifest"][field] = bad
                 kwargs = ({"expected_revision": 7} if field == "revision"
                           else {"expected_organism_id": "dante-1"})
-                with patch("mojum.checkpoint_bundle._decode",
+                with patch("mojum_compat.checkpoint_bundle._decode",
                            side_effect=AssertionError("decoder reached")) as decode:
                     with self.assertRaises(ValueError):
                         unpack(malformed, **kwargs)
@@ -70,7 +70,7 @@ class CheckpointIdentityPredecodeTests(unittest.TestCase):
                                 expected_organism_id="dante-1"), self.parts)
 
     def test_loads_verifies_five_components_exactly_once(self):
-        import mojum.checkpoint_bundle as module
+        import mojum_compat.checkpoint_bundle as module
         wire = dumps(self.bundle)
         with patch.object(module, "_decode", wraps=module._decode) as decode:
             self.assertEqual(
@@ -83,7 +83,7 @@ class CheckpointIdentityPredecodeTests(unittest.TestCase):
 
     def test_missing_manifest_with_expected_identity_fails_cleanly(self):
         malformed = dict(self.bundle, manifest=None)
-        with patch("mojum.checkpoint_bundle._decode",
+        with patch("mojum_compat.checkpoint_bundle._decode",
                    side_effect=AssertionError("decoder reached")) as decode:
             with self.assertRaises(ValueError):
                 unpack(malformed, expected_organism_id="dante-1")
