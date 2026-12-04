@@ -41,12 +41,34 @@ current retirement inventory and mixed-use review queue are documented in
 
 Use the `mojum-aquarium-wheels-<commit>` artifact from a successful **V2 installed
 Aquarium habitat** push run on `integration/v2-cutover` or `main` for an accepted
-commit that includes this guide. Extract the artifact into a fresh empty
-directory and open a terminal there. It contains the three wheels,
-`requirements.txt`, `WHEELHOUSE.json` and `verify-wheelhouse.py`.
+commit that includes this guide. Record the full 40-character commit SHA from
+that run; the filename suffix should match it. Download the ZIP without
+extracting it yet.
 
-Use Python 3.11, 3.12 or 3.13. Replace the placeholder with the artifact name's
-full 40-character hexadecimal commit suffix. The `core-requirements` command
+Before extracting the ZIP or running anything from it, get its expected
+`sha256:…` digest from the [GitHub Actions artifact metadata](https://docs.github.com/en/rest/actions/artifacts#get-an-artifact)
+for that exact artifact. In the official `Garyu-tt/mojum` repository, use the
+artifact ID from the selected run's download link and check that
+`workflow_run.id` and `workflow_run.head_sha` match the accepted push run and
+commit. With GitHub CLI, for example, replace `ARTIFACT_ID` in
+`gh api repos/Garyu-tt/mojum/actions/artifacts/ARTIFACT_ID`. Do not take the
+expected digest from the ZIP or rely on its filename.
+
+With Python 3.11, 3.12 or 3.13, replace the two values below with the path to the
+downloaded ZIP and the expected digest, including its `sha256:` prefix. On
+Windows, use `py -3.12` in place of `python` if needed.
+
+```text
+python -I -c "import hashlib,sys; f=open(sys.argv[1],'rb'); d='sha256:'+hashlib.file_digest(f,'sha256').hexdigest(); sys.exit(0 if d==sys.argv[2].lower() else 'ZIP SHA-256 mismatch; do not extract')" "path/to/downloaded.zip" "sha256:REPLACE_WITH_EXPECTED_DIGEST"
+```
+
+Continue only if the command exits successfully. Extract the verified ZIP into
+a fresh empty directory and open a terminal there. It contains all three
+wheels, `requirements.txt`, `WHEELHOUSE.json` and `verify-wheelhouse.py`;
+the commands below install only Core.
+
+Replace the commit placeholder below with the full SHA you recorded from the
+push run. The `core-requirements` command
 verifies the entire wheelhouse against that source revision and prints the
 single hash-locked Core wheel requirement. The following commands store that
 requirement, create a fresh environment and install Core from local wheel files.
