@@ -1,6 +1,7 @@
 """Tests for the downloadable split source archive artifact."""
 
 import importlib.util
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -78,6 +79,39 @@ class SourceReleaseArtifactTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("SOURCE_ARCHIVES_OK", result.stdout)
+
+    def test_provider_digest_matches_sha256sum_composition(self):
+        rows = b"".join(
+            hashlib.sha256(path.read_bytes()).hexdigest().encode("ascii")
+            + b"  "
+            + path.name.encode("ascii")
+            + b"\n"
+            for path in sorted(self.directory.iterdir())
+        )
+        expected = hashlib.sha256(rows).hexdigest()
+        self.assertEqual(
+            ARTIFACT.artifact_digest(
+                self.directory, self.source_commit, self.source_event
+            ),
+            expected,
+        )
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-I",
+                str(self.directory / ARTIFACT.VERIFIER_NAME),
+                "digest",
+                str(self.directory),
+                self.source_commit,
+                self.source_event,
+            ],
+            cwd=self.directory.parent,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), expected)
 
     def test_wrong_expected_source_or_event_is_rejected(self):
         with self.assertRaisesRegex(ARTIFACT.SourceArtifactError, "commit"):
