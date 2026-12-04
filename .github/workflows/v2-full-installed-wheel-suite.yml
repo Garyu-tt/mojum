@@ -105,7 +105,7 @@ jobs:
           [[ "$EXPECTED_SOURCE_DIGEST" =~ ^[0-9a-f]{64}$ ]]
           python -I "$GITHUB_WORKSPACE/integration_tests/sdist_release_artifact.py" verify "$GITHUB_WORKSPACE" "$RUNNER_TEMP/downloaded-sdist-release" "$GITHUB_SHA" "$GITHUB_EVENT_NAME"
           cd "$RUNNER_TEMP/downloaded-sdist-release"
-          git show "$GITHUB_SHA:integration_tests/sdist_release_artifact.py" | cmp - verify-source-archives.py
+          git -C "$GITHUB_WORKSPACE" show "$GITHUB_SHA:integration_tests/sdist_release_artifact.py" | cmp - verify-source-archives.py
           python -I verify-source-archives.py verify-published . "$GITHUB_SHA" "$GITHUB_EVENT_NAME"
           sha256sum --check SHA256SUMS
           export LC_ALL=C
