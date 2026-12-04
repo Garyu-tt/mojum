@@ -154,6 +154,7 @@ jobs:
             test ! -L "$file"
             test -s "$file"
           done
+          sha256sum mojum-genesis.pyz mojum-genesis-rollback.pyz slowdown.ledger.json | cmp - SHA256SUMS
           sha256sum --strict --check SHA256SUMS
           python -I - "$GITHUB_SHA" <<'PY'
           import sys
