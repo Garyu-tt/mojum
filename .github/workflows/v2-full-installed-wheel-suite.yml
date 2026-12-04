@@ -156,6 +156,19 @@ jobs:
           $wheels = Join-Path $env:RUNNER_TEMP 'rebuilt-source-wheels'
           python -I "$env:GITHUB_WORKSPACE/integration_tests/sdist_artifact_rebuild.py" "$env:GITHUB_WORKSPACE" $artifact $wheels $env:GITHUB_SHA $env:GITHUB_EVENT_NAME
           if ($LASTEXITCODE -ne 0) { throw 'Native Windows source rebuild verification failed.' }
+      - name: Checkout the separately pinned GENESIS provider
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: 5d8848103f3e3f11ea6735afb70209b4bce83212
+          path: genesis-provider
+          persist-credentials: false
+      - name: Install the rebuilt wheels with the pinned provider on Windows
+        shell: pwsh
+        run: |
+          $wheels = Join-Path $env:RUNNER_TEMP 'rebuilt-source-wheels'
+          $work = Join-Path $env:RUNNER_TEMP 'installed-rebuilt-wheels'
+          python -I "$env:GITHUB_WORKSPACE/integration_tests/installed_rebuilt_wheels_smoke.py" "$env:GITHUB_WORKSPACE" $wheels "$env:GITHUB_WORKSPACE/genesis-provider" $work
+          if ($LASTEXITCODE -ne 0) { throw 'Native Windows rebuilt wheel installation failed.' }
   verify-source-archives-windows-python-matrix:
     name: source-archive rebuild (Windows, Python ${{ matrix.python }})
     needs: installed-suite
@@ -207,3 +220,16 @@ jobs:
           $wheels = Join-Path $env:RUNNER_TEMP 'rebuilt-source-wheels'
           python -I "$env:GITHUB_WORKSPACE/integration_tests/sdist_artifact_rebuild.py" "$env:GITHUB_WORKSPACE" $artifact $wheels $env:GITHUB_SHA $env:GITHUB_EVENT_NAME
           if ($LASTEXITCODE -ne 0) { throw 'Native Windows source rebuild verification failed.' }
+      - name: Checkout the separately pinned GENESIS provider
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: 5d8848103f3e3f11ea6735afb70209b4bce83212
+          path: genesis-provider
+          persist-credentials: false
+      - name: Install the rebuilt wheels with the pinned provider on Windows
+        shell: pwsh
+        run: |
+          $wheels = Join-Path $env:RUNNER_TEMP 'rebuilt-source-wheels'
+          $work = Join-Path $env:RUNNER_TEMP 'installed-rebuilt-wheels'
+          python -I "$env:GITHUB_WORKSPACE/integration_tests/installed_rebuilt_wheels_smoke.py" "$env:GITHUB_WORKSPACE" $wheels "$env:GITHUB_WORKSPACE/genesis-provider" $work
+          if ($LASTEXITCODE -ne 0) { throw 'Native Windows rebuilt wheel installation failed.' }
