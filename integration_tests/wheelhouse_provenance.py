@@ -184,9 +184,9 @@ def verify_manifest(wheelhouse: Path, expected_source_commit: str) -> dict[str, 
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
-        description="Write or verify the Aquarium wheelhouse provenance manifest."
+        description="Write or verify Aquarium wheelhouse provenance, or emit the verified Core requirement."
     )
-    parser.add_argument("mode", choices=("write", "verify"))
+    parser.add_argument("mode", choices=("write", "verify", "core-requirements"))
     parser.add_argument("wheelhouse", type=Path)
     parser.add_argument("source_commit")
     args = parser.parse_args(argv)
@@ -197,12 +197,18 @@ def main(argv=None) -> int:
             f"WHEELHOUSE_PROVENANCE_WRITTEN source={document['source_commit']} "
             f"wheels={len(document['wheels'])} manifest={manifest.name}"
         )
-    else:
+    elif args.mode == "verify":
         document = verify_manifest(args.wheelhouse, args.source_commit)
         print(
             f"WHEELHOUSE_PROVENANCE_OK source={document['source_commit']} "
             f"wheels={len(document['wheels'])}"
         )
+    else:
+        document = verify_manifest(args.wheelhouse, args.source_commit)
+        # The complete verified requirements file identifies this exact wheel and digest.
+        core = next(wheel for wheel in document["wheels"]
+                    if wheel["name"].startswith("mojum_core-"))
+        print(f"./{core['name']} --hash=sha256:{core['sha256']}")
     return 0
 
 

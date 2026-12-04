@@ -13,9 +13,9 @@ and 3.13.
 Use the [V2 build artifacts](https://github.com/Garyu-tt/mojum/actions?query=branch%3Aintegration%2Fv2-cutover)
 to obtain the tested offline wheelhouse for an accepted integration commit.
 It includes Core, Aquarium, the pinned GENESIS provider, and their verification
-files. Follow the [offline wheelhouse installation guide](https://github.com/Garyu-tt/mojum/blob/integration/v2-cutover/README.md#run-the-v2-aquarium-habitat)
-to verify the artifact and install from the hash-locked requirements in a fresh
-virtual environment.
+files. Follow the [Core-only offline installation guide](https://github.com/Garyu-tt/mojum/blob/integration/v2-cutover/README.md#install-core-only)
+to verify the complete artifact and install the single hash-locked Core wheel
+in a fresh virtual environment.
 
 For source archives and wheel builds, see the
 [V2 source installation guide](https://github.com/Garyu-tt/mojum/blob/integration/v2-cutover/README.md#build-and-install-from-source).

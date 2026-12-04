@@ -1,13 +1,102 @@
-# Core extraction R01 (audit candidate)
-Baseline: 074b14c152c8c5e3291e6e56595255386a751af9. No product features or legacy updates.
+# Mojum V2
 
-The executable wire remains mechanicus.universal-graph/1. The v2 bridge is audit-only; do not conflate Mojum product version 2.0 with IR wire v2. Preserve canonical UTF-8 JSON, five root keys, typed DAG and size limits, exact endpoints, deterministic topological order, and existing rejection behavior. Domain kinds must be supplied as declarative registry data by an external composition layer; the core does not name any provider. This candidate copies the v1 validator with required explicit ports injection; _json_nesting.py is unchanged. Differential tests use the pinned legacy fixture and rejection cases, plus an arbitrary non-domain registry.
+This is the V2 integration and cutover candidate. The `integration/v2-cutover`
+branch builds the prerelease Core and Aquarium packages (2.0.0a0). Core provides
+graph execution interfaces and V1 compatibility utilities as a standalone
+Python wheel with no third-party runtime dependencies. Aquarium uses Core and
+the pinned GENESIS provider. Both packages are tested with Python 3.11, 3.12
+and 3.13 on Linux and Windows.
 
-The initial graph extraction described above predates the current executor and plugin loader. The runnable migration example below uses both. Existing full regression suite remains in legacy. The differential tests here are only a small first slice. Keep legacy sim.py unchanged until effect staging and replay semantics are covered. Registry input is trusted configuration, not a sandbox for executing Python. No claims of runtime isolation or compatibility with all plugins. Independent review and expanded contract tests required before promotion.
+The [V2 build artifacts](https://github.com/Garyu-tt/mojum/actions?query=branch%3Aintegration%2Fv2-cutover)
+provide verified offline installation inputs. Choose an accepted integration
+commit and follow the corresponding guide:
+
+- [Install Core only](#install-core-only) from the published wheelhouse.
+- [Install Aquarium](#run-the-v2-aquarium-habitat) with all three wheels.
+- [Build and install from source](#build-and-install-from-source) using the tested source archives.
+- [Run the portable GENESIS demo](#move-the-example-to-another-machine) with Python 3.12 or 3.13.
+
+## Core extraction R01 (audit candidate)
+
+The migration began at V1 baseline `074b14c152c8c5e3291e6e56595255386a751af9`.
+Mojum V2 continues to execute `mechanicus.universal-graph/1`. The graph-v2
+bridge remains an audit representation. The executable graph contract preserves
+canonical UTF-8 JSON, five root keys, typed DAG and size limits, exact endpoints,
+deterministic topological order, and existing rejection behavior. External
+composition layers supply domain kinds and explicitly injected port declarations
+as declarative registry data. Registry callers supply trusted configuration and
+are responsible for execution isolation.
+
+The integration branch now includes the executor, plugin loader, dependency-free
+Core wheel, Aquarium integration and complete source-only and installed-wheel
+test suites. Differential tests continue to use pinned V1 fixtures. The legacy
+baseline remains available for comparison while the V2 candidate undergoes
+independent review before promotion.
 
 Local developer-agent orchestration is outside the V2 product boundary. The
 current retirement inventory and mixed-use review queue are documented in
 [`docs/V2_DEVELOPMENT_AUTOMATION_RETIREMENT_R01.md`](docs/V2_DEVELOPMENT_AUTOMATION_RETIREMENT_R01.md).
+
+## Install Core only
+
+Use the `mojum-aquarium-wheels-<commit>` artifact from a successful **V2 installed
+Aquarium habitat** push run on `integration/v2-cutover` or `main` for an accepted
+commit that includes this guide. Extract the artifact into a fresh empty
+directory and open a terminal there. It contains the three wheels,
+`requirements.txt`, `WHEELHOUSE.json` and `verify-wheelhouse.py`.
+
+Use Python 3.11, 3.12 or 3.13. Replace the placeholder with the artifact name's
+full 40-character hexadecimal commit suffix. The `core-requirements` command
+verifies the entire wheelhouse against that source revision and prints the
+single hash-locked Core wheel requirement. The following commands store that
+requirement, create a fresh environment and install Core from local wheel files.
+The Core wheel has no third-party runtime dependencies.
+
+On POSIX systems:
+
+```sh
+expected_commit='REPLACE_WITH_THE_40_HEX_SUFFIX'
+test ! -e core-requirements.txt &&
+test ! -e .venv-core &&
+core_requirement=$(python -I verify-wheelhouse.py core-requirements . "$expected_commit") &&
+printf '%s\n' "$core_requirement" > core-requirements.txt &&
+python -m venv .venv-core &&
+.venv-core/bin/python -I -m pip --isolated --disable-pip-version-check install --no-index --no-deps --require-hashes -r core-requirements.txt &&
+.venv-core/bin/python -I -m pip check &&
+.venv-core/bin/mojum-fixture --help
+```
+
+On Windows, run from the extracted directory in PowerShell. If you have Python
+3.11 or 3.13 installed through the launcher, set `$pythonArgs` to `@('-3.11')`
+or `@('-3.13')` instead of `@('-3.12')`.
+
+```powershell
+$expectedCommit = 'REPLACE_WITH_THE_40_HEX_SUFFIX'
+if (Get-Command py -ErrorAction SilentlyContinue) {
+    $python = 'py'
+    $pythonArgs = @('-3.12')
+} else {
+    $python = 'python'
+    $pythonArgs = @()
+}
+if (-not (Get-Command $python -ErrorAction SilentlyContinue)) { throw 'Python is required.' }
+if ((Test-Path -LiteralPath 'core-requirements.txt') -or (Test-Path -LiteralPath '.venv-core')) { throw 'Use a fresh extraction directory.' }
+$coreRequirement = & $python @pythonArgs -I verify-wheelhouse.py core-requirements . $expectedCommit
+if ($LASTEXITCODE -ne 0) { throw 'Offline wheelhouse verification failed.' }
+Set-Content -LiteralPath 'core-requirements.txt' -Value $coreRequirement -Encoding ASCII -ErrorAction Stop
+& $python @pythonArgs -m venv .venv-core
+if ($LASTEXITCODE -ne 0) { throw 'Could not create the virtual environment.' }
+& .\.venv-core\Scripts\python.exe -I -m pip --isolated --disable-pip-version-check install --no-index --no-deps --require-hashes -r core-requirements.txt
+if ($LASTEXITCODE -ne 0) { throw 'Offline Core installation failed.' }
+& .\.venv-core\Scripts\python.exe -I -m pip check
+if ($LASTEXITCODE -ne 0) { throw 'Installed Core dependency check failed.' }
+& .\.venv-core\Scripts\mojum-fixture.exe --help
+if ($LASTEXITCODE -ne 0) { throw 'Installed Core launcher check failed.' }
+```
+
+Successful completion verifies the installed Core dependencies and displays the
+fixture command's help. Aquarium and the GENESIS provider remain available in
+the downloaded artifact for the [full Aquarium installation](#run-the-v2-aquarium-habitat).
 
 ## Run the Core + GENESIS migration example
 
